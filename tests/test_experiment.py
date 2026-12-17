@@ -43,3 +43,28 @@ def test_v3_package_state_handlers(level):
     for kind in ("traffic", "probes", "holdout"):
         rep = verify(h, ws.proc(proc), ws.store(proc, kind).load())
         assert rep.ok, (level, kind, [m.explain() for m in rep.mismatches[:2]])
+
+
+ALL_AGENT_RUNS = ([("runs", p) for p in PROCS]
+                  + [(f"runs_eff_{lv}", p) for lv, p in EFFORT]
+                  + [(f"runs3_eff_{lv}", "pkg_caja.retirar") for lv in ("low", "medium", "high")])
+
+
+@pytest.mark.parametrize("workdir,proc", ALL_AGENT_RUNS)
+def test_generated_plpgsql_matches_holdout(workdir, proc):
+    """The PL/pgSQL generated from each agent's IR reproduces its certification holdout."""
+    from conftest import pg_available
+    if not pg_available():
+        pytest.skip("PostgreSQL not available")
+    from dbreaker.generate.plpgsql import transpile
+    from dbreaker.infer.verifier import compare
+    from dbreaker.postgres.target import PostgresTarget
+    ws = Workspace(RUNS.parent / workdir)
+    info = ws.proc(proc)
+    pg = PostgresTarget(schema="mig")
+    try:
+        pg.install(info, transpile(parse(ws.handler_path(proc).read_text()), info))
+        bad = [o.summary() for o in ws.store(proc, "holdout").load() if compare(o, pg.run(info, o))]
+    finally:
+        pg.close()
+    assert not bad, bad[:3]
