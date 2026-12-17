@@ -31,7 +31,7 @@ def test_helpers_follow_oracle_semantics():
     assert to_char(D("0.50")) == ".5" and to_char(D("100.00")) == "100" and to_char(D("-0.25")) == "-.25"
     assert last_day(datetime(2028, 2, 3, 7)) == datetime(2028, 2, 29, 7)
     assert add_months(datetime(2026, 1, 31), 1) == datetime(2026, 2, 28)
-    assert add_months(datetime(2026, 2, 28), 1) == datetime(2026, 3, 31)  # fin de mes -> fin de mes
+    assert add_months(datetime(2026, 2, 28), 1) == datetime(2026, 3, 31)  # month end -> month end
 
 
 def test_dsl_rejects_outside_subset():
@@ -62,7 +62,7 @@ def test_runtime_effects_storage_rounding_and_diff(toy_proc, toy_state):
     assert got.error is None
     assert got.outputs == {"p_total": D("10.80"), "p_msg": "ok"}
     upd = dict((k[0], v) for k, v in got.diff["items"]["upd"])
-    assert upd[D(1)]["precio"] == D("10.55")  # NUMBER(10,2) redondea al almacenar
+    assert upd[D(1)]["precio"] == D("10.55")  # NUMBER(10,2) rounds on store
     assert got.diff["log"]["ins"][0]["id"] == 100
     assert got.diff["log"]["ins"][0]["fecha"] == datetime(2026, 1, 31)
 
@@ -75,8 +75,8 @@ def test_error_rolls_back_and_compare(toy_proc, toy_state):
     assert got.diff == {} and got.error["code"] == -20002
     assert compare(o, got) == []
     o2 = make_obs(toy_proc, toy_state, {"p_grupo": "Z", "p_factor": D(1)},
-                  error={"code": -20002, "message": "otro texto"})
-    assert compare(o2, got)  # el mensaje cuenta en errores de aplicación
+                  error={"code": -20002, "message": "other text"})
+    assert compare(o2, got)  # the message matters for application errors
 
 
 def test_constraints(toy_proc, toy_state):
@@ -116,7 +116,7 @@ def test_sql_three_valued_logic(toy_proc, toy_state):
            "    e = 'in' if p_grupo not in ('A', 'B') else 'no'\n"
            "    return {'p_total': p_factor * 2 + 1, 'p_msg': a + b + c + d + e + 'x' + p_grupo}\n")
     got = run(parse(src), toy_proc, make_obs(toy_proc, toy_state, {"p_grupo": None, "p_factor": None}))
-    # NULL = NULL, NULL <> NULL, NOT NULL, NULL OR NULL, NULL NOT IN (...) no son verdaderos
+    # NULL = NULL, NULL <> NULL, NOT NULL, NULL OR NULL, NULL NOT IN (...) are not true
     assert got.outputs == {"p_total": None, "p_msg": "nononononox"}
     got = run(parse(src), toy_proc, make_obs(toy_proc, toy_state, {"p_grupo": "A", "p_factor": None}))
     assert got.outputs["p_msg"] == "nononoornoxA"

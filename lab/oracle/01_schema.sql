@@ -1,5 +1,5 @@
--- Esquema de negocio del laboratorio (cartera de créditos).
--- Se instala en el clon controlado; el framework lo descubre por diccionario.
+-- Business schema of the lab (loan portfolio).
+-- Installed in the controlled clone; the framework discovers it via the data dictionary.
 
 CREATE TABLE clientes (
   id        NUMBER(10)    PRIMARY KEY,

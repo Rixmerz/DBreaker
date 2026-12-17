@@ -23,7 +23,7 @@ def test_filters_sys_recursive_and_optimizer_sql():
 
 def test_cursor_loop_fetch_counts_and_repeated_execs():
     ev = parse_trace((FIX / "dbk_mora.trc").read_text())
-    assert ev[0].op == "SELECT" and ev[0].rows > 1  # filas sumadas de los FETCH
+    assert ev[0].op == "SELECT" and ev[0].rows > 1  # rows summed over the FETCHes
     updates = [e for e in ev if e.op == "UPDATE"]
     assert len(updates) > 5 and len({e.sql for e in updates}) <= 2
 

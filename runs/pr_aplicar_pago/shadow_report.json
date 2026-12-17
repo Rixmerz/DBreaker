@@ -20,9 +20,9 @@
         "holdout": 66
       },
       "examples": [
-        "[5fa467c5] pr_aplicar_pago(p_cuenta_id=110, p_monto=1000.555) -> p_saldo_final=7442349.45\n  output p_saldo_final: esperado 7442349.45, obtenido 7442349.445",
-        "[ac829cb9] pr_aplicar_pago(p_cuenta_id=110, p_monto=7443349.995) -> p_saldo_final=0.01\n  output p_saldo_final: esperado 0.01, obtenido 0.005",
-        "[1390b1eb] pr_aplicar_pago(p_cuenta_id=110, p_monto=0.001) -> p_saldo_final=7443350\n  output p_saldo_final: esperado 7443350, obtenido 7443349.999"
+        "[5fa467c5] pr_aplicar_pago(p_cuenta_id=110, p_monto=1000.555) -> p_saldo_final=7442349.45\n  output p_saldo_final: expected 7442349.45, got 7442349.445",
+        "[ac829cb9] pr_aplicar_pago(p_cuenta_id=110, p_monto=7443349.995) -> p_saldo_final=0.01\n  output p_saldo_final: expected 0.01, got 0.005",
+        "[1390b1eb] pr_aplicar_pago(p_cuenta_id=110, p_monto=0.001) -> p_saldo_final=7443350\n  output p_saldo_final: expected 7443350, got 7443349.999"
       ]
     },
     {
@@ -66,11 +66,11 @@
         "holdout": 53
       },
       "examples": [
-        "[c93be599] pr_aplicar_pago(p_cuenta_id=NULL, p_monto=100) -> ERROR -20001: Cuenta  no existe\n  código de error esperado -20001, obtenido -99999",
-        "[45618d26] pr_aplicar_pago(p_cuenta_id=NULL, p_monto=145) -> ERROR -20001: Cuenta  no existe\n  código de error esperado -20001, obtenido -99999",
-        "[3efb4ff8] pr_aplicar_pago(p_cuenta_id=NULL, p_monto=1000) -> ERROR -20001: Cuenta  no existe\n  código de error esperado -20001, obtenido -99999"
+        "[c93be599] pr_aplicar_pago(p_cuenta_id=NULL, p_monto=100) -> ERROR -20001: Cuenta  no existe\n  expected error code -20001, got -99999",
+        "[45618d26] pr_aplicar_pago(p_cuenta_id=NULL, p_monto=145) -> ERROR -20001: Cuenta  no existe\n  expected error code -20001, got -99999",
+        "[3efb4ff8] pr_aplicar_pago(p_cuenta_id=NULL, p_monto=1000) -> ERROR -20001: Cuenta  no existe\n  expected error code -20001, got -99999"
       ]
     }
   ],
-  "verdict": "NO EQUIVALENTE (2/4 regiones listas)"
+  "verdict": "NOT EQUIVALENT (2/4 regions ready)"
 }

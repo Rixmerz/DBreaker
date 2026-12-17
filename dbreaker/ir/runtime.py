@@ -1,7 +1,7 @@
-"""Base de datos en memoria con semántica de almacenamiento Oracle.
+"""In-memory database with Oracle storage semantics.
 
-Es el sustrato donde el verificador reproduce un handler del IR contra el
-estado previo de cada observación, sin servidor y en milisegundos.
+This is the substrate where the verifier replays an IR handler against the
+pre-state of each observation, without a server and in milliseconds.
 """
 from __future__ import annotations
 
@@ -18,11 +18,11 @@ LOOKUPS = ("lt", "le", "gt", "ge", "ne", "in", "isnull")
 
 
 class IRError(Exception):
-    """El handler usó mal la API del IR (no es comportamiento del sistema)."""
+    """The handler misused the IR API (not behavior of the system under study)."""
 
 
 class Row:
-    """Fila inmutable con acceso por atributo: ``cta.saldo_deuda``."""
+    """Immutable row with attribute access: ``cta.saldo_deuda``."""
 
     __slots__ = ("_t", "_d")
 
@@ -34,23 +34,23 @@ class Row:
         try:
             return self._d[name.lower()]
         except KeyError:
-            raise IRError(f"la tabla {self._t} no tiene columna '{name}' "
-                          f"(columnas: {', '.join(self._d)})") from None
+            raise IRError(f"table {self._t} has no column '{name}' "
+                          f"(columns: {', '.join(self._d)})") from None
 
     def __getitem__(self, name: str) -> Any:
         return self.__getattr__(name)
 
     def __setattr__(self, *_):
-        raise IRError("las filas son de solo lectura; use db.update(...)")
+        raise IRError("rows are read-only; use db.update(...)")
 
     def __repr__(self) -> str:
         return f"Row({self._t}, {self._d})"
 
 
 class Col:
-    """Referencia a una columna dentro de ``db.update(values=...)``.
+    """Reference to a column inside ``db.update(values=...)``.
 
-    Permite ``{"saldo": db.col("saldo") + x}`` -> ``SET saldo = saldo + x``.
+    Allows ``{"saldo": db.col("saldo") + x}`` -> ``SET saldo = saldo + x``.
     """
 
     def __init__(self, fn, text: str):
@@ -81,7 +81,7 @@ def _cmp(op: str, a, b) -> bool:
     if op == "in":
         return a is not None and any(x is not None and canon(a) == canon(x) for x in b)
     if a is None or b is None:
-        return False  # lógica trivalente de SQL: comparar con NULL no es verdadero
+        return False  # SQL three-valued logic: comparing with NULL is not true
     if op == "eq":
         return canon(a) == canon(b)
     if op == "ne":
@@ -95,9 +95,9 @@ def parse_where(where: dict | None) -> list[tuple[str, str, Any]]:
         col, _, op = k.lower().partition("__")
         op = op or "eq"
         if op not in LOOKUPS + ("eq",):
-            raise IRError(f"lookup desconocido '__{op}' (válidos: {', '.join(LOOKUPS)})")
+            raise IRError(f"unknown lookup '__{op}' (valid: {', '.join(LOOKUPS)})")
         if isinstance(v, Row) or isinstance(v, Col):
-            raise IRError(f"valor inválido en where[{k!r}]")
+            raise IRError(f"invalid value in where[{k!r}]")
         out.append((col, op, v))
     return out
 
@@ -113,17 +113,17 @@ class InMemoryDB:
         self.reads: list[tuple[str, str]] = []
         self.autonomous: list[tuple[str, dict]] = []
 
-    # ---------------------------------------------------------------- lectura
+    # ---------------------------------------------------------------- reads
     def _table(self, name: str) -> Table:
         t = self.tables.get(name.lower())
         if t is None:
-            raise IRError(f"tabla desconocida '{name}' (conocidas: {', '.join(self.tables)})")
+            raise IRError(f"unknown table '{name}' (known: {', '.join(self.tables)})")
         return t
 
     def _match(self, t: Table, row: dict, conds) -> bool:
         for col, op, v in conds:
             if col not in row:
-                raise IRError(f"la tabla {t.name} no tiene columna '{col}'")
+                raise IRError(f"table {t.name} has no column '{col}'")
             if not _cmp(op, row[col], v):
                 return False
         return True
@@ -135,7 +135,7 @@ class InMemoryDB:
         return [r for r in self.data[t.name] if self._match(t, r, conds)]
 
     def select_one(self, table: str, where: dict | None = None):
-        """Una fila o None. Más de una fila es un error (TOO_MANY_ROWS)."""
+        """One row or None. More than one row is an error (TOO_MANY_ROWS)."""
         rows = self._rows(table, where)
         if len(rows) > 1:
             raise AppError(-1422, "exact fetch returned more than the requested number of rows")
@@ -148,7 +148,7 @@ class InMemoryDB:
             col = spec.lstrip("-").lower()
             nulls = [r for r in rows if r[col] is None]
             vals = sorted((r for r in rows if r[col] is not None), key=lambda r: r[col], reverse=desc)
-            # Oracle y PostgreSQL: NULLS LAST en ASC, NULLS FIRST en DESC
+            # Oracle and PostgreSQL: NULLS LAST for ASC, NULLS FIRST for DESC
             rows = nulls + vals if desc else vals + nulls
         return [Row(table.lower(), r) for r in rows]
 
@@ -163,14 +163,14 @@ class InMemoryDB:
         n = name.lower()
         return Col(lambda r: r[n], n)
 
-    # ------------------------------------------------------------- escritura
+    # ---------------------------------------------------------------- writes
     def _coerce(self, t: Table, col: str, v: Any) -> Any:
         try:
             c = t.col(col)
         except KeyError:
-            raise IRError(f"la tabla {t.name} no tiene columna '{col}'") from None
+            raise IRError(f"table {t.name} has no column '{col}'") from None
         if isinstance(v, (Row, Col)):
-            raise IRError(f"valor inválido para {t.name}.{col}")
+            raise IRError(f"invalid value for {t.name}.{col}")
         v = norm(v) if not isinstance(v, bool) else v
         if v is None:
             return None
@@ -189,7 +189,7 @@ class InMemoryDB:
             return v
         if c.data_type in ("VARCHAR2", "CHAR"):
             if not isinstance(v, str):
-                raise AppError(-1722, f"tipo inválido para {t.name}.{col}: use to_char()")
+                raise AppError(-1722, f"invalid type for {t.name}.{col}: use to_char()")
             if c.length and len(v) > c.length:
                 raise AppError(-12899, f'value too large for column "{t.name.upper()}"."{col.upper()}" '
                                        f"(actual: {len(v)}, maximum: {c.length})")
@@ -218,7 +218,7 @@ class InMemoryDB:
         self.data[t.name].append(row)
 
     def autonomous_insert(self, table: str, values: dict) -> None:
-        """INSERT en transacción autónoma: sobrevive aunque la llamada termine en error."""
+        """INSERT in an autonomous transaction: survives even if the call ends in error."""
         before_n = len(self.data[self._table(table).name])
         self.insert(table, values)
         t = self._table(table).name
@@ -228,7 +228,7 @@ class InMemoryDB:
     def update(self, table: str, where: dict | None = None, values: dict | None = None) -> Decimal:
         t = self._table(table)
         if not values:
-            raise IRError("db.update requiere values={...}")
+            raise IRError("db.update requires values={...}")
         conds = parse_where(where)
         n = 0
         for row in self.data[t.name]:
@@ -250,11 +250,11 @@ class InMemoryDB:
         self.data[t.name] = keep
         return Decimal(n)
 
-    # ---------------------------------------------------------- no determinismo
+    # ------------------------------------------------------- nondeterminism
     def nextval(self, seq: str) -> Decimal:
         s = seq.lower()
         if s not in self.seq:
-            raise IRError(f"secuencia desconocida '{seq}' (conocidas: {', '.join(self.seq)})")
+            raise IRError(f"unknown sequence '{seq}' (known: {', '.join(self.seq)})")
         v = self.seq[s]
         self.seq[s] += 1
         return Decimal(v)
@@ -268,5 +268,5 @@ class InMemoryDB:
 
     def rollback(self) -> None:
         self.data = copy.deepcopy(self.before)
-        for t, row in self.autonomous:  # lo autónomo ya está confirmado
+        for t, row in self.autonomous:  # autonomous work is already committed
             self.data[t].append(dict(row))

@@ -1,8 +1,8 @@
-"""Valores SQL normalizados y su codificación JSON.
+"""Normalized SQL values and their JSON encoding.
 
-Todos los componentes trabajan con el mismo dominio de valores:
+All components work with the same value domain:
 ``None`` (NULL), ``Decimal`` (NUMBER), ``str`` (VARCHAR2/CHAR),
-``datetime`` (DATE, precisión de segundos) y ``bool`` (solo en el IR).
+``datetime`` (DATE, second precision) and ``bool`` (IR only).
 """
 from __future__ import annotations
 
@@ -11,13 +11,13 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-# Oracle NUMBER tiene 38 dígitos de precisión; usamos lo mismo en el IR.
+# Oracle NUMBER has 38 digits of precision; the IR uses the same.
 CTX = decimal.Context(prec=38, rounding=decimal.ROUND_HALF_UP)
 decimal.setcontext(CTX)
 
 
 def norm(v: Any) -> Any:
-    """Lleva un valor de cualquier driver al dominio común."""
+    """Bring a value from any driver into the common domain."""
     if v is None or isinstance(v, (str, bool)):
         return None if v == "" else v
     if isinstance(v, Decimal):
@@ -30,11 +30,11 @@ def norm(v: Any) -> Any:
         return v.replace(microsecond=0, tzinfo=None)
     if isinstance(v, date):
         return datetime(v.year, v.month, v.day)
-    raise TypeError(f"tipo de valor no soportado: {type(v).__name__}")
+    raise TypeError(f"unsupported value type: {type(v).__name__}")
 
 
 def canon(v: Any) -> Any:
-    """Forma canónica hashable para comparar (100.00 == 100)."""
+    """Hashable canonical form for comparison (100.00 == 100)."""
     if isinstance(v, Decimal):
         if v == v.to_integral_value():
             return ("n", str(v.quantize(Decimal(1))))
@@ -58,7 +58,7 @@ def norm_any(v: Any) -> Any:
 
 
 def encode(v: Any) -> Any:
-    """Valor -> JSON."""
+    """Value -> JSON."""
     if isinstance(v, bool) or v is None or isinstance(v, str):
         return v
     if isinstance(v, Decimal):
@@ -71,11 +71,11 @@ def encode(v: Any) -> Any:
         return [encode(x) for x in v]
     if isinstance(v, (int, float)):
         return {"$n": str(norm(v))}
-    raise TypeError(f"no se puede codificar {type(v).__name__}")
+    raise TypeError(f"cannot encode {type(v).__name__}")
 
 
 def decode(v: Any) -> Any:
-    """JSON -> valor."""
+    """JSON -> value."""
     if isinstance(v, dict):
         if set(v) == {"$n"}:
             return Decimal(v["$n"])
@@ -88,7 +88,7 @@ def decode(v: Any) -> Any:
 
 
 def show(v: Any) -> str:
-    """Representación compacta y legible para prompts y reportes."""
+    """Compact, readable representation for prompts and reports."""
     if v is None:
         return "NULL"
     if isinstance(v, Decimal):

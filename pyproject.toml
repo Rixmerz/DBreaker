@@ -1,7 +1,7 @@
 [project]
 name = "dbreaker"
 version = "0.1.0"
-description = "Migración de lógica legacy por comportamiento observado: reconstruir y certificar procedimientos PL/SQL ofuscados sin leer su fuente."
+description = "Legacy logic migration from observed behavior: reconstruct and certify obfuscated (wrapped) PL/SQL procedures without reading their source."
 requires-python = ">=3.11"
 dependencies = [
   "oracledb>=2.0",
@@ -25,6 +25,6 @@ include = ["dbreaker*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-  "pg: requiere PostgreSQL (DBK_PG_DSN)",
-  "oracle: requiere el laboratorio Oracle levantado",
+  "pg: requires PostgreSQL (DBK_PG_DSN)",
+  "oracle: requires the Oracle lab to be running",
 ]

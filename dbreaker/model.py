@@ -1,4 +1,4 @@
-"""Tipos compartidos: catálogo (lo que el diccionario deja ver) y observaciones."""
+"""Shared types: catalog (what the data dictionary exposes) and observations."""
 from __future__ import annotations
 
 import gzip
@@ -13,7 +13,7 @@ from .values import canon, decode, encode, show
 
 
 # --------------------------------------------------------------------------
-# Catálogo: superficie observable aunque el código esté ofuscado.
+# Catalog: observable surface even when the code is obfuscated (wrapped).
 # --------------------------------------------------------------------------
 @dataclass
 class Column:
@@ -123,11 +123,11 @@ class ProcInfo:
 
 
 # --------------------------------------------------------------------------
-# Observaciones
+# Observations
 # --------------------------------------------------------------------------
 @dataclass
 class SqlEvent:
-    """Una ejecución de SQL recursivo (dep>=1) atribuida a la llamada."""
+    """One recursive SQL execution (dep>=1) attributed to the call."""
     dep: int
     op: str
     sql: str
@@ -139,7 +139,7 @@ class SqlEvent:
         return f"{self.dep}:{self.op}:{self.sql}" + (f":E{self.error}" if self.error else "")
 
 
-# diff: {tabla: {"ins": [fila], "upd": [[clave, {col: nuevo}]], "del": [clave]}}
+# diff: {table: {"ins": [row], "upd": [[key, {col: new}]], "del": [key]}}
 Diff = dict[str, dict[str, list]]
 
 
@@ -160,11 +160,11 @@ class Observation:
 
     @property
     def path(self) -> str:
-        """Firma del camino de ejecución según la traza (cobertura sin fuente).
+        """Signature of the execution path according to the trace (source-free coverage).
 
-        Es el conjunto de sentencias distintas ejecutadas (sin contar
-        repeticiones, para que un lote con cursor no genere un camino por
-        cada cantidad de filas) más el código de error final.
+        It is the set of distinct statements executed (ignoring repetitions,
+        so that a cursor-driven batch does not yield a different path for
+        each row count) plus the final error code.
         """
         parts = sorted({e.shape() for e in self.trace})
         if self.error:
@@ -202,7 +202,7 @@ class Observation:
 
 
 class ObservationStore:
-    """Archivo JSONL comprimido, una observación por línea."""
+    """Compressed JSONL file, one observation per line."""
 
     def __init__(self, path: Path):
         self.path = Path(path)
@@ -226,7 +226,7 @@ class ObservationStore:
 
 
 # --------------------------------------------------------------------------
-# Diff de estado
+# State diff
 # --------------------------------------------------------------------------
 def diff_tables(tables: dict[str, Table], before: dict[str, list[dict]],
                 after: dict[str, list[dict]]) -> Diff:
@@ -248,7 +248,7 @@ def diff_tables(tables: dict[str, Table], before: dict[str, list[dict]],
 
 
 def canon_diff(d: Diff) -> dict:
-    """Forma canónica (independiente del orden) para comparar diffs."""
+    """Order-independent canonical form for comparing diffs."""
     out = {}
     for t, parts in d.items():
         ins = sorted(tuple(sorted((k, canon(v)) for k, v in r.items())) for r in parts.get("ins", []))

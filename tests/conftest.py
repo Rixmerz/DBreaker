@@ -18,7 +18,7 @@ def pg_available() -> bool:
 
 @pytest.fixture
 def toy_proc() -> ProcInfo:
-    """Procedimiento sintético (no es del laboratorio) para probar la maquinaria."""
+    """Synthetic procedure (not from the lab) used to exercise the machinery."""
     items = Table("items", [
         Column("id", "NUMBER", 10, 0, nullable=False),
         Column("grupo", "VARCHAR2", length=5, nullable=False),

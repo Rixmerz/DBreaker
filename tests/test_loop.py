@@ -24,12 +24,12 @@ def corpus(proc, state):
 def test_cegis_feeds_counterexamples_and_keeps_shortest(toy_proc, toy_state):
     obs = corpus(toy_proc, toy_state)
     wrap = lambda s: f"```python\n{s}\n```"  # noqa: E731
-    prop = ScriptedProposer(["sin código", wrap(WRONG), wrap(LONGER), wrap(TOY)])
+    prop = ScriptedProposer(["no code", wrap(WRONG), wrap(LONGER), wrap(TOY)])
     res = infer(toy_proc, obs, prop, max_iters=6, simplify_rounds=1, log=lambda *_: None)
     assert res.ok and res.best.source.strip() == TOY.strip()
-    # el feedback al proponente incluye contraejemplos concretos
+    # the feedback to the proposer includes concrete counterexamples
     fb = prop.seen[2][-1]["content"]
-    assert "Contraejemplos" in fb and "p_total" in fb
-    # el expediente inicial nunca contiene código fuente PL/SQL
-    assert "ofuscado" in prop.seen[0][0]["content"]
+    assert "Counterexamples" in fb and "p_total" in fb
+    # the initial dossier never contains PL/SQL source code
+    assert "obfuscated" in prop.seen[0][0]["content"]
     assert [a.passed for a in res.attempts] == [0, 3, 4, 4]

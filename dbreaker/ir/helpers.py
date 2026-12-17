@@ -1,9 +1,9 @@
-"""Funciones disponibles dentro de un handler del IR.
+"""Functions available inside an IR handler.
 
-Tienen semántica Oracle (no Python) cuando ambas difieren: el redondeo es
-"half away from zero", la conversión número->texto imita la implícita de
-Oracle, etc. Cada una tiene su equivalente en el esquema ``compat`` de
-PostgreSQL (ver ``dbreaker.generate.compat``).
+They follow Oracle semantics (not Python) wherever the two differ: rounding is
+"half away from zero", number->text conversion mimics Oracle's implicit
+conversion, etc. Each one has its counterpart in the PostgreSQL ``compat``
+schema (see ``dbreaker.generate.compat``).
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 
 class AppError(Exception):
-    """Error de aplicación observable (RAISE_APPLICATION_ERROR o ORA-nnnnn)."""
+    """Observable application error (RAISE_APPLICATION_ERROR or ORA-nnnnn)."""
 
     def __init__(self, code: int, message: str):
         super().__init__(f"{code}: {message}")
@@ -22,7 +22,7 @@ class AppError(Exception):
 
 
 def fail(code, message):
-    """Lanza un error de aplicación: equivale a RAISE_APPLICATION_ERROR."""
+    """Raise an application error: equivalent to RAISE_APPLICATION_ERROR."""
     raise AppError(int(code), str(message))
 
 
@@ -31,14 +31,14 @@ def _d(x) -> Decimal:
 
 
 def rnd(x, n=0):
-    """ROUND numérico de Oracle (half away from zero). NULL -> NULL."""
+    """Oracle numeric ROUND (half away from zero). NULL -> NULL."""
     if x is None:
         return None
     return _d(x).quantize(Decimal(1).scaleb(-int(n)), rounding=ROUND_HALF_UP)
 
 
 def trunc(x, n=0):
-    """TRUNC numérico. NULL -> NULL."""
+    """Numeric TRUNC. NULL -> NULL."""
     if x is None:
         return None
     return _d(x).quantize(Decimal(1).scaleb(-int(n)), rounding=ROUND_DOWN)
@@ -49,28 +49,28 @@ def nvl(a, b):
 
 
 def trunc_date(d):
-    """TRUNC(fecha): medianoche del mismo día."""
+    """TRUNC(date): midnight of the same day."""
     if d is None:
         return None
     return datetime(d.year, d.month, d.day)
 
 
 def last_day(d):
-    """LAST_DAY(fecha): último día del mes, conservando la hora."""
+    """LAST_DAY(date): last day of the month, keeping the time of day."""
     if d is None:
         return None
     return d.replace(day=calendar.monthrange(d.year, d.month)[1])
 
 
 def add_days(d, n):
-    """fecha + n (n puede ser fraccionario, como en Oracle)."""
+    """date + n (n may be fractional, as in Oracle)."""
     if d is None or n is None:
         return None
     return d + timedelta(days=float(_d(n)))
 
 
 def add_months(d, n):
-    """ADD_MONTHS de Oracle (fin de mes se mantiene en fin de mes)."""
+    """Oracle ADD_MONTHS (end of month stays at end of month)."""
     if d is None or n is None:
         return None
     n = int(_d(n))
@@ -84,7 +84,7 @@ def add_months(d, n):
 
 
 def days_between(a, b):
-    """a - b en días (Decimal, puede ser fraccionario), como resta de DATE."""
+    """a - b in days (Decimal, may be fractional), like DATE subtraction."""
     if a is None or b is None:
         return None
     delta = a - b
@@ -92,13 +92,13 @@ def days_between(a, b):
 
 
 def to_char(x):
-    """Conversión implícita de Oracle número->texto ('0.5' -> '.5', '100.00' -> '100')."""
+    """Oracle implicit number->text conversion ('0.5' -> '.5', '100.00' -> '100')."""
     if x is None:
         return None
     if isinstance(x, str):
         return x
     if isinstance(x, datetime):
-        raise TypeError("to_char de fechas no soportado en el IR; formatee explícitamente")
+        raise TypeError("to_char of dates is not supported in the IR; format explicitly")
     v = _d(x)
     if v == 0:
         return "0"
@@ -113,22 +113,22 @@ def to_char(x):
 
 
 def hour(d):
-    """Hora del día 0-23 (TO_CHAR(d, 'HH24'))."""
+    """Hour of day 0-23 (TO_CHAR(d, 'HH24'))."""
     return None if d is None else Decimal(d.hour)
 
 
 def iso_dow(d):
-    """Día de la semana ISO: 1=lunes ... 7=domingo (independiente de NLS)."""
+    """ISO day of week: 1=Monday ... 7=Sunday (NLS-independent)."""
     return None if d is None else Decimal(d.isoweekday())
 
 
 def length(s):
-    """LENGTH de Oracle: NULL (y '') -> NULL."""
+    """Oracle LENGTH: NULL (and '') -> NULL."""
     return None if s is None or s == "" else Decimal(len(s))
 
 
 def substr(s, start, n=None):
-    """SUBSTR de Oracle (1-based; 0 se trata como 1; negativo cuenta desde el final)."""
+    """Oracle SUBSTR (1-based; 0 is treated as 1; negative counts from the end)."""
     if s is None or start is None:
         return None
     start = int(start)
@@ -148,9 +148,9 @@ def substr(s, start, n=None):
 
 
 # --------------------------------------------------------------------------
-# Semántica SQL (lógica trivalente) para el código del handler. El parser del
-# IR reescribe operadores y comparaciones para llamar a estas funciones, de
-# modo que None se comporte como NULL igual que en Oracle y en el PL/pgSQL.
+# SQL semantics (three-valued logic) for handler code. The IR parser rewrites
+# operators and comparisons to call these functions, so that None behaves
+# like NULL, just as in Oracle and in the generated PL/pgSQL.
 # --------------------------------------------------------------------------
 def _is_col(x):
     return type(x).__name__ == "Col"
@@ -160,7 +160,7 @@ def _add(a, b):
     if _is_col(a) or _is_col(b):
         return a + b
     if isinstance(a, str) or isinstance(b, str):
-        return (a or "") + (b or "") or None  # || de Oracle ignora NULL
+        return (a or "") + (b or "") or None  # Oracle's || ignores NULL
     return None if a is None or b is None else a + b
 
 
@@ -229,7 +229,7 @@ def _not(a):
 
 
 def least(*a):
-    """LEAST de Oracle: NULL si algún argumento es NULL."""
+    """Oracle LEAST: NULL if any argument is NULL."""
     return None if any(x is None for x in a) else min(a)
 
 
@@ -242,7 +242,7 @@ def _range(*a):
 
 
 def _fs(x):
-    """Interpolación en f-strings con semántica Oracle: NULL -> '' y números como to_char."""
+    """f-string interpolation with Oracle semantics: NULL -> '' and numbers as to_char."""
     if x is None:
         return ""
     if isinstance(x, (Decimal, int, float)) and not isinstance(x, bool):

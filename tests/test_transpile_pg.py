@@ -1,4 +1,4 @@
-"""El PL/pgSQL generado se comporta igual que el IR (requiere PostgreSQL)."""
+"""The generated PL/pgSQL behaves the same as the IR (requires PostgreSQL)."""
 from datetime import datetime
 from decimal import Decimal as D
 
@@ -10,7 +10,7 @@ from dbreaker.infer.verifier import compare, run
 from dbreaker.ir import parse
 from test_ir import TOY
 
-pytestmark = pytest.mark.skipif(not pg_available(), reason="PostgreSQL no disponible")
+pytestmark = pytest.mark.skipif(not pg_available(), reason="PostgreSQL not available")
 
 BRANCHY = '''
 def handler(db, p_grupo, p_factor):

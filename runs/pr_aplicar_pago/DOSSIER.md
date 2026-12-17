@@ -1,11 +1,11 @@
-# Expediente: pr_aplicar_pago
+# Dossier: pr_aplicar_pago
 
-Código fuente: **ofuscado (wrapped), no disponible**. Todo lo siguiente es observable.
+Source code: **obfuscated (wrapped), not available**. Everything below is observable.
 
-## Firma (USER_ARGUMENTS)
+## Signature (USER_ARGUMENTS)
 `PROCEDURE pr_aplicar_pago(p_cuenta_id IN NUMBER, p_monto IN NUMBER, p_saldo_final OUT NUMBER)`
 
-## Dependencias (USER_DEPENDENCIES)
+## Dependencies (USER_DEPENDENCIES)
 ```sql
 TABLE cuentas (
   id NUMBER(10,0) NOT NULL,
@@ -27,23 +27,23 @@ TABLE movimientos (
   PRIMARY KEY (id)
 )
 ```
-Secuencias: seq_movimientos
+Sequences: seq_movimientos
 
-## Corpus: 222 observaciones, 4 caminos distintos según la traza
+## Corpus: 235 observations, 4 distinct paths according to the trace
 
-| camino | observaciones |
+| path | observations |
 | --- | --- |
-| 10ae09e399a4 | 169 |
-| 5dc3f54e8c9f | 29 |
+| 10ae09e399a4 | 179 |
+| 5dc3f54e8c9f | 31 |
 | a47c6bdcca27 | 13 |
-| 98f2bfc0338f | 11 |
+| 98f2bfc0338f | 12 |
 
-## Muestra representativa
+## Representative sample
 
-### Observación 3ebe5f1a (traffic, camino 10ae09e399a4)
-- reloj (SYSDATE): 2026-01-05 09:20:09; secuencias inician en: seq_movimientos=10000
-- llamada: pr_aplicar_pago(p_cuenta_id=126, p_monto=1000)
-- estado previo `cuentas` (51 de 51 filas):
+### Observation 3ebe5f1a (traffic, path 10ae09e399a4)
+- clock (SYSDATE): 2026-01-05 09:20:09; sequences start at: seq_movimientos=10000
+- call: pr_aplicar_pago(p_cuenta_id=126, p_monto=1000)
+- prior state `cuentas` (51 of 51 rows):
     id=101, cliente_id=1, tipo='TARJETA', estado='AL_DIA', saldo_deuda=3432000, saldo_favor=0, fecha_ultimo_pago=2025-12-09
     id=102, cliente_id=1, tipo='HIPOTEC', estado='AL_DIA', saldo_deuda=13060350, saldo_favor=0, fecha_ultimo_pago=2025-12-25
     id=103, cliente_id=1, tipo='HIPOTEC', estado='AL_DIA', saldo_deuda=102874350, saldo_favor=35000, fecha_ultimo_pago=2025-11-25
@@ -95,33 +95,32 @@ Secuencias: seq_movimientos
     id=149, cliente_id=19, tipo='HIPOTEC', estado='AL_DIA', saldo_deuda=6005350, saldo_favor=0, fecha_ultimo_pago=2025-10-30
     id=150, cliente_id=19, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=6935000, saldo_favor=0, fecha_ultimo_pago=2025-11-05
     id=151, cliente_id=20, tipo='CONSUMO', estado='BLOQUEADA', saldo_deuda=1050990, saldo_favor=0, fecha_ultimo_pago=2025-12-22
-- SQL ejecutado (traza 10046):
-    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[126] filas=1
-    2. UPDATE CUENTAS SET SALDO_DEUDA = :B4 , SALDO_FAVOR = :B3 , ESTADO = :B2 , FECHA_ULTIMO_PAGO = TRUNC(SYSDATE) WHERE ID = :B1 binds=[0, 1000, 'AL_DIA', 126] filas=1
-    3. INSERT INTO MOVIMIENTOS (ID, CUENTA_ID, TIPO, MONTO, FECHA) VALUES (SEQ_MOVIMIENTOS.NEXTVAL, :B2 , 'PAGO', :B1 , SYSDATE) binds=[126, 1000] filas=1
-- resultado: p_saldo_final=0
-- cambios de estado: UPDATE cuentas [126] saldo_favor=1000, fecha_ultimo_pago=2026-01-05; INSERT movimientos id=10000, cuenta_id=126, tipo='PAGO', monto=1000, fecha=2026-01-05 09:20:09
+- executed SQL (10046 trace):
+    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[126] rows=1
+    2. UPDATE CUENTAS SET SALDO_DEUDA = :B4 , SALDO_FAVOR = :B3 , ESTADO = :B2 , FECHA_ULTIMO_PAGO = TRUNC(SYSDATE) WHERE ID = :B1 binds=[0, 1000, 'AL_DIA', 126] rows=1
+    3. INSERT INTO MOVIMIENTOS (ID, CUENTA_ID, TIPO, MONTO, FECHA) VALUES (SEQ_MOVIMIENTOS.NEXTVAL, :B2 , 'PAGO', :B1 , SYSDATE) binds=[126, 1000] rows=1
+- result: p_saldo_final=0
+- state changes: UPDATE cuentas [126] saldo_favor=1000, fecha_ultimo_pago=2026-01-05; INSERT movimientos id=10000, cuenta_id=126, tipo='PAGO', monto=1000, fecha=2026-01-05 09:20:09
 
-### Observación dfa49d81 (traffic, camino 10ae09e399a4)
-- reloj (SYSDATE): 2026-02-02 13:41:12; secuencias inician en: seq_movimientos=230000
-- llamada: pr_aplicar_pago(p_cuenta_id=116, p_monto=52714)
-- estado previo `cuentas` (51 de 51 filas):
+### Observation c38b4ab3 (traffic, path 10ae09e399a4)
+- clock (SYSDATE): 2026-02-04 11:48:32; sequences start at: seq_movimientos=246000
+- call: pr_aplicar_pago(p_cuenta_id=137, p_monto=1000)
+- prior state `cuentas` (49 of 51 rows):
     id=101, cliente_id=1, tipo='TARJETA', estado='MOROSA', saldo_deuda=3437000, saldo_favor=0, fecha_ultimo_pago=2025-12-09
     id=102, cliente_id=1, tipo='HIPOTEC', estado='AL_DIA', saldo_deuda=10297101.84, saldo_favor=0, fecha_ultimo_pago=2026-01-26
-    id=103, cliente_id=1, tipo='HIPOTEC', estado='MOROSA', saldo_deuda=103782201.01, saldo_favor=35000, fecha_ultimo_pago=2025-11-25
     id=104, cliente_id=1, tipo='CONSUMO', estado='BLOQUEADA', saldo_deuda=653000, saldo_favor=0, fecha_ultimo_pago=2025-12-09
     id=105, cliente_id=1, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=0, fecha_ultimo_pago=2026-01-28
-    id=106, cliente_id=2, tipo='TARJETA', estado='MOROSA', saldo_deuda=2248623.59, saldo_favor=0, fecha_ultimo_pago=2026-01-15
+    id=106, cliente_id=2, tipo='TARJETA', estado='MOROSA', saldo_deuda=2348143.36, saldo_favor=0, fecha_ultimo_pago=2026-01-15
     id=107, cliente_id=2, tipo='CONSUMO', estado='MOROSA', saldo_deuda=2233683.13, saldo_favor=0, fecha_ultimo_pago=2025-12-09
     id=108, cliente_id=2, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=1234127, saldo_favor=0, fecha_ultimo_pago=2026-01-28
     id=109, cliente_id=2, tipo='TARJETA', estado='AL_DIA', saldo_deuda=0, saldo_favor=3000, fecha_ultimo_pago=2026-01-27
-    id=110, cliente_id=2, tipo='CONSUMO', estado='MOROSA', saldo_deuda=3369408, saldo_favor=0, fecha_ultimo_pago=2026-01-24
+    id=110, cliente_id=2, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=0, fecha_ultimo_pago=2026-02-03
     id=111, cliente_id=3, tipo='HIPOTEC', estado='BLOQUEADA', saldo_deuda=27669000, saldo_favor=0, fecha_ultimo_pago=2025-11-23
     id=112, cliente_id=3, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=44000, fecha_ultimo_pago=2026-01-19
     id=113, cliente_id=4, tipo='CONSUMO', estado='MOROSA', saldo_deuda=5733435.68, saldo_favor=0, fecha_ultimo_pago=2026-01-20
     id=114, cliente_id=4, tipo='HIPOTEC', estado='MOROSA', saldo_deuda=46763613.99, saldo_favor=0, fecha_ultimo_pago=2026-01-30
     id=115, cliente_id=5, tipo='HIPOTEC', estado='MOROSA', saldo_deuda=40788435, saldo_favor=0, fecha_ultimo_pago=2026-01-16
-    id=116, cliente_id=5, tipo='CONSUMO', estado='MOROSA', saldo_deuda=2409090, saldo_favor=0, fecha_ultimo_pago=2026-01-30
+    id=116, cliente_id=5, tipo='CONSUMO', estado='MOROSA', saldo_deuda=2356376, saldo_favor=0, fecha_ultimo_pago=2026-02-02
     id=117, cliente_id=5, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=0, fecha_ultimo_pago=2026-01-27
     id=118, cliente_id=6, tipo='TARJETA', estado='AL_DIA', saldo_deuda=0, saldo_favor=0, fecha_ultimo_pago=2026-01-29
     id=119, cliente_id=6, tipo='TARJETA', estado='AL_DIA', saldo_deuda=0, saldo_favor=16000, fecha_ultimo_pago=2026-01-10
@@ -136,7 +135,6 @@ Secuencias: seq_movimientos
     id=128, cliente_id=10, tipo='TARJETA', estado='AL_DIA', saldo_deuda=2519235, saldo_favor=0, fecha_ultimo_pago=2026-01-07
     id=129, cliente_id=10, tipo='HIPOTEC', estado='MOROSA', saldo_deuda=119467891.78, saldo_favor=0, fecha_ultimo_pago=2025-12-28
     id=130, cliente_id=10, tipo='CONSUMO', estado='MOROSA', saldo_deuda=7598136.21, saldo_favor=0, fecha_ultimo_pago=2025-12-09
-    id=131, cliente_id=11, tipo='TARJETA', estado='MOROSA', saldo_deuda=831443, saldo_favor=34990, fecha_ultimo_pago=2026-01-17
     id=132, cliente_id=12, tipo='HIPOTEC', estado='MOROSA', saldo_deuda=23809514.77, saldo_favor=0, fecha_ultimo_pago=2026-01-30
     id=133, cliente_id=12, tipo='HIPOTEC', estado='BLOQUEADA', saldo_deuda=93985000, saldo_favor=0, fecha_ultimo_pago=2025-11-15
     id=134, cliente_id=12, tipo='CONSUMO', estado='MOROSA', saldo_deuda=1340707, saldo_favor=0, fecha_ultimo_pago=2026-01-29
@@ -147,39 +145,38 @@ Secuencias: seq_movimientos
     id=139, cliente_id=14, tipo='TARJETA', estado='AL_DIA', saldo_deuda=2040964.2, saldo_favor=0, fecha_ultimo_pago=2026-01-08
     id=140, cliente_id=16, tipo='TARJETA', estado='MOROSA', saldo_deuda=1218903, saldo_favor=0, fecha_ultimo_pago=2026-01-22
     id=141, cliente_id=16, tipo='HIPOTEC', estado='AL_DIA', saldo_deuda=0, saldo_favor=1350, fecha_ultimo_pago=2025-11-27
-    id=142, cliente_id=16, tipo='CONSUMO', estado='MOROSA', saldo_deuda=2672748.8, saldo_favor=0, fecha_ultimo_pago=NULL
+    id=142, cliente_id=16, tipo='CONSUMO', estado='MOROSA', saldo_deuda=2747306.69, saldo_favor=0, fecha_ultimo_pago=NULL
     id=143, cliente_id=17, tipo='CONSUMO', estado='MOROSA', saldo_deuda=5019434.41, saldo_favor=0, fecha_ultimo_pago=2025-11-27
     id=144, cliente_id=17, tipo='HIPOTEC', estado='MOROSA', saldo_deuda=41449000, saldo_favor=0, fecha_ultimo_pago=2025-11-13
     id=145, cliente_id=17, tipo='TARJETA', estado='AL_DIA', saldo_deuda=0, saldo_favor=2000, fecha_ultimo_pago=2026-01-15
     id=146, cliente_id=18, tipo='CONSUMO', estado='MOROSA', saldo_deuda=5225424.05, saldo_favor=0, fecha_ultimo_pago=2025-11-10
-    id=147, cliente_id=18, tipo='CONSUMO', estado='MOROSA', saldo_deuda=2166785, saldo_favor=0, fecha_ultimo_pago=2026-01-26
+    id=147, cliente_id=18, tipo='CONSUMO', estado='MOROSA', saldo_deuda=1707198, saldo_favor=0, fecha_ultimo_pago=2026-02-04
     id=148, cliente_id=18, tipo='TARJETA', estado='MOROSA', saldo_deuda=1768962, saldo_favor=0, fecha_ultimo_pago=2026-01-31
     id=149, cliente_id=19, tipo='HIPOTEC', estado='MOROSA', saldo_deuda=6010350, saldo_favor=0, fecha_ultimo_pago=2025-10-30
     id=150, cliente_id=19, tipo='CONSUMO', estado='MOROSA', saldo_deuda=5231563.19, saldo_favor=0, fecha_ultimo_pago=2026-01-13
     id=151, cliente_id=20, tipo='CONSUMO', estado='BLOQUEADA', saldo_deuda=1050990, saldo_favor=0, fecha_ultimo_pago=2025-12-22
-- SQL ejecutado (traza 10046):
-    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[116] filas=1
-    2. UPDATE CUENTAS SET SALDO_DEUDA = :B4 , SALDO_FAVOR = :B3 , ESTADO = :B2 , FECHA_ULTIMO_PAGO = TRUNC(SYSDATE) WHERE ID = :B1 binds=[2356376, 0, 'MOROSA', 116] filas=1
-    3. INSERT INTO MOVIMIENTOS (ID, CUENTA_ID, TIPO, MONTO, FECHA) VALUES (SEQ_MOVIMIENTOS.NEXTVAL, :B2 , 'PAGO', :B1 , SYSDATE) binds=[116, 52714] filas=1
-- resultado: p_saldo_final=2356376
-- cambios de estado: UPDATE cuentas [116] saldo_deuda=2356376, fecha_ultimo_pago=2026-02-02; INSERT movimientos id=230000, cuenta_id=116, tipo='PAGO', monto=52714, fecha=2026-02-02 13:41:12
+- executed SQL (10046 trace):
+    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[137] rows=1
+    2. UPDATE CUENTAS SET SALDO_DEUDA = :B4 , SALDO_FAVOR = :B3 , ESTADO = :B2 , FECHA_ULTIMO_PAGO = TRUNC(SYSDATE) WHERE ID = :B1 binds=[0, 1000, 'AL_DIA', 137] rows=1
+    3. INSERT INTO MOVIMIENTOS (ID, CUENTA_ID, TIPO, MONTO, FECHA) VALUES (SEQ_MOVIMIENTOS.NEXTVAL, :B2 , 'PAGO', :B1 , SYSDATE) binds=[137, 1000] rows=1
+- result: p_saldo_final=0
+- state changes: UPDATE cuentas [137] saldo_favor=1000, fecha_ultimo_pago=2026-02-04; INSERT movimientos id=246000, cuenta_id=137, tipo='PAGO', monto=1000, fecha=2026-02-04 11:48:32
 
-### Observación 6291817e (traffic, camino 10ae09e399a4)
-- reloj (SYSDATE): 2026-03-04 11:06:40; secuencias inician en: seq_movimientos=462000
-- llamada: pr_aplicar_pago(p_cuenta_id=139, p_monto=312799)
-- estado previo `cuentas` (51 de 51 filas):
+### Observation 179e5b1d (traffic, path 10ae09e399a4)
+- clock (SYSDATE): 2026-03-06 13:25:46; sequences start at: seq_movimientos=482000
+- call: pr_aplicar_pago(p_cuenta_id=126, p_monto=1000)
+- prior state `cuentas` (49 of 51 rows):
     id=101, cliente_id=1, tipo='TARJETA', estado='MOROSA', saldo_deuda=2090935, saldo_favor=0, fecha_ultimo_pago=2026-02-27
     id=102, cliente_id=1, tipo='HIPOTEC', estado='AL_DIA', saldo_deuda=0, saldo_favor=29000, fecha_ultimo_pago=2026-02-25
-    id=103, cliente_id=1, tipo='HIPOTEC', estado='MOROSA', saldo_deuda=83405683.01, saldo_favor=35000, fecha_ultimo_pago=2026-02-25
     id=104, cliente_id=1, tipo='CONSUMO', estado='BLOQUEADA', saldo_deuda=653000, saldo_favor=0, fecha_ultimo_pago=2025-12-09
     id=105, cliente_id=1, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=0, fecha_ultimo_pago=2026-01-28
     id=106, cliente_id=2, tipo='TARJETA', estado='MOROSA', saldo_deuda=2189018.5, saldo_favor=0, fecha_ultimo_pago=2026-02-23
     id=107, cliente_id=2, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=11000, fecha_ultimo_pago=2026-03-03
     id=108, cliente_id=2, tipo='CONSUMO', estado='MOROSA', saldo_deuda=1239127, saldo_favor=0, fecha_ultimo_pago=2026-01-28
     id=109, cliente_id=2, tipo='TARJETA', estado='AL_DIA', saldo_deuda=0, saldo_favor=4000, fecha_ultimo_pago=2026-02-28
-    id=110, cliente_id=2, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=0, fecha_ultimo_pago=2026-02-03
+    id=110, cliente_id=2, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=1000, fecha_ultimo_pago=2026-03-05
     id=111, cliente_id=3, tipo='HIPOTEC', estado='BLOQUEADA', saldo_deuda=27669000, saldo_favor=0, fecha_ultimo_pago=2025-11-23
-    id=112, cliente_id=3, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=44000, fecha_ultimo_pago=2026-01-19
+    id=112, cliente_id=3, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=45000, fecha_ultimo_pago=2026-03-05
     id=113, cliente_id=4, tipo='CONSUMO', estado='MOROSA', saldo_deuda=5511328.64, saldo_favor=0, fecha_ultimo_pago=2026-02-27
     id=114, cliente_id=4, tipo='HIPOTEC', estado='MOROSA', saldo_deuda=28462199.37, saldo_favor=0, fecha_ultimo_pago=2026-02-24
     id=115, cliente_id=5, tipo='HIPOTEC', estado='AL_DIA', saldo_deuda=0, saldo_favor=9109250, fecha_ultimo_pago=2026-03-03
@@ -198,15 +195,14 @@ Secuencias: seq_movimientos
     id=128, cliente_id=10, tipo='TARJETA', estado='AL_DIA', saldo_deuda=0, saldo_favor=13000, fecha_ultimo_pago=2026-02-14
     id=129, cliente_id=10, tipo='HIPOTEC', estado='MOROSA', saldo_deuda=88579288.78, saldo_favor=0, fecha_ultimo_pago=2026-02-05
     id=130, cliente_id=10, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=49000, fecha_ultimo_pago=2026-02-21
-    id=131, cliente_id=11, tipo='TARJETA', estado='MOROSA', saldo_deuda=836443, saldo_favor=34990, fecha_ultimo_pago=2026-01-17
     id=132, cliente_id=12, tipo='HIPOTEC', estado='AL_DIA', saldo_deuda=0, saldo_favor=1000, fecha_ultimo_pago=2026-02-21
     id=133, cliente_id=12, tipo='HIPOTEC', estado='BLOQUEADA', saldo_deuda=93985000, saldo_favor=0, fecha_ultimo_pago=2025-11-15
     id=134, cliente_id=12, tipo='CONSUMO', estado='MOROSA', saldo_deuda=1297644, saldo_favor=0, fecha_ultimo_pago=2026-02-23
     id=135, cliente_id=12, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=2000, fecha_ultimo_pago=2026-01-23
-    id=136, cliente_id=12, tipo='TARJETA', estado='AL_DIA', saldo_deuda=0, saldo_favor=31000, fecha_ultimo_pago=2026-02-13
+    id=136, cliente_id=12, tipo='TARJETA', estado='AL_DIA', saldo_deuda=0, saldo_favor=32000, fecha_ultimo_pago=2026-03-05
     id=137, cliente_id=13, tipo='TARJETA', estado='AL_DIA', saldo_deuda=0, saldo_favor=1000, fecha_ultimo_pago=2026-02-04
     id=138, cliente_id=14, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=19000, fecha_ultimo_pago=2026-01-12
-    id=139, cliente_id=14, tipo='TARJETA', estado='MOROSA', saldo_deuda=2045964.2, saldo_favor=0, fecha_ultimo_pago=2026-01-08
+    id=139, cliente_id=14, tipo='TARJETA', estado='MOROSA', saldo_deuda=1733165.2, saldo_favor=0, fecha_ultimo_pago=2026-03-04
     id=140, cliente_id=16, tipo='TARJETA', estado='MOROSA', saldo_deuda=1277849.31, saldo_favor=0, fecha_ultimo_pago=2026-01-22
     id=141, cliente_id=16, tipo='HIPOTEC', estado='AL_DIA', saldo_deuda=0, saldo_favor=2350, fecha_ultimo_pago=2026-02-26
     id=142, cliente_id=16, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=71000, fecha_ultimo_pago=2026-02-19
@@ -214,131 +210,137 @@ Secuencias: seq_movimientos
     id=144, cliente_id=17, tipo='HIPOTEC', estado='MOROSA', saldo_deuda=41817766.79, saldo_favor=0, fecha_ultimo_pago=2025-11-13
     id=145, cliente_id=17, tipo='TARJETA', estado='AL_DIA', saldo_deuda=0, saldo_favor=2000, fecha_ultimo_pago=2026-01-15
     id=146, cliente_id=18, tipo='CONSUMO', estado='MOROSA', saldo_deuda=2312099.05, saldo_favor=0, fecha_ultimo_pago=2026-02-26
-    id=147, cliente_id=18, tipo='CONSUMO', estado='MOROSA', saldo_deuda=1565862.21, saldo_favor=0, fecha_ultimo_pago=2026-02-06
-    id=148, cliente_id=18, tipo='TARJETA', estado='MOROSA', saldo_deuda=1614177.46, saldo_favor=0, fecha_ultimo_pago=2026-02-16
+    id=147, cliente_id=18, tipo='CONSUMO', estado='MOROSA', saldo_deuda=1609542.85, saldo_favor=0, fecha_ultimo_pago=2026-02-06
+    id=148, cliente_id=18, tipo='TARJETA', estado='MOROSA', saldo_deuda=1362803.46, saldo_favor=0, fecha_ultimo_pago=2026-03-06
     id=149, cliente_id=19, tipo='HIPOTEC', estado='AL_DIA', saldo_deuda=0, saldo_favor=0, fecha_ultimo_pago=2026-02-11
-    id=150, cliente_id=19, tipo='CONSUMO', estado='MOROSA', saldo_deuda=5236563.19, saldo_favor=0, fecha_ultimo_pago=2026-01-13
+    id=150, cliente_id=19, tipo='CONSUMO', estado='MOROSA', saldo_deuda=4407945.19, saldo_favor=0, fecha_ultimo_pago=2026-03-06
     id=151, cliente_id=20, tipo='CONSUMO', estado='BLOQUEADA', saldo_deuda=1050990, saldo_favor=0, fecha_ultimo_pago=2025-12-22
-- SQL ejecutado (traza 10046):
-    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[139] filas=1
-    2. UPDATE CUENTAS SET SALDO_DEUDA = :B4 , SALDO_FAVOR = :B3 , ESTADO = :B2 , FECHA_ULTIMO_PAGO = TRUNC(SYSDATE) WHERE ID = :B1 binds=[1733165.2, 0, 'MOROSA', 139] filas=1
-    3. INSERT INTO MOVIMIENTOS (ID, CUENTA_ID, TIPO, MONTO, FECHA) VALUES (SEQ_MOVIMIENTOS.NEXTVAL, :B2 , 'PAGO', :B1 , SYSDATE) binds=[139, 312799] filas=1
-- resultado: p_saldo_final=1733165.2
-- cambios de estado: UPDATE cuentas [139] saldo_deuda=1733165.2, fecha_ultimo_pago=2026-03-04; INSERT movimientos id=462000, cuenta_id=139, tipo='PAGO', monto=312799, fecha=2026-03-04 11:06:40
+- executed SQL (10046 trace):
+    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[126] rows=1
+    2. UPDATE CUENTAS SET SALDO_DEUDA = :B4 , SALDO_FAVOR = :B3 , ESTADO = :B2 , FECHA_ULTIMO_PAGO = TRUNC(SYSDATE) WHERE ID = :B1 binds=[0, 58000, 'AL_DIA', 126] rows=1
+    3. INSERT INTO MOVIMIENTOS (ID, CUENTA_ID, TIPO, MONTO, FECHA) VALUES (SEQ_MOVIMIENTOS.NEXTVAL, :B2 , 'PAGO', :B1 , SYSDATE) binds=[126, 1000] rows=1
+- result: p_saldo_final=0
+- state changes: UPDATE cuentas [126] saldo_favor=58000, fecha_ultimo_pago=2026-03-06; INSERT movimientos id=482000, cuenta_id=126, tipo='PAGO', monto=1000, fecha=2026-03-06 13:25:46
 
-### Observación a13d1886 (traffic, camino 5dc3f54e8c9f)
-- reloj (SYSDATE): 2026-01-05 11:06:23; secuencias inician en: seq_movimientos=12000
-- llamada: pr_aplicar_pago(p_cuenta_id=138, p_monto=0)
-- SQL ejecutado: (ninguno)
-- resultado: ERROR -20003: Monto invalido
-- cambios de estado: (sin cambios)
+### Observation a13d1886 (traffic, path 5dc3f54e8c9f)
+- clock (SYSDATE): 2026-01-05 11:06:23; sequences start at: seq_movimientos=12000
+- call: pr_aplicar_pago(p_cuenta_id=138, p_monto=0)
+- executed SQL: (none)
+- result: ERROR -20003: Monto invalido
+- state changes: (no changes)
 
-### Observación 35f592aa (traffic, camino 5dc3f54e8c9f)
-- reloj (SYSDATE): 2026-01-31 13:38:15; secuencias inician en: seq_movimientos=221000
-- llamada: pr_aplicar_pago(p_cuenta_id=145, p_monto=0)
-- SQL ejecutado: (ninguno)
-- resultado: ERROR -20003: Monto invalido
-- cambios de estado: (sin cambios)
+### Observation a077cb32 (traffic, path 5dc3f54e8c9f)
+- clock (SYSDATE): 2026-02-03 09:19:40; sequences start at: seq_movimientos=235000
+- call: pr_aplicar_pago(p_cuenta_id=115, p_monto=0)
+- executed SQL: (none)
+- result: ERROR -20003: Monto invalido
+- state changes: (no changes)
 
-### Observación 5032ea08 (traffic, camino 5dc3f54e8c9f)
-- reloj (SYSDATE): 2026-02-20 11:31:02; secuencias inician en: seq_movimientos=372000
-- llamada: pr_aplicar_pago(p_cuenta_id=145, p_monto=0)
-- SQL ejecutado: (ninguno)
-- resultado: ERROR -20003: Monto invalido
-- cambios de estado: (sin cambios)
+### Observation ec87a79f (traffic, path 5dc3f54e8c9f)
+- clock (SYSDATE): 2026-02-24 09:00:05; sequences start at: seq_movimientos=397000
+- call: pr_aplicar_pago(p_cuenta_id=118, p_monto=-100)
+- executed SQL: (none)
+- result: ERROR -20003: Monto invalido
+- state changes: (no changes)
 
-### Observación bce692bc (traffic, camino a47c6bdcca27)
-- reloj (SYSDATE): 2026-01-06 09:40:37; secuencias inician en: seq_movimientos=19000
-- llamada: pr_aplicar_pago(p_cuenta_id=104, p_monto=111492)
-- estado previo `cuentas` (1 de 51 filas):
+### Observation bce692bc (traffic, path a47c6bdcca27)
+- clock (SYSDATE): 2026-01-06 09:40:37; sequences start at: seq_movimientos=19000
+- call: pr_aplicar_pago(p_cuenta_id=104, p_monto=111492)
+- prior state `cuentas` (1 of 51 rows):
     id=104, cliente_id=1, tipo='CONSUMO', estado='BLOQUEADA', saldo_deuda=653000, saldo_favor=0, fecha_ultimo_pago=2025-12-09
-- SQL ejecutado (traza 10046):
-    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[104] filas=1
-- resultado: ERROR -20002: Cuenta bloqueada
-- cambios de estado: (sin cambios)
+- executed SQL (10046 trace):
+    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[104] rows=1
+- result: ERROR -20002: Cuenta bloqueada
+- state changes: (no changes)
 
-### Observación 0555905e (traffic, camino a47c6bdcca27)
-- reloj (SYSDATE): 2026-01-26 09:45:27; secuencias inician en: seq_movimientos=172000
-- llamada: pr_aplicar_pago(p_cuenta_id=133, p_monto=16925294)
-- estado previo `cuentas` (1 de 51 filas):
+### Observation 0555905e (traffic, path a47c6bdcca27)
+- clock (SYSDATE): 2026-01-26 09:45:27; sequences start at: seq_movimientos=172000
+- call: pr_aplicar_pago(p_cuenta_id=133, p_monto=16925294)
+- prior state `cuentas` (1 of 51 rows):
     id=133, cliente_id=12, tipo='HIPOTEC', estado='BLOQUEADA', saldo_deuda=93985000, saldo_favor=0, fecha_ultimo_pago=2025-11-15
-- SQL ejecutado (traza 10046):
-    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[133] filas=1
-- resultado: ERROR -20002: Cuenta bloqueada
-- cambios de estado: (sin cambios)
+- executed SQL (10046 trace):
+    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[133] rows=1
+- result: ERROR -20002: Cuenta bloqueada
+- state changes: (no changes)
 
-### Observación 2f0a0d7f (traffic, camino a47c6bdcca27)
-- reloj (SYSDATE): 2026-02-16 13:08:43; secuencias inician en: seq_movimientos=338000
-- llamada: pr_aplicar_pago(p_cuenta_id=133, p_monto=30105136)
-- estado previo `cuentas` (1 de 51 filas):
+### Observation 2f0a0d7f (traffic, path a47c6bdcca27)
+- clock (SYSDATE): 2026-02-16 13:08:43; sequences start at: seq_movimientos=338000
+- call: pr_aplicar_pago(p_cuenta_id=133, p_monto=30105136)
+- prior state `cuentas` (1 of 51 rows):
     id=133, cliente_id=12, tipo='HIPOTEC', estado='BLOQUEADA', saldo_deuda=93985000, saldo_favor=0, fecha_ultimo_pago=2025-11-15
-- SQL ejecutado (traza 10046):
-    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[133] filas=1
-- resultado: ERROR -20002: Cuenta bloqueada
-- cambios de estado: (sin cambios)
+- executed SQL (10046 trace):
+    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[133] rows=1
+- result: ERROR -20002: Cuenta bloqueada
+- state changes: (no changes)
 
-### Observación 4c9c2350 (traffic, camino 98f2bfc0338f)
-- reloj (SYSDATE): 2026-01-14 09:06:23; secuencias inician en: seq_movimientos=82000
-- llamada: pr_aplicar_pago(p_cuenta_id=926, p_monto=1626000)
-- SQL ejecutado (traza 10046):
-    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[926] filas=0
-- resultado: ERROR -20001: Cuenta 926 no existe
-- cambios de estado: (sin cambios)
+### Observation 4c9c2350 (traffic, path 98f2bfc0338f)
+- clock (SYSDATE): 2026-01-14 09:06:23; sequences start at: seq_movimientos=82000
+- call: pr_aplicar_pago(p_cuenta_id=926, p_monto=1626000)
+- executed SQL (10046 trace):
+    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[926] rows=0
+- result: ERROR -20001: Cuenta 926 no existe
+- state changes: (no changes)
 
-### Observación 6bb04a79 (traffic, camino 98f2bfc0338f)
-- reloj (SYSDATE): 2026-02-19 09:14:50; secuencias inician en: seq_movimientos=361000
-- llamada: pr_aplicar_pago(p_cuenta_id=968, p_monto=2060964.2)
-- SQL ejecutado (traza 10046):
-    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[968] filas=0
-- resultado: ERROR -20001: Cuenta 968 no existe
-- cambios de estado: (sin cambios)
+### Observation 3dfb897c (traffic, path 98f2bfc0338f)
+- clock (SYSDATE): 2026-02-19 13:15:35; sequences start at: seq_movimientos=365000
+- call: pr_aplicar_pago(p_cuenta_id=952, p_monto=2352281)
+- executed SQL (10046 trace):
+    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[952] rows=0
+- result: ERROR -20001: Cuenta 952 no existe
+- state changes: (no changes)
 
-### Observación 1c1a151d (traffic, camino 98f2bfc0338f)
-- reloj (SYSDATE): 2026-03-12 11:32:32; secuencias inician en: seq_movimientos=525000
-- llamada: pr_aplicar_pago(p_cuenta_id=981, p_monto=5146923.82)
-- SQL ejecutado (traza 10046):
-    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[981] filas=0
-- resultado: ERROR -20001: Cuenta 981 no existe
-- cambios de estado: (sin cambios)
+### Observation 580e2ce7 (traffic, path 98f2bfc0338f)
+- clock (SYSDATE): 2026-03-17 13:57:20; sequences start at: seq_movimientos=563000
+- call: pr_aplicar_pago(p_cuenta_id=904, p_monto=1552280.85)
+- executed SQL (10046 trace):
+    1. SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE binds=[904] rows=0
+- result: ERROR -20001: Cuenta 904 no existe
+- state changes: (no changes)
 
 
-## Lenguaje del handler (IR)
+## Handler language (IR)
 
-Escribe UNA función Python `handler(db, <parámetros IN en orden>)` en un subconjunto
-restringido. Literales numéricos son Decimal exactos. NULL es `None`.
+Write ONE Python function `handler(db, <IN parameters in order>)` in a restricted
+subset. Numeric literals are exact Decimals. NULL is `None`.
 
-Sentencias permitidas: asignación a nombre simple, `+=` `-=` `*=`, `if/elif/else`,
-`for r in db.select_all(...)`, `break`, `continue`, `pass`, `return {...}`,
-y como sentencia sola: `db.insert/update/delete(...)` o `fail(...)`.
-Sin imports, sin while, sin funciones auxiliares, sin listas/dicts salvo los literales
-de where/values/order_by y el dict del return.
+Allowed statements: assignment to a simple name, `+=` `-=` `*=`, `if/elif/else`,
+`for r in db.select_all(...)`, `for i in range(N)` (N literal <= 1000; for bounded loops,
+with `break`), `break`, `continue`, `pass`, `return {...}`,
+and as a standalone statement: `db.insert/update/delete/autonomous_insert(...)` or `fail(...)`.
+No imports, no while, no helper functions, no lists/dicts except the literals
+for where/values/order_by and the return dict.
 
-API de datos (`db`):
-- `db.select_one("tabla", where={...})` -> fila o None (más de 1 fila = error -1422)
-- `db.select_all("tabla", where={...}, order_by=["col", "-col_desc"])` -> lista de filas
-- `db.count("tabla", where={...})`, `db.sum("tabla", "col", where={...})` (None si no hay filas)
-- `db.insert("tabla", {"col": valor, ...})`
-- `db.update("tabla", where={...}, values={"col": valor, "col2": db.col("col2") + x})` -> filas
-- `db.delete("tabla", where={...})` -> filas
-- `db.nextval("secuencia")`, `db.sysdate()` (fecha-hora actual del sistema = SYSDATE)
-- filas: acceso por atributo `fila.columna` (solo lectura)
-- where: `{"col": v}` igualdad; sufijos `__lt __le __gt __ge __ne __in __isnull`.
-  Comparar con NULL nunca es verdadero (semántica SQL).
+Data API (`db`):
+- `db.select_one("table", where={...})` -> row or None (more than 1 row = error -1422)
+- `db.select_all("table", where={...}, order_by=["col", "-col_desc"])` -> list of rows
+- `db.count("table", where={...})`, `db.sum("table", "col", where={...})` (None if there are no rows)
+- `db.insert("table", {"col": value, ...})`
+- `db.update("table", where={...}, values={"col": value, "col2": db.col("col2") + x})` -> rows
+- `db.delete("table", where={...})` -> rows
+- `db.autonomous_insert("table", {...})` -> INSERT in an autonomous transaction (PRAGMA
+  AUTONOMOUS_TRANSACTION): stays committed even if the call later ends in an error
+- Trigger effects are part of the call's behavior: model them as ordinary
+  writes inside the handler.
+- `db.nextval("sequence")`, `db.sysdate()` (current system date-time = SYSDATE)
+- rows: attribute access `row.column` (read-only)
+- where: `{"col": v}` equality; suffixes `__lt __le __gt __ge __ne __in __isnull`.
+  Comparing with NULL is never true (SQL semantics).
 
-Funciones: `fail(codigo, mensaje)` (= RAISE_APPLICATION_ERROR / error ORA; los errores
-de Oracle se expresan con su código negativo, p.ej. fail(-1403, "no data found")),
-`rnd(x, n)` (ROUND de Oracle, half away from zero), `trunc(x, n)`, `nvl(a, b)`,
+Functions: `fail(code, message)` (= RAISE_APPLICATION_ERROR / ORA error; Oracle errors
+are expressed with their negative code, e.g. fail(-1403, "no data found")),
+`rnd(x, n)` (Oracle ROUND, half away from zero), `trunc(x, n)`, `nvl(a, b)`,
 `trunc_date(d)`, `last_day(d)`, `add_days(d, n)`, `add_months(d, n)`,
-`days_between(a, b)` (a - b en días), `to_char(x)` (conversión implícita de Oracle
-número->texto, p.ej. 0.5 -> '.5'), `abs`, `min`, `max`. Concatenar texto con `+` o f-strings
-(números dentro de texto siempre con to_char).
+`days_between(a, b)` (a - b in days), `hour(d)` (0-23), `iso_dow(d)` (1=Monday..7=Sunday),
+`length(s)` (LENGTH: '' and NULL -> NULL), `substr(s, start, n)` (Oracle SUBSTR), `to_char(x)` (Oracle implicit
+number->text conversion, e.g. 0.5 -> '.5'), `abs`, `min`, `max`. Concatenate text with `+` or f-strings
+(numbers inside text always with to_char).
 
-Semántica de almacenamiento: al escribir en una columna NUMBER(p,s) el valor se redondea
-a s decimales; VARCHAR2(n) más largo da error -12899; NOT NULL da -1400; PK duplicada da -1.
-Si la llamada termina en error, sus cambios se deshacen (las secuencias no).
+Storage semantics: when writing to a NUMBER(p,s) column the value is rounded
+to s decimals; a VARCHAR2(n) value that is too long raises -12899; NOT NULL raises -1400; a duplicate PK raises -1.
+If the call ends in an error, its changes are rolled back (sequences are not).
 
-Retorno: `return {"p_out": valor, ...}` con los parámetros OUT; en funciones la clave
-es `"return"`. Ejemplo:
+Return: `return {"p_out": value, ...}` with the OUT parameters; for functions the key
+is `"return"`. Example:
 
 ```python
 def handler(db, p_id, p_monto):

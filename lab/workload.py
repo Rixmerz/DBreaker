@@ -1,9 +1,9 @@
-"""Simulador del tráfico de producción del laboratorio (la "app").
+"""Simulator of the lab's production traffic (the "app").
 
-Recorre días hábiles simulados y llama a los procedimientos como lo haría
-la aplicación: pagos durante el día, cálculo de intereses, cierre de mora
-nocturno y consultas de riesgo. El estado evoluciona entre llamadas.
-Las observaciones resultantes son el corpus de traza pasiva.
+Walks through simulated business days and calls the procedures the way the
+application would: payments during the day, interest calculation, nightly
+delinquency close and risk queries. State evolves between calls.
+The resulting observations are the passive trace corpus.
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def run_traffic(clone: OracleClone, procs: list[str], start: date = date(2026, 1
 
     day = start
     while day <= end:
-        if day.weekday() < 6:  # domingo sin atención
+        if day.weekday() < 6:  # closed on Sundays
             ctas = cuentas()
             for k in range(per_day):
                 t = datetime(day.year, day.month, day.day, 9 + 2 * k, rng.randint(0, 59), rng.randint(0, 59))
@@ -46,19 +46,19 @@ def run_traffic(clone: OracleClone, procs: list[str], start: date = date(2026, 1
                     cid, deuda = rng.choice(ctas)
                     r = rng.random()
                     if r < 0.05:
-                        cid = Decimal(rng.randint(900, 999))  # cuenta inexistente
+                        cid = Decimal(rng.randint(900, 999))  # nonexistent account
                     if r < 0.10 and r >= 0.05:
                         monto = Decimal(rng.choice([0, -100]))
                     elif r < 0.25:
-                        monto = (deuda + Decimal(rng.randint(1, 50)) * 1000)  # sobrepago
+                        monto = (deuda + Decimal(rng.randint(1, 50)) * 1000)  # overpayment
                     elif r < 0.35:
-                        monto = deuda  # pago total
+                        monto = deuda  # full payment
                     else:
                         monto = (deuda * Decimal(rng.uniform(0.02, 0.4))).quantize(Decimal("1"))
                         monto = max(monto, Decimal(1000))
                     call("pr_aplicar_pago", {"p_cuenta_id": cid, "p_monto": monto}, t)
                 if "fn_categoria_riesgo" in info:
-                    cli = Decimal(rng.randint(1, 22))  # 21 y 22 no existen
+                    cli = Decimal(rng.randint(1, 22))  # 21 and 22 do not exist
                     call("fn_categoria_riesgo", {"p_cliente_id": cli}, t + timedelta(minutes=5))
             if "pr_calcular_interes" in info:
                 for cid, _ in rng.sample(ctas, 2):
@@ -70,7 +70,7 @@ def run_traffic(clone: OracleClone, procs: list[str], start: date = date(2026, 1
                 call("pr_evaluar_mora", {}, datetime(day.year, day.month, day.day, 23, 30))
         day += timedelta(days=1)
         if day.day == 1:
-            progress(f"  tráfico hasta {day - timedelta(days=1)}: {len(out)} llamadas")
+            progress(f"  traffic up to {day - timedelta(days=1)}: {len(out)} calls")
     return out
 
 
@@ -80,7 +80,7 @@ MOTIVOS = ["error de digitacion", "cliente desconoce cargo", "fraude reportado",
 
 def run_traffic_v2(clone: OracleClone, procs: list[str], start: date = date(2026, 1, 5),
                    end: date = date(2026, 3, 31), seed: int = 11, progress=print) -> list[Observation]:
-    """Banca en línea: transferencias todos los días (también domingo) y reversos."""
+    """Online banking: transfers every day (Sundays included) and reversals."""
     rng = random.Random(seed)
     info = {p: clone.proc(p) for p in procs}
     clone.restore_baseline()
@@ -121,5 +121,5 @@ def run_traffic_v2(clone: OracleClone, procs: list[str], start: date = date(2026
             call("pr_reversar_transferencia", {"p_id": pid, "p_motivo": rng.choice(MOTIVOS)}, t)
         day += timedelta(days=1)
         if day.day == 1:
-            progress(f"  tráfico v2 hasta {day - timedelta(days=1)}: {len(out)} llamadas")
+            progress(f"  traffic v2 up to {day - timedelta(days=1)}: {len(out)} calls")
     return out

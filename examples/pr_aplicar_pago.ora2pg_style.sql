@@ -1,9 +1,9 @@
--- Traducción "literal" de pr_aplicar_pago al estilo de un conversor automático
--- (como ora2pg), hecha con acceso a la fuente. Contiene trampas típicas:
---  * '||' de PostgreSQL devuelve NULL con un operando NULL (en Oracle se ignora);
---  * las variables %TYPE de Oracle redondean a la escala de la columna; aquí se
---    declararon como numeric sin escala;
---  * RAISE_APPLICATION_ERROR traducido a RAISE EXCEPTION 'ORA-2000x: ...'.
+-- "Literal" translation of pr_aplicar_pago in the style of an automatic converter
+-- (such as ora2pg), made with access to the source. It contains typical pitfalls:
+--  * PostgreSQL's '||' returns NULL with a NULL operand (Oracle ignores it);
+--  * Oracle %TYPE variables round to the column's scale; here they were
+--    declared as numeric without scale;
+--  * RAISE_APPLICATION_ERROR translated to RAISE EXCEPTION 'ORA-2000x: ...'.
 CREATE OR REPLACE PROCEDURE mig.pr_aplicar_pago(
   p_cuenta_id IN numeric, p_monto IN numeric, OUT p_saldo_final numeric)
 LANGUAGE plpgsql

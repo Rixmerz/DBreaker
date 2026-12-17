@@ -1,13 +1,13 @@
-"""Generador de sondas sin leer la fuente.
+"""Probe generator that never reads the source.
 
-Una sonda = (reloj, mutaciones de estado, inputs). Se construye solo con lo
-observable: firma, dominios de valores vistos en el tráfico y en la línea
-base, pivotes de calendario (fin de mes, fin de año, bisiesto) y valores de
-borde. Sirve para dos cosas:
+A probe = (clock, state mutations, inputs). It is built only from what is
+observable: signature, value domains seen in the traffic and in the
+baseline, calendar pivots (month end, year end, leap year) and edge values.
+It serves two purposes:
 
-- exploración: el agente/motor la usa para ejercitar ramas raras;
-- certificación (holdout): sondas nuevas, generadas DESPUÉS de inferir,
-  que el motor nunca vio.
+- exploration: the agent/engine uses it to exercise rare branches;
+- certification (holdout): fresh probes, generated AFTER inference,
+  that the engine has never seen.
 """
 from __future__ import annotations
 
@@ -103,7 +103,7 @@ class ProbeGenerator:
                 return None
             v = r.choice(seen)
             if isinstance(v, str) and r.random() < 0.25:
-                v = v[: r.randint(0, len(v))] or None  # textos cortos / vacíos (= NULL en Oracle)
+                v = v[: r.randint(0, len(v))] or None  # short / empty strings (= NULL in Oracle)
             return v
         if arg.data_type == "DATE":
             return self._clock()

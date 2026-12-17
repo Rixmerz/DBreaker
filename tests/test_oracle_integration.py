@@ -1,4 +1,4 @@
-"""Integración con el laboratorio Oracle (se salta si no está levantado)."""
+"""Integration with the Oracle lab (skipped if it is not running)."""
 from datetime import datetime
 from decimal import Decimal as D
 
@@ -14,7 +14,7 @@ def oracle_available() -> bool:
         return False
 
 
-pytestmark = pytest.mark.skipif(not oracle_available(), reason="laboratorio Oracle no disponible")
+pytestmark = pytest.mark.skipif(not oracle_available(), reason="Oracle lab not available")
 
 
 @pytest.fixture(scope="module")

@@ -1,8 +1,8 @@
-"""Expediente para el motor de inferencia (LLM o agente).
+"""Dossier for the inference engine (LLM or agent).
 
-Contiene SOLO superficie observable: firma y dependencias del diccionario,
-DDL de tablas, y observaciones (inputs, reloj, estado previo relevante, SQL
-trazado, outputs, diff). Nunca el código fuente.
+Contains ONLY the observable surface: signature and dependencies from the data
+dictionary, table DDL, and observations (inputs, clock, relevant prior state,
+traced SQL, outputs, diff). Never the source code.
 """
 from __future__ import annotations
 
@@ -13,49 +13,49 @@ from ..values import canon, show
 from .verifier import fmt_diff
 
 IR_SPEC = r"""
-## Lenguaje del handler (IR)
+## Handler language (IR)
 
-Escribe UNA función Python `handler(db, <parámetros IN en orden>)` en un subconjunto
-restringido. Literales numéricos son Decimal exactos. NULL es `None`.
+Write ONE Python function `handler(db, <IN parameters in order>)` in a restricted
+subset. Numeric literals are exact Decimals. NULL is `None`.
 
-Sentencias permitidas: asignación a nombre simple, `+=` `-=` `*=`, `if/elif/else`,
-`for r in db.select_all(...)`, `for i in range(N)` (N literal <= 1000; para bucles acotados,
-con `break`), `break`, `continue`, `pass`, `return {...}`,
-y como sentencia sola: `db.insert/update/delete/autonomous_insert(...)` o `fail(...)`.
-Sin imports, sin while, sin funciones auxiliares, sin listas/dicts salvo los literales
-de where/values/order_by y el dict del return.
+Allowed statements: assignment to a simple name, `+=` `-=` `*=`, `if/elif/else`,
+`for r in db.select_all(...)`, `for i in range(N)` (N literal <= 1000; for bounded loops,
+with `break`), `break`, `continue`, `pass`, `return {...}`,
+and as a standalone statement: `db.insert/update/delete/autonomous_insert(...)` or `fail(...)`.
+No imports, no while, no helper functions, no lists/dicts except the literals
+for where/values/order_by and the return dict.
 
-API de datos (`db`):
-- `db.select_one("tabla", where={...})` -> fila o None (más de 1 fila = error -1422)
-- `db.select_all("tabla", where={...}, order_by=["col", "-col_desc"])` -> lista de filas
-- `db.count("tabla", where={...})`, `db.sum("tabla", "col", where={...})` (None si no hay filas)
-- `db.insert("tabla", {"col": valor, ...})`
-- `db.update("tabla", where={...}, values={"col": valor, "col2": db.col("col2") + x})` -> filas
-- `db.delete("tabla", where={...})` -> filas
-- `db.autonomous_insert("tabla", {...})` -> INSERT en transacción autónoma (PRAGMA
-  AUTONOMOUS_TRANSACTION): queda confirmado aunque la llamada termine después en error
-- Los efectos de triggers forman parte del comportamiento de la llamada: modélalos como
-  escrituras normales dentro del handler.
-- `db.nextval("secuencia")`, `db.sysdate()` (fecha-hora actual del sistema = SYSDATE)
-- filas: acceso por atributo `fila.columna` (solo lectura)
-- where: `{"col": v}` igualdad; sufijos `__lt __le __gt __ge __ne __in __isnull`.
-  Comparar con NULL nunca es verdadero (semántica SQL).
+Data API (`db`):
+- `db.select_one("table", where={...})` -> row or None (more than 1 row = error -1422)
+- `db.select_all("table", where={...}, order_by=["col", "-col_desc"])` -> list of rows
+- `db.count("table", where={...})`, `db.sum("table", "col", where={...})` (None if there are no rows)
+- `db.insert("table", {"col": value, ...})`
+- `db.update("table", where={...}, values={"col": value, "col2": db.col("col2") + x})` -> rows
+- `db.delete("table", where={...})` -> rows
+- `db.autonomous_insert("table", {...})` -> INSERT in an autonomous transaction (PRAGMA
+  AUTONOMOUS_TRANSACTION): stays committed even if the call later ends in an error
+- Trigger effects are part of the call's behavior: model them as ordinary
+  writes inside the handler.
+- `db.nextval("sequence")`, `db.sysdate()` (current system date-time = SYSDATE)
+- rows: attribute access `row.column` (read-only)
+- where: `{"col": v}` equality; suffixes `__lt __le __gt __ge __ne __in __isnull`.
+  Comparing with NULL is never true (SQL semantics).
 
-Funciones: `fail(codigo, mensaje)` (= RAISE_APPLICATION_ERROR / error ORA; los errores
-de Oracle se expresan con su código negativo, p.ej. fail(-1403, "no data found")),
-`rnd(x, n)` (ROUND de Oracle, half away from zero), `trunc(x, n)`, `nvl(a, b)`,
+Functions: `fail(code, message)` (= RAISE_APPLICATION_ERROR / ORA error; Oracle errors
+are expressed with their negative code, e.g. fail(-1403, "no data found")),
+`rnd(x, n)` (Oracle ROUND, half away from zero), `trunc(x, n)`, `nvl(a, b)`,
 `trunc_date(d)`, `last_day(d)`, `add_days(d, n)`, `add_months(d, n)`,
-`days_between(a, b)` (a - b en días), `hour(d)` (0-23), `iso_dow(d)` (1=lunes..7=domingo),
-`length(s)` (LENGTH: '' y NULL -> NULL), `substr(s, inicio, n)` (SUBSTR de Oracle), `to_char(x)` (conversión implícita de Oracle
-número->texto, p.ej. 0.5 -> '.5'), `abs`, `min`, `max`. Concatenar texto con `+` o f-strings
-(números dentro de texto siempre con to_char).
+`days_between(a, b)` (a - b in days), `hour(d)` (0-23), `iso_dow(d)` (1=Monday..7=Sunday),
+`length(s)` (LENGTH: '' and NULL -> NULL), `substr(s, start, n)` (Oracle SUBSTR), `to_char(x)` (Oracle implicit
+number->text conversion, e.g. 0.5 -> '.5'), `abs`, `min`, `max`. Concatenate text with `+` or f-strings
+(numbers inside text always with to_char).
 
-Semántica de almacenamiento: al escribir en una columna NUMBER(p,s) el valor se redondea
-a s decimales; VARCHAR2(n) más largo da error -12899; NOT NULL da -1400; PK duplicada da -1.
-Si la llamada termina en error, sus cambios se deshacen (las secuencias no).
+Storage semantics: when writing to a NUMBER(p,s) column the value is rounded
+to s decimals; a VARCHAR2(n) value that is too long raises -12899; NOT NULL raises -1400; a duplicate PK raises -1.
+If the call ends in an error, its changes are rolled back (sequences are not).
 
-Retorno: `return {"p_out": valor, ...}` con los parámetros OUT; en funciones la clave
-es `"return"`. Ejemplo:
+Return: `return {"p_out": value, ...}` with the OUT parameters; for functions the key
+is `"return"`. Example:
 
 ```python
 def handler(db, p_id, p_monto):
@@ -84,33 +84,33 @@ def _relevant_rows(o: Observation, table: str, pk: list[str], cap: int = 60) -> 
 
 
 def render_observation(o: Observation, proc: ProcInfo, max_events: int = 14) -> str:
-    lines = [f"### Observación {o.id} ({o.origin}, camino {o.path})"]
-    lines.append(f"- reloj (SYSDATE): {show(o.clock)}"
-                 + (f"; secuencias inician en: {', '.join(f'{k}={v}' for k, v in o.seq_start.items())}"
+    lines = [f"### Observation {o.id} ({o.origin}, path {o.path})"]
+    lines.append(f"- clock (SYSDATE): {show(o.clock)}"
+                 + (f"; sequences start at: {', '.join(f'{k}={v}' for k, v in o.seq_start.items())}"
                     if o.seq_start else ""))
-    lines.append("- llamada: " + o.summary().split("] ", 1)[1].split(" -> ")[0])
+    lines.append("- call: " + o.summary().split("] ", 1)[1].split(" -> ")[0])
     for t in o.pre_state:
         info = proc.tables[t]
         rows = _relevant_rows(o, t, info.pk)
         if rows:
-            lines.append(f"- estado previo `{t}` ({len(rows)} de {len(o.pre_state[t])} filas):")
+            lines.append(f"- prior state `{t}` ({len(rows)} of {len(o.pre_state[t])} rows):")
             for r in rows:
                 lines.append("    " + ", ".join(f"{k}={show(v)}" for k, v in r.items()))
     if o.trace:
-        lines.append("- SQL ejecutado (traza 10046):")
+        lines.append("- executed SQL (10046 trace):")
         for i, e in enumerate(o.trace[:max_events], 1):
             b = f" binds=[{', '.join(show(x) for x in e.binds)}]" if e.binds else ""
             err = f" ERROR {e.error}" if e.error else ""
-            lines.append(f"    {i}. {e.sql}{b} filas={e.rows}{err}")
+            lines.append(f"    {i}. {e.sql}{b} rows={e.rows}{err}")
         if len(o.trace) > max_events:
-            lines.append(f"    ... ({len(o.trace) - max_events} ejecuciones más)")
+            lines.append(f"    ... ({len(o.trace) - max_events} more executions)")
     else:
-        lines.append("- SQL ejecutado: (ninguno)")
+        lines.append("- executed SQL: (none)")
     if o.error:
-        lines.append(f"- resultado: ERROR {o.error['code']}: {o.error['message']}")
+        lines.append(f"- result: ERROR {o.error['code']}: {o.error['message']}")
     else:
-        lines.append("- resultado: " + ", ".join(f"{k}={show(v)}" for k, v in (o.outputs or {}).items()))
-    lines.append(f"- cambios de estado: {fmt_diff(o.diff)}")
+        lines.append("- result: " + ", ".join(f"{k}={show(v)}" for k, v in (o.outputs or {}).items()))
+    lines.append(f"- state changes: {fmt_diff(o.diff)}")
     return "\n".join(lines)
 
 
@@ -131,26 +131,26 @@ def build(proc: ProcInfo, observations: list[Observation], per_path: int = 3, li
     for o in observations:
         by[o.path] += 1
     parts = [
-        f"# Expediente: {sig.name}",
+        f"# Dossier: {sig.name}",
         "",
-        "Código fuente: **ofuscado (wrapped), no disponible**. Todo lo siguiente es observable.",
+        "Source code: **obfuscated (wrapped), not available**. Everything below is observable.",
         "",
-        "## Firma (USER_ARGUMENTS)",
+        "## Signature (USER_ARGUMENTS)",
         f"`{sig.describe()}`",
         "",
-        "## Dependencias (USER_DEPENDENCIES)",
+        "## Dependencies (USER_DEPENDENCIES)",
         "```sql",
         "\n\n".join(t.describe() for t in proc.tables.values()),
         "```",
-        f"Secuencias: {', '.join(proc.sequences) or '(ninguna)'}",
+        f"Sequences: {', '.join(proc.sequences) or '(none)'}",
         "",
-        f"## Corpus: {len(observations)} observaciones, {len(by)} caminos distintos según la traza",
+        f"## Corpus: {len(observations)} observations, {len(by)} distinct paths according to the trace",
         "",
-        "| camino | observaciones |",
+        "| path | observations |",
         "| --- | --- |",
         *[f"| {p} | {n} |" for p, n in sorted(by.items(), key=lambda kv: -kv[1])],
         "",
-        "## Muestra representativa",
+        "## Representative sample",
         "",
     ]
     for o in sample(observations, per_path, limit):

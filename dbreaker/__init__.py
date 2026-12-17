@@ -1,7 +1,7 @@
-"""DBreaker: migración de lógica legacy por comportamiento observado.
+"""DBreaker: legacy logic migration driven by observed behavior.
 
-Fase 0 (MVP): reconstruir procedimientos PL/SQL ofuscados sin leer su fuente,
-observando trazas en un clon controlado, y certificar equivalencia.
+Phase 0 (MVP): reconstruct obfuscated (wrapped) PL/SQL procedures without reading
+their source, by observing traces on a controlled clone, and certify equivalence.
 """
 
 __version__ = "0.1.0"

@@ -1,11 +1,11 @@
-"""Instala el laboratorio en Oracle: usuario, esquema, datos y procedimientos ofuscados.
+"""Installs the lab into Oracle: user, schema, data and obfuscated (wrapped) procedures.
 
-Este es el ÚNICO lugar que lee lab/oracle/blackbox/*.sql. Los compila con
-DBMS_DDL.CREATE_WRAPPED (misma ofuscación que la utilidad `wrap`), de modo que
-en la base solo queda código ilegible. El framework (paquete dbreaker) nunca
-abre estos archivos: trabaja con diccionario, trazas y comportamiento.
+This is the ONLY place that reads lab/oracle/blackbox/*.sql. It compiles them with
+DBMS_DDL.CREATE_WRAPPED (same obfuscation as the `wrap` utility), so that only
+unreadable code remains in the database. The framework (dbreaker package) never
+opens these files: it works from the data dictionary, traces and behavior.
 
-Uso: python lab/install.py [--reset]
+Usage: python lab/install.py [--reset]
 """
 from __future__ import annotations
 
@@ -24,11 +24,11 @@ GRANTS = [
     "grant create session, create table, create procedure, create sequence, create view, create trigger to {u}",
     "grant unlimited tablespace to {u}",
     "grant alter session to {u}",
-    "grant alter system to {u}",  # FIXED_DATE en el clon
+    "grant alter system to {u}",  # FIXED_DATE in the clone
     "grant execute on dbms_ddl to {u}",
     "grant select on v_$diag_trace_file_contents to {u}",
     "grant select on v_$diag_info to {u}",
-    "grant create any directory to {u}",  # lectura de trazas por BFILE (versiones < 12.2)
+    "grant create any directory to {u}",  # reading traces via BFILE (versions < 12.2)
 ]
 
 
@@ -66,28 +66,28 @@ def main(reset: bool) -> None:
                     for st in statements(HERE / f):
                         cur.execute(st)
                 c.commit()
-        # Orden: procedimientos ofuscados primero, triggers (no ofuscables) al final.
+        # Order: obfuscated procedures first, triggers (cannot be wrapped) last.
         sources = sorted((HERE / "blackbox").glob("*.sql")) + sorted((HERE / "blackbox_v2").glob("*.sql"))
         sources.sort(key=lambda p: p.stem.startswith("trg_"))
         for src in sources:
             ddl = src.read_text().strip().rstrip("/").strip()
             if src.stem.startswith("trg_"):
-                # Oracle no ofusca triggers: el trigger solo delega en un procedimiento wrapped.
+                # Oracle does not wrap triggers: the trigger only delegates to a wrapped procedure.
                 cur.execute(ddl)
-                print(f"instalado (trigger, delega en código ofuscado): {src.stem}")
+                print(f"installed (trigger, delegates to obfuscated code): {src.stem}")
             else:
                 cur.callproc("dbms_ddl.create_wrapped", [ddl])
-                print(f"instalado (ofuscado): {src.stem}")
+                print(f"installed (obfuscated): {src.stem}")
         cur.execute("select object_name, status from user_objects "
                     "where object_type in ('PROCEDURE','FUNCTION','TRIGGER') order by 1")
         for name, status in cur:
             print(f"  {name:24s} {status}")
             if status != "VALID":
-                raise SystemExit(f"{name} quedó {status}")
+                raise SystemExit(f"{name} ended up {status}")
 
 
 if __name__ == "__main__":
     try:
         main(reset="--reset" in sys.argv)
     except oracledb.DatabaseError as e:
-        raise SystemExit(f"error Oracle: {e}") from None
+        raise SystemExit(f"Oracle error: {e}") from None

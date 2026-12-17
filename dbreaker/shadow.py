@@ -1,12 +1,12 @@
-"""Fase 1 — oráculo de equivalencia para migraciones hechas por terceros.
+"""Phase 1 — equivalence oracle for migrations done by third parties.
 
-No importa quién escribió el código nuevo (ora2pg, AWS SCT, un LLM, un equipo
-humano): se instala en PostgreSQL y se compara en sombra contra el
-comportamiento observado del Oracle original (tráfico + sondas + holdout).
+It does not matter who wrote the new code (ora2pg, AWS SCT, an LLM, a human
+team): it is installed in PostgreSQL and compared in shadow mode against the
+observed behavior of the original Oracle (traffic + probes + holdout).
 
-El reporte agrupa por *región de comportamiento* (camino de traza + código de
-error), de modo que dice qué regiones están listas para el corte y cuáles no,
-con contraejemplos concretos, y cuáles nunca se observaron (cobertura).
+The report groups by *behavior region* (trace path + error code), so it says
+which regions are ready for cutover and which are not, with concrete
+counterexamples, and which were never observed (coverage).
 """
 from __future__ import annotations
 
@@ -48,43 +48,43 @@ class ShadowReport:
     @property
     def verdict(self) -> str:
         if self.passed == self.total:
-            return "EQUIVALENTE en todo lo observado"
+            return "EQUIVALENT on everything observed"
         ready = sum(r.ready for r in self.regions)
-        return f"NO EQUIVALENTE ({ready}/{len(self.regions)} regiones listas)"
+        return f"NOT EQUIVALENT ({ready}/{len(self.regions)} regions ready)"
 
     def markdown(self) -> str:
         lines = [
-            f"# Verificación en sombra: {self.proc}",
+            f"# Shadow verification: {self.proc}",
             "",
-            f"Código verificado: `{self.source}`",
+            f"Verified code: `{self.source}`",
             "",
-            f"**Veredicto: {self.verdict}** — {self.passed}/{self.total} observaciones coinciden "
-            f"con el Oracle original.",
+            f"**Verdict: {self.verdict}** — {self.passed}/{self.total} observations match "
+            f"the original Oracle.",
             "",
-            "| región (camino de traza) | resultado | observaciones | coinciden | estado |",
+            "| region (trace path) | outcome | observations | matching | status |",
             "| --- | --- | --- | --- | --- |",
         ]
         for r in sorted(self.regions, key=lambda r: (r.ready, -r.total)):
             orig = ", ".join(f"{k}={v}" for k, v in sorted(r.origins.items()))
             lines.append(f"| `{r.path}` | {r.outcome} | {r.total} ({orig}) | {r.passed} | "
-                         f"{'listo' if r.ready else '**NO listo**'} |")
-        lines += ["", "## Regiones", ""]
+                         f"{'ready' if r.ready else '**NOT ready**'} |")
+        lines += ["", "## Regions", ""]
         for r in sorted(self.regions, key=lambda r: (r.ready, -r.total)):
-            lines.append(f"### `{r.path}` — {r.outcome} — {'listo' if r.ready else 'NO listo'}")
-            lines.append("SQL que ejecuta el original en esta región:")
-            lines += [f"- `{s}`" for s in r.statements] or ["- (ninguno)"]
+            lines.append(f"### `{r.path}` — {r.outcome} — {'ready' if r.ready else 'NOT ready'}")
+            lines.append("SQL executed by the original in this region:")
+            lines += [f"- `{s}`" for s in r.statements] or ["- (none)"]
             if r.examples:
                 lines.append("")
-                lines.append("Contraejemplos:")
+                lines.append("Counterexamples:")
                 lines += [f"```\n{e}\n```" for e in r.examples]
             lines.append("")
         lines += [
-            "## Cobertura",
+            "## Coverage",
             "",
-            "Solo se certifica lo observado. Una región que el tráfico y las sondas nunca "
-            "ejercitaron no aparece en esta tabla: amplíe la exploración (`dbreaker probe`, "
-            "`dbreaker certify -n`) antes del corte, o mantenga esa región en el sistema legacy "
-            "mediante el router de cutover.",
+            "Only what was observed is certified. A region that traffic and probes never "
+            "exercised does not appear in this table: broaden the exploration (`dbreaker probe`, "
+            "`dbreaker certify -n`) before cutover, or keep that region on the legacy system "
+            "through the cutover router.",
         ]
         return "\n".join(lines)
 

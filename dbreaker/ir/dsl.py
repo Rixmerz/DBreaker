@@ -1,6 +1,6 @@
-"""El IR: un subconjunto restringido de Python con efectos explícitos.
+"""The IR: a restricted subset of Python with explicit effects.
 
-Un handler se ve así::
+A handler looks like this::
 
     def handler(db, p_cuenta_id, p_monto):
         cta = db.select_one("cuentas", where={"id": p_cuenta_id})
@@ -10,9 +10,9 @@ Un handler se ve así::
                   values={"saldo_deuda": cta.saldo_deuda - p_monto})
         return {"p_saldo_final": cta.saldo_deuda - p_monto}
 
-El subconjunto es deliberadamente pequeño: todo lo que se acepta aquí se
-puede (1) ejecutar en el verificador en memoria y (2) traducir de forma
-determinista a PL/pgSQL. Los literales numéricos se convierten a Decimal.
+The subset is deliberately small: everything accepted here can be
+(1) executed in the in-memory verifier and (2) translated deterministically
+to PL/pgSQL. Numeric literals are converted to Decimal.
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ class Handler:
 
 
 def program_size(tree: ast.AST) -> int:
-    """Tamaño del programa = número de nodos AST (proxy de longitud de descripción)."""
+    """Program size = number of AST nodes (a proxy for description length)."""
     return sum(1 for n in ast.walk(tree)
                if not isinstance(n, (ast.Load, ast.Store, ast.expr_context, ast.operator,
                                      ast.cmpop, ast.boolop, ast.unaryop)))
@@ -63,36 +63,36 @@ class _Validator(ast.NodeVisitor):
         self.loop_depth = 0
 
     def err(self, node, msg):
-        self.errors.append(f"línea {getattr(node, 'lineno', '?')}: {msg}")
+        self.errors.append(f"line {getattr(node, 'lineno', '?')}: {msg}")
 
-    # --- estructura
+    # --- structure
     def visit_Module(self, node):
         funcs = [n for n in node.body if isinstance(n, ast.FunctionDef)]
         others = [n for n in node.body if not isinstance(n, ast.FunctionDef)
                   and not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant))]
         if len(funcs) != 1 or funcs[0].name != "handler" or others:
-            self.err(node, "el módulo debe contener exactamente una función 'handler'")
+            self.err(node, "the module must contain exactly one function named 'handler'")
             return
         f = funcs[0]
         if f.decorator_list or f.args.vararg or f.args.kwarg or f.args.kwonlyargs or f.args.defaults:
-            self.err(f, "handler no admite decoradores, *args, **kwargs ni valores por defecto")
+            self.err(f, "handler does not allow decorators, *args, **kwargs or default values")
         if not f.args.args or f.args.args[0].arg != "db":
-            self.err(f, "el primer parámetro de handler debe ser 'db'")
+            self.err(f, "the first parameter of handler must be 'db'")
         for st in f.body:
             self.visit(st)
 
     def generic_visit(self, node):
-        self.err(node, f"construcción no permitida: {type(node).__name__}")
+        self.err(node, f"construct not allowed: {type(node).__name__}")
 
-    # --- sentencias
+    # --- statements
     def visit_Assign(self, node):
         if len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name):
-            self.err(node, "solo se permite asignar a un nombre simple")
+            self.err(node, "assignment is only allowed to a simple name")
         self.visit(node.value)
 
     def visit_AugAssign(self, node):
         if not isinstance(node.target, ast.Name) or not isinstance(node.op, (ast.Add, ast.Sub, ast.Mult)):
-            self.err(node, "asignación aumentada solo con +=, -=, *= sobre un nombre")
+            self.err(node, "augmented assignment only with +=, -=, *= on a name")
         self.visit(node.value)
 
     def visit_If(self, node):
@@ -109,8 +109,8 @@ class _Validator(ast.NodeVisitor):
             isinstance(it, ast.Call) and isinstance(it.func, ast.Attribute) and isinstance(it.func.value, ast.Name)
             and it.func.value.id == "db" and it.func.attr == "select_all"))
         if not ok or node.orelse:
-            self.err(node, "for solo puede iterar 'for r in db.select_all(...)' o "
-                           f"'for i in range(N)' con N literal <= {MAX_RANGE} (sin else)")
+            self.err(node, "for can only iterate 'for r in db.select_all(...)' or "
+                           f"'for i in range(N)' with literal N <= {MAX_RANGE} (no else)")
         if not is_range:
             self.visit(it)
         self.loop_depth += 1
@@ -120,7 +120,7 @@ class _Validator(ast.NodeVisitor):
 
     def visit_Break(self, node):
         if not self.loop_depth:
-            self.err(node, "break fuera de un for")
+            self.err(node, "break outside a for loop")
 
     visit_Continue = visit_Break
 
@@ -133,7 +133,7 @@ class _Validator(ast.NodeVisitor):
             return
         if not isinstance(v, ast.Dict) or not all(isinstance(k, ast.Constant) and isinstance(k.value, str)
                                                   for k in v.keys):
-            self.err(node, "return debe devolver un dict literal {'p_out': valor, ...}")
+            self.err(node, "return must return a dict literal {'p_out': value, ...}")
             return
         for x in v.values:
             self.visit(x)
@@ -141,33 +141,33 @@ class _Validator(ast.NodeVisitor):
     def visit_Expr(self, node):
         c = node.value
         if isinstance(c, ast.Constant) and isinstance(c.value, str):
-            return  # docstring/comentario
+            return  # docstring/comment
         is_stmt = (isinstance(c, ast.Call) and (
             (isinstance(c.func, ast.Attribute) and isinstance(c.func.value, ast.Name)
              and c.func.value.id == "db" and c.func.attr in DB_STATEMENTS)
             or (isinstance(c.func, ast.Name) and c.func.id == "fail")))
         if not is_stmt:
-            self.err(node, "como sentencia solo se permite db.insert/update/delete(...) o fail(...)")
+            self.err(node, "only db.insert/update/delete(...) or fail(...) are allowed as statements")
         self.visit(c)
 
-    # --- expresiones
+    # --- expressions
     def visit_Name(self, node):
         if node.id in ("True", "False", "None"):
             return
 
     def visit_Constant(self, node):
         if not isinstance(node.value, (int, float, str, bool, type(None))):
-            self.err(node, f"literal no permitido: {node.value!r}")
+            self.err(node, f"literal not allowed: {node.value!r}")
 
     def visit_BinOp(self, node):
         if not isinstance(node.op, ALLOWED_BINOPS):
-            self.err(node, f"operador no permitido: {type(node.op).__name__}")
+            self.err(node, f"operator not allowed: {type(node.op).__name__}")
         self.visit(node.left)
         self.visit(node.right)
 
     def visit_UnaryOp(self, node):
         if not isinstance(node.op, (ast.Not, ast.USub, ast.UAdd)):
-            self.err(node, "operador unario no permitido")
+            self.err(node, "unary operator not allowed")
         self.visit(node.operand)
 
     def visit_BoolOp(self, node):
@@ -177,13 +177,13 @@ class _Validator(ast.NodeVisitor):
     def visit_Compare(self, node):
         for op, right in zip(node.ops, node.comparators):
             if not isinstance(op, ALLOWED_CMPOPS):
-                self.err(node, "comparación no permitida")
+                self.err(node, "comparison not allowed")
             if isinstance(op, (ast.Is, ast.IsNot)) and not (isinstance(right, ast.Constant) and right.value is None):
-                self.err(node, "'is' / 'is not' solo se permite con None")
+                self.err(node, "'is' / 'is not' is only allowed with None")
             if isinstance(op, (ast.In, ast.NotIn)) and not (
                     isinstance(right, (ast.Tuple, ast.List))
                     and all(isinstance(e, ast.Constant) for e in right.elts)):
-                self.err(node, "'in' solo se permite con una tupla de literales")
+                self.err(node, "'in' is only allowed with a tuple of literals")
         self.visit(node.left)
         for r in node.comparators:
             if not isinstance(r, (ast.Tuple, ast.List)):
@@ -196,42 +196,42 @@ class _Validator(ast.NodeVisitor):
 
     def visit_Attribute(self, node):
         if not isinstance(node.value, ast.Name) or node.value.id == "db":
-            self.err(node, "solo se permite leer columnas de una fila: fila.columna")
+            self.err(node, "only reading a row's columns is allowed: row.column")
 
     def visit_JoinedStr(self, node):
         for v in node.values:
             if isinstance(v, ast.FormattedValue):
                 if v.format_spec is not None or v.conversion != -1:
-                    self.err(node, "f-strings sin formato ni conversión")
+                    self.err(node, "f-strings must not use format specs or conversions")
                 self.visit(v.value)
 
     def visit_Call(self, node):
         f = node.func
         if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "db":
             if f.attr not in DB_METHODS:
-                self.err(node, f"db.{f.attr} no existe (métodos: {', '.join(sorted(DB_METHODS))})")
+                self.err(node, f"db.{f.attr} does not exist (methods: {', '.join(sorted(DB_METHODS))})")
             self._db_args(node)
             return
         if isinstance(f, ast.Name) and f.id in FUNCS:
             if node.keywords:
-                self.err(node, f"{f.id}() no acepta argumentos con nombre")
+                self.err(node, f"{f.id}() does not accept keyword arguments")
             for a in node.args:
                 self.visit(a)
             return
-        self.err(node, "llamada no permitida (use db.* o las funciones auxiliares documentadas)")
+        self.err(node, "call not allowed (use db.* or the documented helper functions)")
 
     def _db_args(self, node):
         args = list(node.args) + [k.value for k in node.keywords]
         if node.args and not (isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
-            self.err(node, "el primer argumento de db.* debe ser un nombre literal de tabla/secuencia/columna")
+            self.err(node, "the first argument of db.* must be a literal table/sequence/column name")
         for k in node.keywords:
             if k.arg not in ("where", "values", "order_by"):
-                self.err(node, f"argumento desconocido '{k.arg}'")
+                self.err(node, f"unknown argument '{k.arg}'")
         for a in args[1:] if node.args else args:
             if isinstance(a, ast.Dict):
                 for key, val in zip(a.keys, a.values):
                     if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
-                        self.err(node, "las claves de where/values deben ser literales")
+                        self.err(node, "where/values keys must be literals")
                     if isinstance(val, (ast.Tuple, ast.List)):
                         for e in val.elts:
                             self.visit(e)
@@ -239,7 +239,7 @@ class _Validator(ast.NodeVisitor):
                         self.visit(val)
             elif isinstance(a, (ast.List, ast.Tuple)):
                 if not all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in a.elts):
-                    self.err(node, "order_by debe ser una lista de nombres de columna literales")
+                    self.err(node, "order_by must be a list of literal column names")
             elif isinstance(a, ast.Constant) and isinstance(a.value, str):
                 pass
             else:
@@ -260,11 +260,11 @@ CMPN = {ast.Eq: "eq", ast.NotEq: "ne", ast.Lt: "lt", ast.LtE: "le", ast.Gt: "gt"
 
 
 class _Decimalize(ast.NodeTransformer):
-    """Prepara el handler para ejecutarse con semántica SQL.
+    """Prepare the handler to run with SQL semantics.
 
-    - literales numéricos -> Decimal('...') (aritmética exacta);
-    - + - * / % -> funciones que propagan NULL (y || que lo ignora en texto);
-    - comparaciones, and/or/not -> lógica trivalente (None = desconocido).
+    - numeric literals -> Decimal('...') (exact arithmetic);
+    - + - * / % -> functions that propagate NULL (and || that ignores it for text);
+    - comparisons, and/or/not -> three-valued logic (None = unknown).
     """
 
     def visit_BinOp(self, node):
@@ -325,11 +325,11 @@ def parse(source: str) -> Handler:
     try:
         tree = ast.parse(source)
     except SyntaxError as e:
-        raise DSLError(f"error de sintaxis: {e}") from None
+        raise DSLError(f"syntax error: {e}") from None
     v = _Validator()
     v.visit(tree)
     if v.errors:
-        raise DSLError("handler fuera del subconjunto permitido:\n- " + "\n- ".join(v.errors))
+        raise DSLError("handler outside the allowed subset:\n- " + "\n- ".join(v.errors))
     fn = tree.body[[isinstance(n, ast.FunctionDef) for n in tree.body].index(True)]
     params = [a.arg for a in fn.args.args[1:]]
     exec_tree = ast.fix_missing_locations(_Decimalize().visit(ast.parse(source)))
@@ -339,5 +339,5 @@ def parse(source: str) -> Handler:
 
 def instantiate(h: Handler):
     ns = {"__builtins__": {"True": True, "False": False, "None": None}, **HELPERS}
-    exec(h.code, ns)  # noqa: S102 - código validado contra el subconjunto
+    exec(h.code, ns)  # noqa: S102 - code validated against the subset
     return ns["handler"]

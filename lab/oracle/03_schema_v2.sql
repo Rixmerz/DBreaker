@@ -1,5 +1,5 @@
--- Laboratorio v2: transferencias, comisiones por tramo, feriados, auditoría por trigger
--- y bitácora con transacción autónoma.
+-- Lab v2: transfers, bracketed fees, holidays, trigger-based auditing
+-- and an attempt log written in an autonomous transaction.
 
 CREATE TABLE feriados (
   fecha   DATE         PRIMARY KEY,

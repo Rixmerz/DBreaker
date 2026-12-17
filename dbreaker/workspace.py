@@ -1,4 +1,4 @@
-"""Estructura en disco de una corrida: runs/<proc>/{proc.json, train, probes, holdout, ...}."""
+"""On-disk layout of a run: runs/<proc>/{proc.json, train, probes, holdout, ...}."""
 from __future__ import annotations
 
 import json
@@ -27,7 +27,7 @@ class Workspace:
         return ObservationStore(self.dir(proc) / f"{kind}.jsonl.gz")
 
     def training(self, proc: str) -> list[Observation]:
-        """Todo lo que el motor de inferencia puede ver: tráfico + sondas propias."""
+        """Everything the inference engine may see: traffic + its own probes."""
         return self.store(proc, "traffic").load() + self.store(proc, "probes").load()
 
     def handler_path(self, proc: str) -> Path:

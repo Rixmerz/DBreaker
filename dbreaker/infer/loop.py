@@ -1,10 +1,10 @@
-"""Bucle de inferencia guiado por contraejemplos (CEGIS).
+"""Counterexample-guided inference loop (CEGIS).
 
-    propuesta (LLM) -> validación de subconjunto -> traducibilidad a PL/pgSQL
-      -> reproducción contra TODAS las observaciones -> contraejemplos -> ...
+    proposal (LLM) -> subset validation -> translatability to PL/pgSQL
+      -> replay against ALL observations -> counterexamples -> ...
 
-Cuando un candidato explica todo, se pide simplificarlo y se conserva el
-programa más corto que sigue explicando todo (longitud de descripción mínima).
+When a candidate explains everything, it is asked to simplify it and the
+shortest program that still explains everything is kept (minimum description length).
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ class Proposer(Protocol):
 
 
 class AnthropicProposer:
-    """Proponente LLM vía API de Anthropic (requiere ANTHROPIC_API_KEY)."""
+    """LLM proposer via the Anthropic API (requires ANTHROPIC_API_KEY)."""
 
     def __init__(self, model: str, max_tokens: int = 16000):
         import anthropic
@@ -39,7 +39,7 @@ class AnthropicProposer:
 
 
 class ScriptedProposer:
-    """Devuelve respuestas predefinidas (tests y demos sin API)."""
+    """Returns predefined responses (tests and demos without an API)."""
 
     def __init__(self, responses: list[str]):
         self.responses = list(responses)
@@ -48,17 +48,17 @@ class ScriptedProposer:
     def propose(self, messages: list[dict]) -> str:
         self.seen.append(list(messages))
         if not self.responses:
-            raise RuntimeError("ScriptedProposer sin respuestas")
+            raise RuntimeError("ScriptedProposer has no responses left")
         return self.responses.pop(0)
 
 
 SYSTEM = (
-    "Eres un motor de inferencia de comportamiento. Reconstruyes la lógica de un procedimiento "
-    "PL/SQL ofuscado a partir de observaciones de su ejecución (SQL trazado, estado antes/después, "
-    "outputs). Responde siempre con un único bloque ```python que contenga la función handler "
-    "completa. Prefiere el programa más simple que explique TODAS las observaciones; las "
-    "constantes de negocio deben salir de las observaciones, y la lógica que lee tablas de "
-    "parámetros debe leerlas, no hardcodear sus valores."
+    "You are a behavior inference engine. You reconstruct the logic of an obfuscated PL/SQL "
+    "procedure from observations of its execution (traced SQL, before/after state, "
+    "outputs). Always reply with a single ```python block containing the complete handler "
+    "function. Prefer the simplest program that explains ALL observations; business "
+    "constants must come from the observations, and logic that reads parameter tables "
+    "must read them, not hardcode their values."
 )
 
 CODE_RE = re.compile(r"```(?:python)?\n(.*?)```", re.S)
@@ -90,32 +90,32 @@ class Result:
 
 
 def feedback_for(h_src: str, proc: ProcInfo, obs: list[Observation], max_cex: int = 4):
-    """Valida un candidato. Devuelve (handler|None, passed, texto de feedback)."""
+    """Validates a candidate. Returns (handler|None, passed, feedback text)."""
     try:
         h = parse(h_src)
     except DSLError as e:
-        return None, 0, f"El handler no es válido:\n{e}"
+        return None, 0, f"The handler is not valid:\n{e}"
     try:
         transpile(h, proc)
     except TranspileError as e:
-        return None, 0, f"El handler no se puede traducir a PL/pgSQL: {e}"
+        return None, 0, f"The handler cannot be translated to PL/pgSQL: {e}"
     rep = verify(h, proc, obs)
     if rep.ok:
-        return h, rep.passed, f"Explica las {rep.total} observaciones."
-    lines = [f"Explica {rep.passed} de {rep.total} observaciones. Contraejemplos:"]
+        return h, rep.passed, f"Explains all {rep.total} observations."
+    lines = [f"Explains {rep.passed} of {rep.total} observations. Counterexamples:"]
     for m in rep.mismatches[:max_cex]:
         lines.append("")
         lines.append(dossier.render_observation(m.obs, proc))
-        lines.append("  DIFERENCIA: " + "\n  ".join(m.reasons))
+        lines.append("  DIFFERENCE: " + "\n  ".join(m.reasons))
     if len(rep.mismatches) > max_cex:
-        lines.append(f"\n(... {len(rep.mismatches) - max_cex} contraejemplos más)")
+        lines.append(f"\n(... {len(rep.mismatches) - max_cex} more counterexamples)")
     return h, rep.passed, "\n".join(lines)
 
 
 def infer(proc: ProcInfo, obs: list[Observation], proposer: Proposer, max_iters: int = 8,
           simplify_rounds: int = 2, log=print) -> Result:
     messages = [{"role": "user", "content": dossier.build(proc, obs)
-                 + "\n\nEscribe el handler que reproduzca este comportamiento."}]
+                 + "\n\nWrite the handler that reproduces this behavior."}]
     res = Result(best=None)
     best_size = None
     simplify_left = simplify_rounds
@@ -124,12 +124,12 @@ def infer(proc: ProcInfo, obs: list[Observation], proposer: Proposer, max_iters:
         messages.append({"role": "assistant", "content": reply})
         src = extract_code(reply)
         if src is None:
-            fb, h, passed = "No encontré un bloque ```python con el handler.", None, 0
+            fb, h, passed = "I could not find a ```python block with the handler.", None, 0
         else:
             h, passed, fb = feedback_for(src, proc, obs)
         ok = h is not None and passed == len(obs)
         res.attempts.append(Attempt(it, src, passed, len(obs), h.size if h else None, fb.splitlines()[0]))
-        log(f"  iter {it}: {passed}/{len(obs)}" + (f" tamaño={h.size}" if h else ""))
+        log(f"  iter {it}: {passed}/{len(obs)}" + (f" size={h.size}" if h else ""))
         if ok and (best_size is None or h.size < best_size):
             res.best, best_size = h, h.size
         if ok:
@@ -137,8 +137,8 @@ def infer(proc: ProcInfo, obs: list[Observation], proposer: Proposer, max_iters:
                 break
             simplify_left -= 1
             messages.append({"role": "user", "content":
-                             f"Correcto: explica las {len(obs)} observaciones (tamaño {h.size} nodos). "
-                             "¿Puedes simplificarlo sin perder ninguna? Devuelve el handler completo."})
+                             f"Correct: explains all {len(obs)} observations (size {h.size} nodes). "
+                             "Can you simplify it without losing any? Return the complete handler."})
         else:
-            messages.append({"role": "user", "content": fb + "\n\nCorrige el handler."})
+            messages.append({"role": "user", "content": fb + "\n\nFix the handler."})
     return res

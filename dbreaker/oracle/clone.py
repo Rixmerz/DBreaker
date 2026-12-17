@@ -1,10 +1,10 @@
-"""Controlador del clon Oracle: aquí ocurre todo el trabajo privilegiado.
+"""Oracle clone controller: all privileged work happens here.
 
-- Reloj congelado con FIXED_DATE (SYSDATE determinista).
-- Secuencias reiniciadas a valores conocidos antes de cada llamada.
-- Restauración a una línea base copiando tablas (modo degradado: no requiere
-  Flashback Database ni snapshots de PDB, que son de Enterprise/pago).
-- Cada llamada se ejecuta con traza 10046 nivel 12 y snapshot antes/después.
+- Clock frozen with FIXED_DATE (deterministic SYSDATE).
+- Sequences reset to known values before each call.
+- Restore to a baseline by copying tables (degraded mode: requires neither
+  Flashback Database nor PDB snapshots, which are Enterprise/paid features).
+- Each call runs with a level-12 10046 trace and a before/after snapshot.
 """
 from __future__ import annotations
 
@@ -30,10 +30,10 @@ class OracleClone:
     def __init__(self, conn=None):
         self.conn = conn or connect()
         self.cur = self.conn.cursor()
-        # Sin caché de cursores: PL/SQL re-parsea cada sentencia y cada archivo
-        # de traza (uno por llamada) queda autocontenido con su PARSING IN CURSOR.
+        # No cursor cache: PL/SQL re-parses every statement and each trace file
+        # (one per call) is self-contained with its own PARSING IN CURSOR.
         self.cur.execute("alter session set session_cached_cursors = 0")
-        # Capacidades según versión: se degradan solas si la vía preferida no existe.
+        # Version-dependent capabilities: they degrade on their own if the preferred path does not exist.
         self.version = self.conn.version
         self.trace_mode = os.environ.get("DBK_TRACE_READER", "view")   # view | bfile
         self.seq_mode = os.environ.get("DBK_SEQ_RESET", "restart")     # restart | increment
@@ -48,7 +48,7 @@ class OracleClone:
         finally:
             self.conn.close()
 
-    # ------------------------------------------------------------- catálogo
+    # -------------------------------------------------------------- catalog
     def proc(self, name: str) -> ProcInfo:
         return catalog.proc_info(self.conn, name)
 
@@ -57,7 +57,7 @@ class OracleClone:
             self._tinfo[name] = catalog.table_info(self.conn, name)
         return self._tinfo[name]
 
-    # ------------------------------------------------------------ línea base
+    # -------------------------------------------------------------- baseline
     def save_baseline(self) -> None:
         for t in self.tables:
             self.cur.execute(f"select count(*) from user_tables where table_name = upper('dbk$bl_{t}')")
@@ -86,7 +86,7 @@ class OracleClone:
         return out
 
     def apply_patch(self, patch: list[dict]) -> None:
-        """Mutaciones de estado para sondas: set / insert / delete por clave."""
+        """State mutations for probes: set / insert / delete by key."""
         for p in patch:
             t = self.table(p["table"])
             if "insert" in p:
@@ -105,7 +105,7 @@ class OracleClone:
                 self.cur.execute(f"update {t.name} set {sets} where {where}", binds)
         self.conn.commit()
 
-    # ---------------------------------------------------------- determinismo
+    # ----------------------------------------------------------- determinism
     def set_clock(self, clock: datetime) -> None:
         self.cur.execute(f"alter system set fixed_date='{clock.strftime('%Y-%m-%d-%H:%M:%S')}'")
 
@@ -116,13 +116,13 @@ class OracleClone:
                     self.cur.execute(f"alter sequence {s} restart start with {int(v)}")
                     continue
                 except oracledb.DatabaseError:
-                    self.seq_mode = "increment"  # versiones < 18c
+                    self.seq_mode = "increment"  # versions < 18c
             self._seq_increment_reset(s, int(v))
 
     def _seq_increment_reset(self, seq: str, target: int) -> None:
-        """Reinicio portable (cualquier versión): mover la secuencia con INCREMENT BY.
+        """Portable reset (any version): move the sequence with INCREMENT BY.
 
-        Deja la secuencia de modo que el próximo NEXTVAL devuelva `target`."""
+        Leaves the sequence so that the next NEXTVAL returns `target`."""
         self.cur.execute(f"select {seq}.nextval from dual")
         cur_val = int(self.cur.fetchone()[0])
         delta = (target - 1) - cur_val
@@ -135,7 +135,7 @@ class OracleClone:
             self.cur.execute(f"select {seq}.nextval from dual")
             self.cur.execute(f"alter sequence {seq} increment by 1")
 
-    # ----------------------------------------------------------------- traza
+    # ----------------------------------------------------------------- trace
     def _trace_on(self, tag: str) -> None:
         self.cur.execute(f"alter session set tracefile_identifier='{tag}'")
         self.cur.execute("alter session set events '10046 trace name context forever, level 12'")
@@ -150,11 +150,11 @@ class OracleClone:
                                  "where trace_filename = :f order by line_number", f=os.path.basename(path))
                 return "".join(r[0] or "" for r in self.cur)
             except oracledb.DatabaseError:
-                self.trace_mode = "bfile"  # versiones < 12.2
+                self.trace_mode = "bfile"  # versions < 12.2
         return self._read_trace_bfile(path)
 
     def _read_trace_bfile(self, path: str) -> str:
-        """Lectura portable del archivo de traza con BFILE (requiere CREATE ANY DIRECTORY)."""
+        """Portable trace file read via BFILE (requires CREATE ANY DIRECTORY)."""
         directory = os.path.dirname(path)
         if self._trace_dir != directory:
             self.cur.execute(f"create or replace directory dbk_trace as '{directory}'")
@@ -174,7 +174,7 @@ class OracleClone:
         lob = out.getvalue()
         return lob.read() if lob is not None else ""
 
-    # ----------------------------------------------------------------- llamada
+    # ------------------------------------------------------------------ call
     def _invoke(self, proc: ProcInfo, inputs: dict):
         sig = proc.signature
         args, outvars = [], {}
@@ -219,8 +219,8 @@ class OracleClone:
         self.conn.commit()
         events = parse_trace(trace_text)
         touched = tables_touched(events)
-        # El estado previo que importa: tablas leídas o modificadas in situ
-        # (las que solo reciben INSERT no hace falta copiarlas).
+        # The prior state that matters: tables read or modified in place
+        # (tables that only receive INSERTs need not be copied).
         needed = [t for t in deps if t in touched and touched[t] - {"INSERT"}]
         return Observation(
             id=uuid.uuid4().hex[:8], proc=proc.name, origin=origin, clock=clock,

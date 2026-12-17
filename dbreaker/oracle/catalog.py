@@ -1,7 +1,7 @@
-"""Lo que el diccionario de datos deja ver de un procedimiento ofuscado.
+"""What the data dictionary reveals about an obfuscated (wrapped) procedure.
 
-Firma (USER_ARGUMENTS), dependencias (USER_DEPENDENCIES) y metadatos de
-tablas: todo esto está disponible aunque el código fuente esté wrapped.
+Signature (USER_ARGUMENTS), dependencies (USER_DEPENDENCIES) and table
+metadata: all of this is available even when the source code is wrapped.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def table_info(conn, name: str) -> Table:
                    length=i(ln) if dt in ("VARCHAR2", "CHAR") else None, nullable=(nl == "Y"))
             for c, dt, p, s, ln, nl in cur]
     if not cols:
-        raise LookupError(f"tabla {name} no encontrada")
+        raise LookupError(f"table {name} not found")
     cur.execute("""select cc.column_name from user_constraints c
                      join user_cons_columns cc on cc.constraint_name = c.constraint_name
                     where c.table_name = upper(:t) and c.constraint_type = 'P'
@@ -40,7 +40,7 @@ def proc_info(conn, name: str) -> ProcInfo:
                 "and object_type in ('PROCEDURE','FUNCTION')", p=name)
     row = cur.fetchone()
     if not row:
-        raise LookupError(f"procedimiento {name} no encontrado")
+        raise LookupError(f"procedure {name} not found")
     kind = row[0]
     cur.execute("""select argument_name, in_out, data_type, position from user_arguments
                     where object_name = upper(:p) and package_name is null and data_level = 0
@@ -64,8 +64,8 @@ CODE_TYPES = ("PROCEDURE", "FUNCTION", "PACKAGE", "PACKAGE BODY", "TRIGGER", "TY
 
 
 def dependency_closure(conn, name: str) -> tuple[list[str], list[str]]:
-    """Tablas y secuencias alcanzables: dependencias directas, código llamado y
-    triggers habilitados de cada tabla alcanzada (efectos en cascada)."""
+    """Reachable tables and sequences: direct dependencies, called code and
+    enabled triggers of every reached table (cascading effects)."""
     cur = conn.cursor()
     tables: set[str] = set()
     seqs: set[str] = set()
@@ -92,7 +92,7 @@ def dependency_closure(conn, name: str) -> tuple[list[str], list[str]]:
 
 
 def all_tables(conn) -> list[str]:
-    """Tablas del esquema en orden de dependencias (padres primero)."""
+    """Schema tables in dependency order (parents first)."""
     cur = conn.cursor()
     cur.execute("select table_name from user_tables where table_name not like 'DBK$%' order by 1")
     names = [r[0].lower() for r in cur]

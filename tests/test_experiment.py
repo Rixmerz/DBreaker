@@ -1,5 +1,5 @@
-"""Regresión del experimento ciego: los handlers del agente siguen explicando
-su corpus (tráfico + sondas propias) y el holdout de certificación, sin base de datos."""
+"""Blind-experiment regression: the agent's handlers still explain their
+corpus (traffic + their own probes) and the certification holdout, without a database."""
 from pathlib import Path
 
 import pytest

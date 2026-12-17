@@ -1,10 +1,10 @@
-"""Certificación: sondas nuevas (holdout) contra el original, el IR y PL/pgSQL.
+"""Certification: fresh probes (holdout) against the original, the IR and PL/pgSQL.
 
-Las sondas se generan en el momento de certificar, con una semilla nueva, de
-modo que el motor de inferencia no pudo haberlas visto. Cada sonda se ejecuta
-en el Oracle original (clon restaurado + mutación), y su observación se
-reproduce en el IR y en el código PL/pgSQL generado. El veredicto exige
-coincidencia total de error, outputs y diff de estado final.
+Probes are generated at certification time, with a new seed, so the inference
+engine cannot have seen them. Each probe is executed on the original Oracle
+(restored clone + mutation), and its observation is replayed on the IR and on
+the generated PL/pgSQL code. The verdict requires a full match of error,
+outputs and final state diff.
 """
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ class Certificate:
         ok = (self.training_passed == self.training_total
               and self.holdout_ir_passed == self.holdout_total
               and self.holdout_pg_passed == self.holdout_total)
-        return "EQUIVALENTE" if ok else "NO EQUIVALENTE"
+        return "EQUIVALENT" if ok else "NOT EQUIVALENT"
 
 
 def run_holdout(clone: OracleClone, ws: Workspace, proc_name: str, n: int, seed: int,
@@ -56,14 +56,14 @@ def run_holdout(clone: OracleClone, ws: Workspace, proc_name: str, n: int, seed:
     out = []
     seq_base = 900_000
     for p in gen.generate(n):
-        # Inicios distintos por secuencia: así se distingue qué secuencia alimenta cada columna.
+        # Distinct starting values per sequence: this distinguishes which sequence feeds each column.
         seqs = {s: seq_base + 50_000 * i for i, s in enumerate(proc.sequences)}
         seq_base += 1000
         try:
             o = clone.call(proc, p.inputs, p.clock, seqs, "holdout", restore=True, patch=p.patch, note=p.note)
-        except oracledb.DatabaseError as e:  # la mutación violó una restricción: sonda inválida
+        except oracledb.DatabaseError as e:  # the mutation violated a constraint: invalid probe
             clone.conn.rollback()
-            log(f"  sonda descartada ({p.note}): {e.args[0].message.splitlines()[0]}")
+            log(f"  probe discarded ({p.note}): {e.args[0].message.splitlines()[0]}")
             continue
         out.append(o)
     clone.restore_baseline()

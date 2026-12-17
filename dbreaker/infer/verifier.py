@@ -1,8 +1,8 @@
-"""Verificador por reproducción: ¿el handler explica cada observación?
+"""Replay verifier: does the handler explain every observation?
 
-Para cada observación se carga su estado previo en la base en memoria, se
-fija el reloj y las secuencias, se ejecuta el handler y se comparan:
-error (código y mensaje), outputs y diff de estado final.
+For each observation, its prior state is loaded into the in-memory database,
+the clock and sequences are fixed, the handler is executed, and the following
+are compared: error (code and message), outputs, and final state diff.
 """
 from __future__ import annotations
 
@@ -60,50 +60,50 @@ def run(h: Handler, proc: ProcInfo, obs: Observation) -> Outcome:
         db.rollback()
         return Outcome(None, {"code": -1476, "message": "divisor is equal to zero"}, {})
     except IRError as e:
-        return Outcome(None, None, {}, crash=f"uso inválido del IR: {e}")
+        return Outcome(None, None, {}, crash=f"invalid IR usage: {e}")
     except RecursionError:
-        return Outcome(None, None, {}, crash="recursión infinita")
-    except Exception as e:  # noqa: BLE001 - cualquier fallo del candidato es un contraejemplo
+        return Outcome(None, None, {}, crash="infinite recursion")
+    except Exception as e:  # noqa: BLE001 - any candidate failure is a counterexample
         tb = traceback.extract_tb(e.__traceback__)
         line = next((f.lineno for f in reversed(tb) if f.filename == "<handler>"), "?")
-        return Outcome(None, None, {}, crash=f"{type(e).__name__} en línea {line}: {e}")
+        return Outcome(None, None, {}, crash=f"{type(e).__name__} at line {line}: {e}")
     if res is not None and not isinstance(res, dict):
-        return Outcome(None, None, {}, crash="handler debe devolver un dict o None")
+        return Outcome(None, None, {}, crash="handler must return a dict or None")
     return Outcome({k.lower(): v for k, v in (res or {}).items()}, None, db.diff())
 
 
 def compare(obs: Observation, got: Outcome, check_message: bool = True) -> list[str]:
     reasons: list[str] = []
     if got.crash:
-        return [f"el handler falló: {got.crash}"]
+        return [f"handler crashed: {got.crash}"]
     exp_err, got_err = obs.error, got.error
     if exp_err or got_err:
         if not exp_err:
-            return [f"se esperaba éxito y el handler lanzó {got_err['code']}: {got_err['message']}"]
+            return [f"expected success but handler raised {got_err['code']}: {got_err['message']}"]
         if not got_err:
-            return [f"se esperaba ERROR {exp_err['code']}: {first_line(exp_err['message'])} "
-                    f"y el handler terminó sin error"]
+            return [f"expected ERROR {exp_err['code']}: {first_line(exp_err['message'])} "
+                    f"but handler finished without error"]
         if exp_err["code"] != got_err["code"]:
-            reasons.append(f"código de error esperado {exp_err['code']}, obtenido {got_err['code']}")
+            reasons.append(f"expected error code {exp_err['code']}, got {got_err['code']}")
         elif check_message and -20999 <= exp_err["code"] <= -20000 and first_line(exp_err["message"]) != first_line(got_err["message"]):
-            reasons.append(f"mensaje esperado {first_line(exp_err['message'])!r}, "
-                           f"obtenido {first_line(got_err['message'])!r}")
+            reasons.append(f"expected message {first_line(exp_err['message'])!r}, "
+                           f"got {first_line(got_err['message'])!r}")
         return reasons
     for k, v in (obs.outputs or {}).items():
-        g = (got.outputs or {}).get(k, "<ausente>")
-        if g == "<ausente>":
-            reasons.append(f"falta el output {k} (esperado {show(v)})")
+        g = (got.outputs or {}).get(k, "<missing>")
+        if g == "<missing>":
+            reasons.append(f"missing output {k} (expected {show(v)})")
         elif canon(g) != canon(v):
-            reasons.append(f"output {k}: esperado {show(v)}, obtenido {show(g)}")
+            reasons.append(f"output {k}: expected {show(v)}, got {show(g)}")
     if canon_diff(obs.diff) != canon_diff(got.diff):
-        reasons.append("diff de estado distinto:\n      esperado: " + fmt_diff(obs.diff)
-                       + "\n      obtenido: " + fmt_diff(got.diff))
+        reasons.append("state diff differs:\n      expected: " + fmt_diff(obs.diff)
+                       + "\n      got: " + fmt_diff(got.diff))
     return reasons
 
 
 def fmt_diff(d: dict) -> str:
     if not d:
-        return "(sin cambios)"
+        return "(no changes)"
     parts = []
     for t, p in sorted(d.items()):
         for r in p.get("ins", []):

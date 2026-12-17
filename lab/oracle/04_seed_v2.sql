@@ -12,7 +12,7 @@ INSERT INTO tbl_comisiones VALUES ('PYME',    1000000, 0.0045, 500,  15000);
 UPDATE cuentas SET saldo_favor = saldo_favor + 3000000 WHERE MOD(id, 3) = 0;
 UPDATE cuentas SET saldo_favor = saldo_favor + 600000  WHERE MOD(id, 3) = 1;
 
--- Transferencias históricas (antes del inicio del tráfico).
+-- Historical transfers (before the traffic starts).
 INSERT INTO transferencias VALUES (1, 141, 108, 25000, 1200, DATE '2025-12-29', TO_DATE('2025-12-29 10:47:00', 'YYYY-MM-DD HH24:MI:SS'), 'OK');
 INSERT INTO transferencias VALUES (2, 107, 144, 1200000, 375, DATE '2026-01-05', TO_DATE('2026-01-04 14:02:00', 'YYYY-MM-DD HH24:MI:SS'), 'OK');
 INSERT INTO transferencias VALUES (3, 102, 106, 80000, 6000, DATE '2025-12-27', TO_DATE('2025-12-26 16:12:00', 'YYYY-MM-DD HH24:MI:SS'), 'OK');

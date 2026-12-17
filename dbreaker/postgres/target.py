@@ -1,4 +1,4 @@
-"""PostgreSQL como destino: instala el código generado y lo ejecuta en sombra."""
+"""PostgreSQL as the target: installs the generated code and runs it in shadow mode."""
 from __future__ import annotations
 
 import re
@@ -12,7 +12,7 @@ from ..infer.verifier import Outcome
 from ..model import Observation, ProcInfo, diff_tables
 from ..values import norm
 
-# SQLSTATE de PostgreSQL -> código Oracle equivalente
+# PostgreSQL SQLSTATE -> equivalent Oracle code
 SQLSTATE_TO_ORA = {
     "23505": -1,       # unique_violation -> ORA-00001
     "23502": -1400,    # not_null_violation -> ORA-01400
@@ -49,7 +49,7 @@ class PostgresTarget:
         if d.sqlstate == "P0001" and hint.startswith("ora:"):
             return {"code": int(hint[4:]), "message": d.message_primary or ""}
         m = re.match(r"ORA-(\d{5}): ?(.*)", d.message_primary or "", re.S)
-        if d.sqlstate == "P0001" and m:  # convención habitual: RAISE EXCEPTION 'ORA-20001: ...'
+        if d.sqlstate == "P0001" and m:  # common convention: RAISE EXCEPTION 'ORA-20001: ...'
             return {"code": -int(m.group(1)), "message": m.group(2)}
         code = SQLSTATE_TO_ORA.get(d.sqlstate or "", -99999)
         return {"code": code, "message": f"[{d.sqlstate}] {d.message_primary}"}
@@ -61,7 +61,7 @@ class PostgresTarget:
         try:
             cur.execute("SELECT set_config('dbreaker.fixed_date', %s, true)", [obs.clock.isoformat(sep=" ")])
             cur.execute("SELECT set_config('dbreaker.autonomous_dsn', %s, true)", [self.dsn])
-            # DELETE y no TRUNCATE: una escritura autónoma (otra sesión) no debe bloquearse.
+            # DELETE rather than TRUNCATE: an autonomous write (another session) must not block.
             for t in proc.tables:
                 cur.execute(f"DELETE FROM {s}.{t}")
             for t, rows in obs.pre_state.items():
@@ -101,7 +101,7 @@ class PostgresTarget:
             return Outcome(outputs if error is None else None, error, diff_tables(proc.tables, before, after))
         finally:
             self.conn.rollback()
-            # Lo confirmado por transacciones autónomas sobrevive al rollback: limpiar.
+            # Whatever autonomous transactions committed survives the rollback: clean up.
             for t in proc.tables:
                 cur.execute(f"DELETE FROM {s}.{t}")
             self.conn.commit()

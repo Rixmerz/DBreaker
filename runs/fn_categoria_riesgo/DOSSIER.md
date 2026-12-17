@@ -1,11 +1,11 @@
-# Expediente: fn_categoria_riesgo
+# Dossier: fn_categoria_riesgo
 
-Código fuente: **ofuscado (wrapped), no disponible**. Todo lo siguiente es observable.
+Source code: **obfuscated (wrapped), not available**. Everything below is observable.
 
-## Firma (USER_ARGUMENTS)
+## Signature (USER_ARGUMENTS)
 `FUNCTION fn_categoria_riesgo(p_cliente_id IN NUMBER) RETURN VARCHAR2`
 
-## Dependencias (USER_DEPENDENCIES)
+## Dependencies (USER_DEPENDENCIES)
 ```sql
 TABLE clientes (
   id NUMBER(10,0) NOT NULL,
@@ -25,128 +25,130 @@ TABLE cuentas (
   PRIMARY KEY (id)
 )
 ```
-Secuencias: (ninguna)
+Sequences: (none)
 
-## Corpus: 222 observaciones, 2 caminos distintos según la traza
+## Corpus: 268 observations, 2 distinct paths according to the trace
 
-| camino | observaciones |
+| path | observations |
 | --- | --- |
-| 16d518edd72d | 195 |
-| 35bede616b48 | 27 |
+| 16d518edd72d | 240 |
+| 35bede616b48 | 28 |
 
-## Muestra representativa
+## Representative sample
 
-### Observación 2dc37b10 (traffic, camino 16d518edd72d)
-- reloj (SYSDATE): 2026-01-05 09:25:09
-- llamada: fn_categoria_riesgo(p_cliente_id=18)
-- estado previo `clientes` (1 de 20 filas):
+### Observation 2dc37b10 (traffic, path 16d518edd72d)
+- clock (SYSDATE): 2026-01-05 09:25:09
+- call: fn_categoria_riesgo(p_cliente_id=18)
+- prior state `clientes` (1 of 20 rows):
     id=18, nombre='Sergio Leon', segmento='PERSONA'
-- estado previo `cuentas` (3 de 51 filas):
+- prior state `cuentas` (3 of 51 rows):
     id=146, cliente_id=18, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=5105000, saldo_favor=0, fecha_ultimo_pago=2025-11-10
     id=147, cliente_id=18, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=4444350, saldo_favor=0, fecha_ultimo_pago=2025-10-26
     id=148, cliente_id=18, tipo='TARJETA', estado='MOROSA', saldo_deuda=2167000, saldo_favor=0, fecha_ultimo_pago=NULL
-- SQL ejecutado (traza 10046):
-    1. SELECT SEGMENTO FROM CLIENTES WHERE ID = :B1 binds=[18] filas=1
-    2. SELECT ESTADO, SALDO_DEUDA FROM CUENTAS WHERE CLIENTE_ID = :B1 binds=[18] filas=3
-- resultado: return='D'
-- cambios de estado: (sin cambios)
+- executed SQL (10046 trace):
+    1. SELECT SEGMENTO FROM CLIENTES WHERE ID = :B1 binds=[18] rows=1
+    2. SELECT ESTADO, SALDO_DEUDA FROM CUENTAS WHERE CLIENTE_ID = :B1 binds=[18] rows=3
+- result: return='D'
+- state changes: (no changes)
 
-### Observación 9587fa6b (traffic, camino 16d518edd72d)
-- reloj (SYSDATE): 2026-02-02 09:40:20
-- llamada: fn_categoria_riesgo(p_cliente_id=12)
-- estado previo `clientes` (1 de 20 filas):
-    id=12, nombre='Luis Pardo', segmento='PYME'
-- estado previo `cuentas` (5 de 51 filas):
-    id=132, cliente_id=12, tipo='HIPOTEC', estado='MOROSA', saldo_deuda=23809514.77, saldo_favor=0, fecha_ultimo_pago=2026-01-30
-    id=133, cliente_id=12, tipo='HIPOTEC', estado='BLOQUEADA', saldo_deuda=93985000, saldo_favor=0, fecha_ultimo_pago=2025-11-15
-    id=134, cliente_id=12, tipo='CONSUMO', estado='MOROSA', saldo_deuda=1340707, saldo_favor=0, fecha_ultimo_pago=2026-01-29
-    id=135, cliente_id=12, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=2000, fecha_ultimo_pago=2026-01-23
-    id=136, cliente_id=12, tipo='TARJETA', estado='MOROSA', saldo_deuda=543990, saldo_favor=0, fecha_ultimo_pago=2025-11-27
-- SQL ejecutado (traza 10046):
-    1. SELECT SEGMENTO FROM CLIENTES WHERE ID = :B1 binds=[12] filas=1
-    2. SELECT ESTADO, SALDO_DEUDA FROM CUENTAS WHERE CLIENTE_ID = :B1 binds=[12] filas=5
-- resultado: return='D'
-- cambios de estado: (sin cambios)
+### Observation cba1c401 (traffic, path 16d518edd72d)
+- clock (SYSDATE): 2026-02-10 10:02:56
+- call: fn_categoria_riesgo(p_cliente_id=16)
+- prior state `clientes` (1 of 20 rows):
+    id=16, nombre='Pablo Tapia', segmento='PYME'
+- prior state `cuentas` (3 of 51 rows):
+    id=140, cliente_id=16, tipo='TARJETA', estado='MOROSA', saldo_deuda=1218903, saldo_favor=0, fecha_ultimo_pago=2026-01-22
+    id=141, cliente_id=16, tipo='HIPOTEC', estado='AL_DIA', saldo_deuda=0, saldo_favor=1350, fecha_ultimo_pago=2025-11-27
+    id=142, cliente_id=16, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=39000, fecha_ultimo_pago=2026-02-06
+- executed SQL (10046 trace):
+    1. SELECT SEGMENTO FROM CLIENTES WHERE ID = :B1 binds=[16] rows=1
+    2. SELECT ESTADO, SALDO_DEUDA FROM CUENTAS WHERE CLIENTE_ID = :B1 binds=[16] rows=3
+- result: return='C'
+- state changes: (no changes)
 
-### Observación 411d3ce4 (traffic, camino 16d518edd72d)
-- reloj (SYSDATE): 2026-03-03 11:05:30
-- llamada: fn_categoria_riesgo(p_cliente_id=2)
-- estado previo `clientes` (1 de 20 filas):
-    id=2, nombre='Bruno Diaz', segmento='PERSONA'
-- estado previo `cuentas` (5 de 51 filas):
-    id=106, cliente_id=2, tipo='TARJETA', estado='MOROSA', saldo_deuda=2189018.5, saldo_favor=0, fecha_ultimo_pago=2026-02-23
-    id=107, cliente_id=2, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=11000, fecha_ultimo_pago=2026-03-03
-    id=108, cliente_id=2, tipo='CONSUMO', estado='MOROSA', saldo_deuda=1239127, saldo_favor=0, fecha_ultimo_pago=2026-01-28
-    id=109, cliente_id=2, tipo='TARJETA', estado='AL_DIA', saldo_deuda=0, saldo_favor=4000, fecha_ultimo_pago=2026-02-28
-    id=110, cliente_id=2, tipo='CONSUMO', estado='AL_DIA', saldo_deuda=0, saldo_favor=0, fecha_ultimo_pago=2026-02-03
-- SQL ejecutado (traza 10046):
-    1. SELECT SEGMENTO FROM CLIENTES WHERE ID = :B1 binds=[2] filas=1
-    2. SELECT ESTADO, SALDO_DEUDA FROM CUENTAS WHERE CLIENTE_ID = :B1 binds=[2] filas=5
-- resultado: return='D'
-- cambios de estado: (sin cambios)
+### Observation 19ace1cb (traffic, path 16d518edd72d)
+- clock (SYSDATE): 2026-03-16 09:12:49
+- call: fn_categoria_riesgo(p_cliente_id=18)
+- prior state `clientes` (1 of 20 rows):
+    id=18, nombre='Sergio Leon', segmento='PERSONA'
+- prior state `cuentas` (3 of 51 rows):
+    id=146, cliente_id=18, tipo='CONSUMO', estado='MOROSA', saldo_deuda=2312099.05, saldo_favor=0, fecha_ultimo_pago=2026-02-26
+    id=147, cliente_id=18, tipo='CONSUMO', estado='MOROSA', saldo_deuda=1537280.85, saldo_favor=0, fecha_ultimo_pago=2026-03-13
+    id=148, cliente_id=18, tipo='TARJETA', estado='MOROSA', saldo_deuda=1362803.46, saldo_favor=0, fecha_ultimo_pago=2026-03-06
+- executed SQL (10046 trace):
+    1. SELECT SEGMENTO FROM CLIENTES WHERE ID = :B1 binds=[18] rows=1
+    2. SELECT ESTADO, SALDO_DEUDA FROM CUENTAS WHERE CLIENTE_ID = :B1 binds=[18] rows=3
+- result: return='D'
+- state changes: (no changes)
 
-### Observación 421065dd (traffic, camino 35bede616b48)
-- reloj (SYSDATE): 2026-01-06 13:39:07
-- llamada: fn_categoria_riesgo(p_cliente_id=22)
-- SQL ejecutado (traza 10046):
-    1. SELECT SEGMENTO FROM CLIENTES WHERE ID = :B1 binds=[22] filas=0
-- resultado: return='X'
-- cambios de estado: (sin cambios)
+### Observation 421065dd (traffic, path 35bede616b48)
+- clock (SYSDATE): 2026-01-06 13:39:07
+- call: fn_categoria_riesgo(p_cliente_id=22)
+- executed SQL (10046 trace):
+    1. SELECT SEGMENTO FROM CLIENTES WHERE ID = :B1 binds=[22] rows=0
+- result: return='X'
+- state changes: (no changes)
 
-### Observación 4640dac4 (traffic, camino 35bede616b48)
-- reloj (SYSDATE): 2026-02-05 09:29:53
-- llamada: fn_categoria_riesgo(p_cliente_id=21)
-- SQL ejecutado (traza 10046):
-    1. SELECT SEGMENTO FROM CLIENTES WHERE ID = :B1 binds=[21] filas=0
-- resultado: return='X'
-- cambios de estado: (sin cambios)
+### Observation 4640dac4 (traffic, path 35bede616b48)
+- clock (SYSDATE): 2026-02-05 09:29:53
+- call: fn_categoria_riesgo(p_cliente_id=21)
+- executed SQL (10046 trace):
+    1. SELECT SEGMENTO FROM CLIENTES WHERE ID = :B1 binds=[21] rows=0
+- result: return='X'
+- state changes: (no changes)
 
-### Observación ff8f8faa (traffic, camino 35bede616b48)
-- reloj (SYSDATE): 2026-03-09 14:04:40
-- llamada: fn_categoria_riesgo(p_cliente_id=21)
-- SQL ejecutado (traza 10046):
-    1. SELECT SEGMENTO FROM CLIENTES WHERE ID = :B1 binds=[21] filas=0
-- resultado: return='X'
-- cambios de estado: (sin cambios)
+### Observation ff8f8faa (traffic, path 35bede616b48)
+- clock (SYSDATE): 2026-03-09 14:04:40
+- call: fn_categoria_riesgo(p_cliente_id=21)
+- executed SQL (10046 trace):
+    1. SELECT SEGMENTO FROM CLIENTES WHERE ID = :B1 binds=[21] rows=0
+- result: return='X'
+- state changes: (no changes)
 
 
-## Lenguaje del handler (IR)
+## Handler language (IR)
 
-Escribe UNA función Python `handler(db, <parámetros IN en orden>)` en un subconjunto
-restringido. Literales numéricos son Decimal exactos. NULL es `None`.
+Write ONE Python function `handler(db, <IN parameters in order>)` in a restricted
+subset. Numeric literals are exact Decimals. NULL is `None`.
 
-Sentencias permitidas: asignación a nombre simple, `+=` `-=` `*=`, `if/elif/else`,
-`for r in db.select_all(...)`, `break`, `continue`, `pass`, `return {...}`,
-y como sentencia sola: `db.insert/update/delete(...)` o `fail(...)`.
-Sin imports, sin while, sin funciones auxiliares, sin listas/dicts salvo los literales
-de where/values/order_by y el dict del return.
+Allowed statements: assignment to a simple name, `+=` `-=` `*=`, `if/elif/else`,
+`for r in db.select_all(...)`, `for i in range(N)` (N literal <= 1000; for bounded loops,
+with `break`), `break`, `continue`, `pass`, `return {...}`,
+and as a standalone statement: `db.insert/update/delete/autonomous_insert(...)` or `fail(...)`.
+No imports, no while, no helper functions, no lists/dicts except the literals
+for where/values/order_by and the return dict.
 
-API de datos (`db`):
-- `db.select_one("tabla", where={...})` -> fila o None (más de 1 fila = error -1422)
-- `db.select_all("tabla", where={...}, order_by=["col", "-col_desc"])` -> lista de filas
-- `db.count("tabla", where={...})`, `db.sum("tabla", "col", where={...})` (None si no hay filas)
-- `db.insert("tabla", {"col": valor, ...})`
-- `db.update("tabla", where={...}, values={"col": valor, "col2": db.col("col2") + x})` -> filas
-- `db.delete("tabla", where={...})` -> filas
-- `db.nextval("secuencia")`, `db.sysdate()` (fecha-hora actual del sistema = SYSDATE)
-- filas: acceso por atributo `fila.columna` (solo lectura)
-- where: `{"col": v}` igualdad; sufijos `__lt __le __gt __ge __ne __in __isnull`.
-  Comparar con NULL nunca es verdadero (semántica SQL).
+Data API (`db`):
+- `db.select_one("table", where={...})` -> row or None (more than 1 row = error -1422)
+- `db.select_all("table", where={...}, order_by=["col", "-col_desc"])` -> list of rows
+- `db.count("table", where={...})`, `db.sum("table", "col", where={...})` (None if there are no rows)
+- `db.insert("table", {"col": value, ...})`
+- `db.update("table", where={...}, values={"col": value, "col2": db.col("col2") + x})` -> rows
+- `db.delete("table", where={...})` -> rows
+- `db.autonomous_insert("table", {...})` -> INSERT in an autonomous transaction (PRAGMA
+  AUTONOMOUS_TRANSACTION): stays committed even if the call later ends in an error
+- Trigger effects are part of the call's behavior: model them as ordinary
+  writes inside the handler.
+- `db.nextval("sequence")`, `db.sysdate()` (current system date-time = SYSDATE)
+- rows: attribute access `row.column` (read-only)
+- where: `{"col": v}` equality; suffixes `__lt __le __gt __ge __ne __in __isnull`.
+  Comparing with NULL is never true (SQL semantics).
 
-Funciones: `fail(codigo, mensaje)` (= RAISE_APPLICATION_ERROR / error ORA; los errores
-de Oracle se expresan con su código negativo, p.ej. fail(-1403, "no data found")),
-`rnd(x, n)` (ROUND de Oracle, half away from zero), `trunc(x, n)`, `nvl(a, b)`,
+Functions: `fail(code, message)` (= RAISE_APPLICATION_ERROR / ORA error; Oracle errors
+are expressed with their negative code, e.g. fail(-1403, "no data found")),
+`rnd(x, n)` (Oracle ROUND, half away from zero), `trunc(x, n)`, `nvl(a, b)`,
 `trunc_date(d)`, `last_day(d)`, `add_days(d, n)`, `add_months(d, n)`,
-`days_between(a, b)` (a - b en días), `to_char(x)` (conversión implícita de Oracle
-número->texto, p.ej. 0.5 -> '.5'), `abs`, `min`, `max`. Concatenar texto con `+` o f-strings
-(números dentro de texto siempre con to_char).
+`days_between(a, b)` (a - b in days), `hour(d)` (0-23), `iso_dow(d)` (1=Monday..7=Sunday),
+`length(s)` (LENGTH: '' and NULL -> NULL), `substr(s, start, n)` (Oracle SUBSTR), `to_char(x)` (Oracle implicit
+number->text conversion, e.g. 0.5 -> '.5'), `abs`, `min`, `max`. Concatenate text with `+` or f-strings
+(numbers inside text always with to_char).
 
-Semántica de almacenamiento: al escribir en una columna NUMBER(p,s) el valor se redondea
-a s decimales; VARCHAR2(n) más largo da error -12899; NOT NULL da -1400; PK duplicada da -1.
-Si la llamada termina en error, sus cambios se deshacen (las secuencias no).
+Storage semantics: when writing to a NUMBER(p,s) column the value is rounded
+to s decimals; a VARCHAR2(n) value that is too long raises -12899; NOT NULL raises -1400; a duplicate PK raises -1.
+If the call ends in an error, its changes are rolled back (sequences are not).
 
-Retorno: `return {"p_out": valor, ...}` con los parámetros OUT; en funciones la clave
-es `"return"`. Ejemplo:
+Return: `return {"p_out": value, ...}` with the OUT parameters; for functions the key
+is `"return"`. Example:
 
 ```python
 def handler(db, p_id, p_monto):

@@ -1,14 +1,14 @@
-"""Traductor determinista IR -> PL/pgSQL.
+"""Deterministic IR -> PL/pgSQL translator.
 
-No usa LLM: cada construcción del subconjunto del IR tiene una traducción
-fija. Convenciones del código generado:
+It does not use an LLM: each construct of the IR subset has a fixed
+translation. Conventions of the generated code:
 
-- columnas siempre calificadas con el alias ``t`` y ``#variable_conflict
-  use_variable``: nunca hay ambigüedad entre variables y columnas;
-- variables locales con prefijo ``v_``; los parámetros conservan su nombre;
-- literales numéricos tipados ``::numeric`` (sin división entera accidental);
-- concatenación con ``concat()`` (ignora NULL, como ``||`` en Oracle);
-- funciones con semántica Oracle en el esquema ``compat``.
+- columns are always qualified with the alias ``t`` and ``#variable_conflict
+  use_variable``: there is never ambiguity between variables and columns;
+- local variables are prefixed with ``v_``; parameters keep their names;
+- numeric literals are typed ``::numeric`` (no accidental integer division);
+- concatenation uses ``concat()`` (ignores NULL, like ``||`` in Oracle);
+- functions with Oracle semantics live in the ``compat`` schema.
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def pg_column_type(c) -> str:
         return f"char({c.length})" if c.length else "char(1)"
     if c.data_type == "DATE":
         return "timestamp(0)"
-    raise TranspileError(f"tipo de columna no soportado: {c.data_type}")
+    raise TranspileError(f"unsupported column type: {c.data_type}")
 
 
 def schema_ddl(proc: ProcInfo, schema: str = "mig") -> str:
@@ -63,12 +63,12 @@ class _Gen:
         self.tables: dict[str, Table] = proc.tables
         self.params = {a.name: PG_TYPE.get(a.data_type, "text") for a in proc.signature.args}
         self.outs = set(proc.signature.outputs)
-        self.vars: dict[str, object] = {}  # nombre IR -> tipo pg | ("row", tabla)
+        self.vars: dict[str, object] = {}  # IR name -> pg type | ("row", table)
         self._dml_table: str | None = None
         fn = next(n for n in h.tree.body if isinstance(n, ast.FunctionDef))
         self.fn = fn
 
-    # ------------------------------------------------------------ nombres
+    # -------------------------------------------------------------- names
     def ref(self, name: str) -> str:
         if name in self.params and name not in self.vars:
             return name
@@ -77,16 +77,16 @@ class _Gen:
     def table(self, node) -> Table:
         name = node.value.lower()
         if name not in self.tables:
-            raise TranspileError(f"tabla '{name}' no es dependencia del procedimiento")
+            raise TranspileError(f"table '{name}' is not a dependency of the procedure")
         return self.tables[name]
 
-    # ------------------------------------------------------------- tipos
+    # ------------------------------------------------------------- types
     def coltype(self, table: str, col: str) -> str:
         t = self.tables[table]
         try:
             return PG_TYPE[t.col(col.lower()).data_type]
         except KeyError:
-            raise TranspileError(f"{table}.{col} no existe") from None
+            raise TranspileError(f"{table}.{col} does not exist") from None
 
     def type_of(self, e):
         if isinstance(e, ast.Constant):
@@ -107,7 +107,7 @@ class _Gen:
             vt = self.vars.get(e.value.id)
             if isinstance(vt, tuple):
                 return self.coltype(vt[1], e.attr)
-            raise TranspileError(f"'{e.value.id}' no es una fila")
+            raise TranspileError(f"'{e.value.id}' is not a row")
         if isinstance(e, ast.BinOp):
             lt, rt = self.type_of(e.left), self.type_of(e.right)
             if "text" in (lt, rt):
@@ -132,7 +132,7 @@ class _Gen:
                     return self.coltype(self._dml_table, e.args[0].value)
                 if f.attr == "select_one":
                     return ("row", self.table(e.args[0]).name)
-                raise TranspileError(f"db.{f.attr} no puede usarse como expresión")
+                raise TranspileError(f"db.{f.attr} cannot be used as an expression")
             name = f.id
             if name in ("rnd", "trunc", "abs", "days_between", "hour", "iso_dow", "length"):
                 return "numeric"
@@ -150,13 +150,13 @@ class _Gen:
 
     def declare(self, name: str, typ) -> None:
         if name in self.params:
-            # reasignar un parámetro: se copia a una variable local
+            # reassigning a parameter: it is copied into a local variable
             pass
         prev = self.vars.get(name)
         if prev is None:
             self.vars[name] = typ
         elif typ is not None and prev != typ:
-            raise TranspileError(f"la variable '{name}' cambia de tipo ({prev} -> {typ})")
+            raise TranspileError(f"variable '{name}' changes type ({prev} -> {typ})")
 
     def infer_vars(self, body) -> None:
         for st in body:
@@ -179,7 +179,7 @@ class _Gen:
     def _is_range(it) -> bool:
         return isinstance(it, ast.Call) and isinstance(it.func, ast.Name) and it.func.id == "range"
 
-    # ------------------------------------------------------- expresiones
+    # -------------------------------------------------------- expressions
     def expr(self, e) -> str:
         if isinstance(e, ast.Constant):
             v = e.value
@@ -245,7 +245,7 @@ class _Gen:
             return "concat(" + ", ".join(parts) + ")" if parts else "''"
         if isinstance(e, ast.Call):
             return self.call(e)
-        raise TranspileError(f"expresión no soportada: {ast.dump(e)[:80]}")
+        raise TranspileError(f"unsupported expression: {ast.dump(e)[:80]}")
 
     def _int(self, e) -> str:
         if isinstance(e, ast.Constant) and isinstance(e.value, int):
@@ -270,7 +270,7 @@ class _Gen:
                 t = self.table(e.args[0])
                 col = e.args[1].value.lower()
                 return f"(SELECT sum(t.{col}) FROM {t.name} t{self.where(t, self._kw(e, 'where', 2))})"
-            raise TranspileError(f"db.{m} no puede usarse dentro de una expresión")
+            raise TranspileError(f"db.{m} cannot be used inside an expression")
         a = e.args
         n = f.id
         if n == "rnd":
@@ -296,8 +296,8 @@ class _Gen:
         if n in ("last_day", "add_days", "add_months", "days_between", "to_char", "substr"):
             return f"compat.{n}(" + ", ".join(self.expr(x) for x in a) + ")"
         if n == "fail":
-            raise TranspileError("fail() solo como sentencia")
-        raise TranspileError(f"función no soportada: {n}")
+            raise TranspileError("fail() only as a statement")
+        raise TranspileError(f"unsupported function: {n}")
 
     @staticmethod
     def _kw(e: ast.Call, name: str, pos: int):
@@ -310,7 +310,7 @@ class _Gen:
         if node is None:
             return ""
         if not isinstance(node, ast.Dict):
-            raise TranspileError("where debe ser un dict literal")
+            raise TranspileError("where must be a dict literal")
         conds = []
         for k, v in zip(node.keys, node.values):
             col, _, op = k.value.lower().partition("__")
@@ -318,7 +318,7 @@ class _Gen:
             t.col(col)
             if op == "isnull":
                 if not isinstance(v, ast.Constant):
-                    raise TranspileError("__isnull requiere True/False literal")
+                    raise TranspileError("__isnull requires a True/False literal")
                 conds.append(f"t.{col} IS {'' if v.value else 'NOT '}NULL")
             elif op == "in":
                 conds.append(f"t.{col} IN (" + ", ".join(self.expr(x) for x in v.elts) + ")")
@@ -335,7 +335,7 @@ class _Gen:
             items.append(f"t.{s[1:]} DESC" if s.startswith("-") else f"t.{s}")
         return " ORDER BY " + ", ".join(items)
 
-    # ---------------------------------------------------------- sentencias
+    # ---------------------------------------------------------- statements
     def block(self, body, ind: int) -> list[str]:
         out = []
         for st in body:
@@ -401,7 +401,7 @@ class _Gen:
                 return [f"{p}PERFORM compat.raise_app_error({self.expr(c.args[0])}, "
                         f"({self.expr(c.args[1])})::text);"]
             return self.dml(c, ind)
-        raise TranspileError(f"sentencia no soportada: {type(st).__name__}")
+        raise TranspileError(f"unsupported statement: {type(st).__name__}")
 
     def dml(self, c: ast.Call, ind: int) -> list[str]:
         p = " " * ind
@@ -416,7 +416,7 @@ class _Gen:
             return [f"{p}INSERT INTO {t.name} ({', '.join(cols)})",
                     f"{p}  VALUES ({', '.join(exprs)});"]
         if m == "autonomous_insert":
-            # Transacción autónoma: se confirma en otra sesión (dblink), como hace ora2pg.
+            # Autonomous transaction: committed in another session (dblink), as ora2pg does.
             vals = self._kw(c, "values", 1)
             cols = [k.value.lower() for k in vals.keys]
             for col in cols:
@@ -433,7 +433,7 @@ class _Gen:
             return [f"{p}UPDATE {t.name} t SET {sets}{self.where(t, self._kw(c, 'where', 1))};"]
         if m == "delete":
             return [f"{p}DELETE FROM {t.name} t{self.where(t, self._kw(c, 'where', 1))};"]
-        raise TranspileError(f"db.{m} no es una sentencia")
+        raise TranspileError(f"db.{m} is not a statement")
 
     def ret(self, st: ast.Return, ind: int) -> list[str]:
         p = " " * ind
@@ -443,7 +443,7 @@ class _Gen:
             for k, v in zip(st.value.keys, st.value.values):
                 key = k.value.lower()
                 if key not in self.outs:
-                    raise TranspileError(f"'{key}' no es un parámetro OUT ni 'return'")
+                    raise TranspileError(f"'{key}' is neither an OUT parameter nor 'return'")
                 if key == "return":
                     ret_expr = self.expr(v)
                 else:
@@ -454,17 +454,17 @@ class _Gen:
             out.append(f"{p}RETURN;")
         return out
 
-    # --------------------------------------------------------------- todo
+    # ---------------------------------------------------------- everything
     def generate(self, schema: str) -> str:
         self.schema = schema
         sig = self.proc.signature
         for a in self.fn.args.args[1:]:
             if a.arg not in self.params:
-                raise TranspileError(f"parámetro '{a.arg}' no existe en la firma {sig.describe()}")
+                raise TranspileError(f"parameter '{a.arg}' does not exist in the signature {sig.describe()}")
         self.infer_vars(self.fn.body)
         for name, typ in self.vars.items():
             if typ is None:
-                raise TranspileError(f"no se pudo inferir el tipo de '{name}'")
+                raise TranspileError(f"could not infer the type of '{name}'")
         decls = []
         init = []
         for name, typ in self.vars.items():

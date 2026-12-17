@@ -1,14 +1,14 @@
-"""CLI de DBreaker.
+"""DBreaker CLI.
 
-  python -m dbreaker capture   [--procs ...]        tráfico de producción simulado -> corpus
-  python -m dbreaker dossier   PROC                 expediente para el motor de inferencia
+  python -m dbreaker capture   [--procs ...]        simulated production traffic -> corpus
+  python -m dbreaker dossier   PROC                 dossier for the inference engine
   python -m dbreaker show      PROC [--path P] [--id I] [--origin O] [-n N]
   python -m dbreaker probe     PROC --set k=v ... [--clock ISO] [--patch JSON]
-  python -m dbreaker check     PROC handler.py      ¿explica todas las observaciones?
-  python -m dbreaker infer     PROC                 bucle CEGIS con LLM vía API
+  python -m dbreaker check     PROC handler.py      does it explain every observation?
+  python -m dbreaker infer     PROC                 CEGIS loop with an LLM via API
   python -m dbreaker certify   PROC [handler.py]    holdout: Oracle vs IR vs PL/pgSQL
-  python -m dbreaker shadow    PROC codigo.sql      Fase 1: verifica PL/pgSQL de terceros
-  python -m dbreaker report                         resumen de certificados
+  python -m dbreaker shadow    PROC code.sql        Phase 1: verify third-party PL/pgSQL
+  python -m dbreaker report                         certificate summary
 """
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ def cmd_capture(a, ws: Workspace):
             mine = [o for o in obs if o.proc == p]
             ws.store(p, "traffic").write(mine)
             ws.store(p, "probes").write([])
-            print(f"{p}: {len(mine)} observaciones, {len({o.path for o in mine})} caminos")
+            print(f"{p}: {len(mine)} observations, {len({o.path for o in mine})} paths")
         clone.restore_baseline()
     finally:
         clone.close()
@@ -82,7 +82,7 @@ def cmd_dossier(a, ws):
     text = dossier.build(ws.proc(a.proc), ws.training(a.proc), per_path=a.per_path, limit=a.limit)
     out = ws.dir(a.proc) / "DOSSIER.md"
     out.write_text(text)
-    print(text if a.print else f"escrito {out}")
+    print(text if a.print else f"wrote {out}")
 
 
 def cmd_show(a, ws):
@@ -98,7 +98,7 @@ def cmd_show(a, ws):
     for o in obs[a.skip:a.skip + a.n]:
         print(render_observation(o, proc, max_events=a.events))
         print()
-    print(f"({len(obs)} observaciones coinciden)")
+    print(f"({len(obs)} matching observations)")
 
 
 def cmd_probe(a, ws):
@@ -109,7 +109,7 @@ def cmd_probe(a, ws):
     for kv in a.set or []:
         k, _, v = kv.partition("=")
         if k not in inputs:
-            raise SystemExit(f"'{k}' no es un parámetro IN de {proc.signature.describe()}")
+            raise SystemExit(f"'{k}' is not an IN parameter of {proc.signature.describe()}")
         inputs[k] = _value(v)
     patch = json.loads(a.patch) if a.patch else []
     for p in patch:
@@ -138,10 +138,10 @@ def cmd_check(a, ws):
     h, passed, fb = feedback_for(src, proc, obs, max_cex=a.cex)
     print(fb)
     if h is not None and passed == len(obs):
-        print(f"\nOK: tamaño del programa = {h.size} nodos")
+        print(f"\nOK: program size = {h.size} nodes")
         if a.save:
             ws.handler_path(a.proc).write_text(src)
-            print(f"guardado en {ws.handler_path(a.proc)}")
+            print(f"saved to {ws.handler_path(a.proc)}")
         return 0
     return 1
 
@@ -152,9 +152,9 @@ def cmd_infer(a, ws):
     res = infer(proc, ws.training(a.proc), AnthropicProposer(a.model), max_iters=a.iters)
     if res.ok:
         ws.handler_path(a.proc).write_text(res.best.source)
-        print(f"OK tamaño={res.best.size}; guardado en {ws.handler_path(a.proc)}")
+        print(f"OK size={res.best.size}; saved to {ws.handler_path(a.proc)}")
         return 0
-    print("sin handler que explique todas las observaciones")
+    print("no handler explains every observation")
     return 1
 
 
@@ -165,23 +165,23 @@ def cmd_certify(a, ws):
     h = parse(path.read_text())
     c = certify(ws, a.proc, h, n=a.n, seed=a.seed)
     print(f"{a.proc}: {c.verdict}")
-    print(f"  entrenamiento: {c.training_passed}/{c.training_total}")
+    print(f"  training:      {c.training_passed}/{c.training_total}")
     print(f"  holdout IR:    {c.holdout_ir_passed}/{c.holdout_total}")
     print(f"  holdout PG:    {c.holdout_pg_passed}/{c.holdout_total}  "
-          f"(caminos: {c.holdout_paths}, nuevos vs entrenamiento: {c.new_paths})")
-    print(f"  tamaño del programa: {c.handler_size} nodos; {c.seconds}s")
+          f"(paths: {c.holdout_paths}, new vs training: {c.new_paths})")
+    print(f"  program size: {c.handler_size} nodes; {c.seconds}s")
     for f in c.failures[:5]:
-        print("  FALLA " + f)
-    return 0 if c.verdict == "EQUIVALENTE" else 1
+        print("  FAIL " + f)
+    return 0 if c.verdict == "EQUIVALENT" else 1
 
 
 def cmd_shadow(a, ws):
     from .shadow import verify_external
     rep = verify_external(ws, a.proc, a.sql, schema=a.schema)
-    print(f"{a.proc}: {rep.verdict} — {rep.passed}/{rep.total} observaciones")
+    print(f"{a.proc}: {rep.verdict} — {rep.passed}/{rep.total} observations")
     for r in sorted(rep.regions, key=lambda r: (r.ready, -r.total)):
-        print(f"  {'listo   ' if r.ready else 'NO listo'} {r.path} {r.outcome:12s} {r.passed}/{r.total}")
-    print(f"reporte: {ws.dir(a.proc) / 'SHADOW_REPORT.md'}")
+        print(f"  {'ready    ' if r.ready else 'NOT ready'} {r.path} {r.outcome:12s} {r.passed}/{r.total}")
+    print(f"report: {ws.dir(a.proc) / 'SHADOW_REPORT.md'}")
     return 0 if rep.passed == rep.total else 1
 
 
@@ -191,7 +191,7 @@ def cmd_report(a, ws):
         f = d / "certificate.json"
         if f.exists():
             rows.append(json.loads(f.read_text()))
-    print("| procedimiento | veredicto | entrenamiento | holdout IR | holdout PL/pgSQL | tamaño |")
+    print("| procedure | verdict | training | holdout IR | holdout PL/pgSQL | size |")
     print("| --- | --- | --- | --- | --- | --- |")
     for r in rows:
         print(f"| {r['proc']} | {r['verdict']} | {r['training_passed']}/{r['training_total']} | "
@@ -222,8 +222,8 @@ def main(argv=None) -> int:
     s.add_argument("--events", type=int, default=14)
     s = sub.add_parser("probe")
     s.add_argument("proc")
-    s.add_argument("--set", action="append", help="parametro=valor (null para NULL)")
-    s.add_argument("--clock", help="SYSDATE ISO, p.ej. 2026-01-31T23:30:00")
+    s.add_argument("--set", action="append", help="param=value (null for NULL)")
+    s.add_argument("--clock", help="SYSDATE as ISO, e.g. 2026-01-31T23:30:00")
     s.add_argument("--patch", help='JSON: [{"table":"t","key":{"id":1},"set":{"col":v}}]')
     s.add_argument("--note")
     s.add_argument("--events", type=int, default=14)
@@ -241,7 +241,7 @@ def main(argv=None) -> int:
     s.add_argument("handler", nargs="?")
     s.add_argument("-n", type=int, default=150)
     s.add_argument("--seed", type=int)
-    s = sub.add_parser("shadow", help="certifica PL/pgSQL de terceros contra lo observado")
+    s = sub.add_parser("shadow", help="certify third-party PL/pgSQL against observed behavior")
     s.add_argument("proc")
     s.add_argument("sql")
     s.add_argument("--schema", default="mig")

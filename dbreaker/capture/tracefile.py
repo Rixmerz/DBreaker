@@ -1,9 +1,9 @@
-"""Parser de trazas SQL 10046 (nivel 4/12: binds y waits).
+"""Parser for SQL 10046 traces (level 4/12: binds and waits).
 
-Extrae, en orden, cada ejecución de SQL recursivo atribuible al código del
-usuario (dep >= 1 y uid != 0), con sus binds, filas procesadas y error.
-Ese es el comportamiento interno observable de un procedimiento ofuscado:
-el wrapping oculta el PL/SQL, pero no el SQL que el motor ejecuta.
+Extracts, in order, every recursive SQL execution attributable to user code
+(dep >= 1 and uid != 0), with its binds, rows processed and error.
+That is the observable internal behavior of an obfuscated (wrapped) procedure:
+wrapping hides the PL/SQL, but not the SQL the engine executes.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ RE_BIND = re.compile(r"^ Bind#(\d+)")
 RE_ERROR = re.compile(r"^ERROR #(\d+):err=(\d+)")
 RE_KV = re.compile(r"(\w+)=([^,]*)")
 
-# SQL que el optimizador/diccionario lanza bajo el uid del usuario: no es lógica de negocio.
+# SQL the optimizer/dictionary issues under the user's uid: not business logic.
 INTERNAL_MARKERS = ("/* OPT_DYN_SAMP */", "/* DS_SVC */", "/* SQL Analyze", "/* QOSD */")
 
 OCT = {2: "INSERT", 3: "SELECT", 6: "UPDATE", 7: "DELETE", 189: "MERGE", 47: "PLSQL", 44: "COMMIT", 45: "ROLLBACK"}
@@ -132,7 +132,7 @@ def parse_trace(text: str, keep_sys: bool = False) -> list[SqlEvent]:
 
 
 def tables_touched(events: list[SqlEvent]) -> dict[str, set[str]]:
-    """{tabla: {ops}} según el SQL observado (para decidir qué estado capturar)."""
+    """{table: {ops}} from the observed SQL (to decide which state to capture)."""
     out: dict[str, set[str]] = {}
     for e in events:
         s = e.sql.upper()

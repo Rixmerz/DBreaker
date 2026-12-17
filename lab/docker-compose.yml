@@ -1,4 +1,4 @@
-# Laboratorio: Oracle Free (sistema legacy, caja negra) + PostgreSQL (destino).
+# Lab: Oracle Free (legacy system, black box) + PostgreSQL (target).
 # docker compose -f lab/docker-compose.yml up -d
 services:
   oracle:
