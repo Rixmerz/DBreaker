@@ -47,13 +47,22 @@ def first_line(msg: str) -> str:
     return (msg or "").strip().splitlines()[0] if msg else ""
 
 
+def coerce_arg(data_type: str | None, v):
+    """Conversion applied at the routine's boundary (e.g. an INTEGER parameter rounds 4.91 to 5)."""
+    if data_type == "INTEGER" and v is not None and not isinstance(v, bool):
+        from decimal import ROUND_HALF_UP, Decimal
+        return Decimal(v).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    return v
+
+
 def run(h: Handler, proc: ProcInfo, obs: Observation, session: dict | None = None) -> Outcome:
     """Replay one observation. ``session`` carries package state between the steps of
     one database session (it is not rolled back on error, as in Oracle)."""
     db = InMemoryDB(proc.tables, obs.pre_state, obs.clock, obs.seq_start,
                     session=session if session is not None else {})
     fn = instantiate(h)
-    args = {p: obs.inputs.get(p) for p in h.params}
+    types = {a.name: a.data_type for a in proc.signature.args}
+    args = {p: coerce_arg(types.get(p), obs.inputs.get(p)) for p in h.params}
     try:
         res = fn(db, **args)
     except AppError as e:

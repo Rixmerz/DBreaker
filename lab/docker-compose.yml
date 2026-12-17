@@ -20,3 +20,11 @@ services:
       POSTGRES_DB: dbreaker
     ports:
       - "5432:5432"
+  sqlserver:  # optional legacy source engine (lab/sqlserver)
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Dbreaker!2026"
+      MSSQL_PID: Developer
+    ports:
+      - "1433:1433"

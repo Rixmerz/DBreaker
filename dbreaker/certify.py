@@ -19,7 +19,7 @@ from .generate.plpgsql import transpile
 from .infer.verifier import compare, replay, verify
 from .ir import Handler
 from .model import Observation
-from .oracle.clone import OracleClone
+from .sources import open_clone
 from .postgres.target import PostgresTarget
 from .workspace import Workspace
 
@@ -47,7 +47,7 @@ class Certificate:
         return "EQUIVALENT" if ok else "NOT EQUIVALENT"
 
 
-def run_holdout(clone: OracleClone, ws: Workspace, proc_name: str, n: int, seed: int,
+def run_holdout(clone, ws: Workspace, proc_name: str, n: int, seed: int,
                 log=print) -> list[Observation]:
     proc = ws.proc(proc_name)
     clone.restore_baseline()
@@ -66,9 +66,9 @@ def run_holdout(clone: OracleClone, ws: Workspace, proc_name: str, n: int, seed:
             else:
                 out.append(clone.call(proc, p.inputs, p.clock, seqs, "holdout", restore=True,
                                       patch=p.patch, note=p.note))
-        except oracledb.DatabaseError as e:  # the mutation violated a constraint: invalid probe
+        except Exception as e:  # noqa: BLE001 - the mutation violated a constraint: invalid probe
             clone.conn.rollback()
-            log(f"  probe discarded ({p.note}): {e.args[0].message.splitlines()[0]}")
+            log(f"  probe discarded ({p.note}): {str(e).splitlines()[0]}")
     clone.restore_baseline()
     return out
 
@@ -80,7 +80,7 @@ def certify(ws: Workspace, proc_name: str, handler: Handler, n: int = 150, seed:
     proc = ws.proc(proc_name)
     training = ws.training(proc_name)
     rep = verify(handler, proc, training)
-    clone = OracleClone()
+    clone = open_clone()
     try:
         holdout = run_holdout(clone, ws, proc_name, n, seed, log)
     finally:

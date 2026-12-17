@@ -136,7 +136,8 @@ def tables_touched(events: list[SqlEvent]) -> dict[str, set[str]]:
     out: dict[str, set[str]] = {}
     for e in events:
         s = e.sql.upper()
-        for kw in (r"\bFROM\s+(\w+)", r"\bUPDATE\s+(\w+)", r"\bINTO\s+(\w+)", r"\bJOIN\s+(\w+)"):
+        for kw in (r"\bFROM\s+(?:\w+\.)?(\w+)", r"\bUPDATE\s+(?:\w+\.)?(\w+)",
+                   r"\bINTO\s+(?:\w+\.)?(\w+)", r"\bJOIN\s+(?:\w+\.)?(\w+)"):
             for t in re.findall(kw, s):
                 out.setdefault(t.lower(), set()).add(e.op)
     return out
@@ -157,7 +158,7 @@ def bounding_predicates(events: list[SqlEvent], table: str) -> list[dict] | None
     t = table.upper()
     for e in events:
         sql = e.sql.upper()
-        if e.op == "INSERT" or not re.search(rf"\b(FROM|UPDATE)\s+{t}\b", sql):
+        if e.op == "INSERT" or not re.search(rf"\b(FROM|UPDATE)\s+(\w+\.)?{t}\b", sql):
             continue
         if sql.count(" WHERE ") != 1 or " OR " in sql or "(SELECT" in sql.replace(" ", ""):
             return None

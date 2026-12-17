@@ -45,7 +45,19 @@ def test_v3_package_state_handlers(level):
         assert rep.ok, (level, kind, [m.explain() for m in rep.mismatches[:2]])
 
 
-ALL_AGENT_RUNS = ([("runs", p) for p in PROCS]
+OTHER_ENGINES = [("runs_pg_agent", "fn_registrar_venta"), ("runs_mssql_agent", "usp_trasladar_stock")]
+
+
+@pytest.mark.parametrize("workdir,proc", OTHER_ENGINES)
+def test_other_engine_agent_handlers(workdir, proc):
+    ws = Workspace(RUNS.parent / workdir)
+    h = parse(ws.handler_path(proc).read_text())
+    for kind in ("traffic", "probes", "holdout"):
+        rep = verify(h, ws.proc(proc), ws.store(proc, kind).load())
+        assert rep.ok, (workdir, kind, [m.explain() for m in rep.mismatches[:2]])
+
+
+ALL_AGENT_RUNS = ([("runs", p) for p in PROCS] + OTHER_ENGINES
                   + [(f"runs_eff_{lv}", p) for lv, p in EFFORT]
                   + [(f"runs3_eff_{lv}", "pkg_caja.retirar") for lv in ("low", "medium", "high")])
 

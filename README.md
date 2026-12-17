@@ -19,10 +19,10 @@ competing with it.
 
 | Phase (from the plan) | Status |
 | --- | --- |
-| 0 — MVP: reconstruct obfuscated PL/SQL from traces and prove equivalence | **done — yes** (blind Opus agents, 7/7 procedures certified, including triggers, autonomous transactions and package state) |
+| 0 — MVP: reconstruct obfuscated PL/SQL from traces and prove equivalence | **done — yes** (blind Opus agents: 9/9 routines certified across Oracle, PostgreSQL and SQL Server, including triggers, autonomous transactions and package state) |
 | 1 — Equivalence oracle as a product (certify third-party migrations, coverage) | **done** (`dbreaker shadow`) |
 | 2 — Forensic mode (dump only, no traffic) | **done** (`dbreaker assess`) |
-| 3 — Pure inference without code to read, other source engines | pure inference: done for Oracle (Phase 0 *is* pure inference); other engines: [roadmap](#roadmap) |
+| 3 — Pure inference and other engines | **done**: PostgreSQL and SQL Server as source engines (blind agents certified), plus row-level capture for large tables, live shadow mode and a cutover router |
 
 ## Phase 0 result: **yes**
 
@@ -188,6 +188,66 @@ explainable effort estimate. On the lab (9 routines, 40 probes each, 47 s):
 
 (Full report: `assessment_lab/ASSESSMENT.md`.) It is a sizing aid, not a certificate.
 
+## Phase 3: other engines, large tables, live shadow, cutover router
+
+### Source engines: PostgreSQL and SQL Server
+
+Only the capture layer is engine-specific; the IR, verifier, explorer, certificates,
+shadow verifier and router are shared. `DBK_SOURCE=oracle|postgres|sqlserver` selects the
+legacy engine:
+
+| Engine | Nested-SQL trace | Errors | Boundary semantics | Clock |
+| --- | --- | --- | --- | --- |
+| Oracle | 10046 trace (binds, rows) | `RAISE_APPLICATION_ERROR` / ORA codes | NUMBER as passed | `FIXED_DATE` |
+| PostgreSQL | `auto_explain` (nested statements as client notices; values from plan conditions, actual rows) | custom SQLSTATE `XX9nn` → -209nn | `integer` parameters **round** | not controllable (needs libfaketime) |
+| SQL Server | Extended Events `sp_statement_completed` with a per-call `event_file` | `THROW 50nnn` → -20nnn | `int` parameters **truncate** | not controllable |
+
+Each engine has its own black-box lab (`lab/postgres`, `lab/sqlserver`) and was attacked by a
+blind Opus agent at `low` effort:
+
+| Engine | Routine | Traffic | Agent probes | Holdout IR / PL/pgSQL | Agent time / tokens | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| PostgreSQL 16 | `ventas.fn_registrar_venta` | 386 | 15 | 183/183 | ~1.3 min / ~89k | EQUIVALENT |
+| SQL Server 2022 | `dbo.usp_trasladar_stock` | 218 | 15 | 200/200 | ~1.1 min / ~89k | EQUIVALENT |
+
+Two boundary findings surfaced on the way: PostgreSQL rounds a decimal passed to an
+`integer` parameter (4.91 → 5) while SQL Server truncates it. DBreaker models the first with
+an `INTEGER` argument type (the IR rounds, and the generated PL/pgSQL declares `integer`) and
+records the second as the value the routine received. The PostgreSQL agent also discovered
+on its own that a missing discount tier yields a NULL total and a NOT NULL violation.
+
+### Large tables: row-level capture
+
+`DBK_CAPTURE=rows` (or `auto` above `DBK_ROWS_THRESHOLD` rows) avoids full snapshots:
+
+- changed rows come from a flashback version query (`VERSIONS BETWEEN SCN`);
+- read rows come from the equality predicates of the traced SQL, and the whole table is
+  used when they cannot be bounded safely (OR, subqueries, no equality);
+- the prior state is read after the call with `AS OF SCN`.
+
+All three Oracle labs re-captured in row mode reproduce 100% of their traffic with the
+reference handlers, keeping 0.8-7 prior-state rows per call (the cursor batch still needs
+its full table).
+
+### Live shadow mode
+
+`python -m dbreaker live --suite v1` runs new production traffic through the legacy system,
+which keeps serving every call, and compares each call with the migrated PL/pgSQL in real
+time, per behavior region (`live/LIVE_REPORT.md`). On v1 with the agent-certified code: 45/45
+new calls matched, replay latency p50 ≈ 18 ms.
+
+### Cutover router
+
+`python -m dbreaker router <proc> --sql migrated.sql` (or `--handler`) learns, from inputs,
+clock features and rows looked up by input keys, which calls land in certified regions. It
+routes to the new system only through decision-tree leaves that are pure and confirmed on a
+validation split, using observed-value thresholds. It exports `ROUTER.md`, `router.json` and a
+PL/pgSQL gateway function:
+
+- with the fully certified handler, 100% of held-out calls go to the new system, with 0 unsafe;
+- with the ora2pg-style translation (2/4 regions ready), it learns `p_monto <= 0 → new` and
+  keeps everything else on legacy, again with 0 unsafe calls.
+
 ## Architecture
 
 ```
@@ -214,6 +274,9 @@ Legacy Oracle ──► Capture ──────────► Inference engi
 | Differential verification | `dbreaker/certify.py`, `dbreaker/postgres/target.py` | Fresh probes generated at certification, run on the original Oracle and replayed in the IR and in PostgreSQL; compares error, outputs and final state diff |
 | Shadow verifier (Phase 1) | `dbreaker/shadow.py` | Certifies third-party PL/pgSQL per behavior region |
 | Forensic assessment (Phase 2) | `dbreaker/assess.py` | Dump-only inventory, risk flags, path saturation, effort estimate |
+| Source engines (Phase 3) | `dbreaker/sources/` | PostgreSQL (`auto_explain`) and SQL Server (Extended Events) clones with the Oracle clone's interface |
+| Live shadow | `dbreaker/live.py` | Legacy serves; migrated code compared per call and per region |
+| Cutover router | `dbreaker/router.py` | Region-safe routing rules and PL/pgSQL gateway function |
 
 ## Lab
 
@@ -252,12 +315,17 @@ python -m dbreaker infer pr_aplicar_pago                 # CEGIS loop with an LL
 python -m dbreaker certify pr_aplicar_pago -n 150        # holdout: Oracle vs IR vs PL/pgSQL
 python -m dbreaker shadow pr_aplicar_pago code.sql       # Phase 1: certify third-party PL/pgSQL
 python -m dbreaker assess --workdir assessment            # Phase 2: forensic assessment (no traffic)
+python -m dbreaker live --suite v1                        # live shadow of migrated code
+python -m dbreaker router pr_aplicar_pago --sql code.sql  # cutover router
+DBK_SOURCE=postgres  python -m dbreaker --workdir runs_pg    capture --suite pg     # PostgreSQL source
+DBK_SOURCE=sqlserver python -m dbreaker --workdir runs_mssql capture --suite mssql  # SQL Server source
 python -m dbreaker report
 ```
 
 Environment: `DBK_ORACLE_DSN`, `DBK_ORACLE_USER`, `DBK_ORACLE_PASSWORD`,
 `DBK_ORACLE_SYS_PASSWORD`, `DBK_PG_DSN`, `DBK_WORKDIR`, `DBK_MODEL`, `DBK_TRACE_READER`,
-`DBK_SEQ_RESET`.
+`DBK_SEQ_RESET`, `DBK_CAPTURE`, `DBK_ROWS_THRESHOLD`, `DBK_SOURCE`, `DBK_PGSRC_DSN`,
+`DBK_PGSRC_SCHEMA`, `DBK_MSSQL_HOST`/`PORT`/`USER`/`PASSWORD`/`DATABASE`/`SCHEMA`.
 
 Tests: `pytest` (PostgreSQL and Oracle tests are skipped when unavailable).
 In an ephemeral sandbox without docker compose, `lab/dev-up.sh` starts Docker, PostgreSQL
@@ -276,17 +344,11 @@ and the Oracle lab container.
   one routine at a time).
 - Package-state emulation in PostgreSQL is keyed by backend PID; a connection pool must call
   `compat.pkg_reset()` when it hands a connection to a new logical session.
-- The prior state is captured in full for the tables read: fine for the lab; large tables
-  would need capturing only the rows the trace touches.
 - Blind-experiment isolation is by protocol, not by sandbox.
 
-## Roadmap
+## Further work
 
-- **Other source engines (Phase 3):** the capture layer is the only engine-specific part.
-  PostgreSQL sources would use `pg_stat_statements`, logical decoding and `pgaudit`; SQL
-  Server would use Extended Events and CDC. The IR, verifier, explorer and certificates are
-  engine-neutral.
-- **Cutover router:** route by behavior region, using the shadow report to keep regions
-  that are not ready on the legacy system.
-- **Live shadow mode:** compare production calls in real time, not only replays.
-- **Large tables:** capture only the rows that the trace touches.
+- Clock control for PostgreSQL and SQL Server sources (libfaketime on the clone).
+- Row-level capture for the PostgreSQL and SQL Server sources (Oracle has it).
+- Live shadow fed by real CDC instead of the captured prior state.
+- A router that also uses package/session state for stateful routines.

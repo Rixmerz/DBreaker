@@ -1,0 +1,153 @@
+{
+  "signature": {
+    "name": "usp_trasladar_stock",
+    "kind": "PROCEDURE",
+    "args": [
+      {
+        "name": "origen",
+        "mode": "IN",
+        "data_type": "INTEGER"
+      },
+      {
+        "name": "destino",
+        "mode": "IN",
+        "data_type": "INTEGER"
+      },
+      {
+        "name": "producto",
+        "mode": "IN",
+        "data_type": "INTEGER"
+      },
+      {
+        "name": "cantidad",
+        "mode": "IN",
+        "data_type": "INTEGER"
+      },
+      {
+        "name": "saldo_origen",
+        "mode": "OUT",
+        "data_type": "INTEGER"
+      }
+    ],
+    "return_type": null
+  },
+  "tables": {
+    "capacidades": {
+      "name": "capacidades",
+      "columns": [
+        {
+          "name": "bodega",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "max_unidades",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "bodega"
+      ]
+    },
+    "stock": {
+      "name": "stock",
+      "columns": [
+        {
+          "name": "bodega",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "producto",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "cantidad",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "bodega",
+        "producto"
+      ]
+    },
+    "traslados": {
+      "name": "traslados",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "origen",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "destino",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "producto",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "cantidad",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "urgente",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 1,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    }
+  },
+  "sequences": [
+    "seq_traslados"
+  ],
+  "wrapped": false
+}

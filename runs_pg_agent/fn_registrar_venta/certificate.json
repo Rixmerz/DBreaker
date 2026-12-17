@@ -1,0 +1,15 @@
+{
+  "proc": "fn_registrar_venta",
+  "handler_size": 184,
+  "training_total": 401,
+  "training_passed": 401,
+  "holdout_total": 183,
+  "holdout_ir_passed": 183,
+  "holdout_pg_passed": 183,
+  "holdout_paths": 7,
+  "new_paths": 0,
+  "seed": 8080,
+  "failures": [],
+  "seconds": 4.9,
+  "verdict": "EQUIVALENT"
+}

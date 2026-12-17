@@ -17,7 +17,7 @@ import ast
 from ..ir.dsl import Handler
 from ..model import ProcInfo, Table
 
-PG_TYPE = {"NUMBER": "numeric", "VARCHAR2": "text", "CHAR": "text", "DATE": "timestamp"}
+PG_TYPE = {"NUMBER": "numeric", "INTEGER": "integer", "VARCHAR2": "text", "CHAR": "text", "DATE": "timestamp"}
 OPS = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/"}
 CMP = {ast.Eq: "=", ast.NotEq: "<>", ast.Lt: "<", ast.LtE: "<=", ast.Gt: ">", ast.GtE: ">="}
 LOOKUP_SQL = {"eq": "=", "ne": "<>", "lt": "<", "le": "<=", "gt": ">", "ge": ">="}

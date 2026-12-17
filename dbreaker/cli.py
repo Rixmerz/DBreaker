@@ -31,6 +31,8 @@ SUITES = {
     "v1": ("run_traffic", DEFAULT_PROCS),
     "v2": ("run_traffic_v2", ["pr_transferir", "pr_reversar_transferencia"]),
     "v3": ("run_traffic_v3", ["pkg_caja.retirar"]),
+    "pg": ("run_traffic_pg", ["fn_registrar_venta"]),  # with DBK_SOURCE=postgres
+    "mssql": ("run_traffic_mssql", ["usp_trasladar_stock"]),  # with DBK_SOURCE=sqlserver
 }
 
 
@@ -62,10 +64,10 @@ def cmd_capture(a, ws: Workspace):
     sys.path.insert(0, str(LAB))
     import workload  # noqa: PLC0415
 
-    from .oracle.clone import OracleClone
+    from .sources import open_clone
     fn_name, default_procs = SUITES[a.suite]
     a.procs = a.procs or default_procs
-    clone = OracleClone()
+    clone = open_clone()
     try:
         if not clone.has_baseline():
             clone.save_baseline()
@@ -107,7 +109,7 @@ def cmd_show(a, ws):
 
 def cmd_probe(a, ws):
     from .infer.dossier import render_observation
-    from .oracle.clone import OracleClone
+    from .sources import open_clone
     proc = ws.proc(a.proc)
     inputs = {a_.name: None for a_ in proc.signature.inputs}
     for kv in a.set or []:
@@ -133,7 +135,7 @@ def cmd_probe(a, ws):
                 raise SystemExit(f"'{key}' is not an IN parameter of {proc.signature.describe()}")
             nxt[key.strip()] = _value(v.strip())
         steps.append((nxt, clock + timedelta(minutes=3 * k)))
-    clone = OracleClone()
+    clone = open_clone()
     try:
         if len(steps) == 1:
             obs = [clone.call(proc, inputs, clock, seqs, "probe", restore=True, patch=patch,
@@ -212,7 +214,7 @@ def cmd_live(a, ws):
     import workload  # noqa: PLC0415
 
     from .live import LiveShadow
-    from .oracle.clone import OracleClone
+    from .sources import open_clone
     fn_name, procs = SUITES[a.suite]
     code = {}
     for p in procs:
@@ -221,7 +223,7 @@ def cmd_live(a, ws):
             code[p] = path.read_text()
     if not code:
         raise SystemExit("no migrated code found: run certify first or pass --code proc=file.sql")
-    clone = OracleClone()
+    clone = open_clone()
     try:
         live = LiveShadow(clone, code, ws.root / "live")
         getattr(workload, fn_name)(live, procs, start=date.fromisoformat(a.start),

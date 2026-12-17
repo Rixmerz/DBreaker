@@ -91,7 +91,7 @@ class ProbeGenerator:
     def _input(self, arg) -> object:
         r = self.rng
         seen = self.inputs_seen.get(arg.name, [])
-        if arg.data_type == "NUMBER":
+        if arg.data_type in ("NUMBER", "INTEGER"):
             pool = list(seen)
             for (t, c), vals in self.dom.items():
                 if c == "id" or arg.name.endswith(c) or arg.name.endswith(t.rstrip("s") + "_id"):

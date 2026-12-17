@@ -7,7 +7,7 @@ import psycopg
 
 from ..config import settings
 from ..generate.compat import COMPAT_SQL
-from ..generate.plpgsql import pg_routine_name, schema_ddl
+from ..generate.plpgsql import PG_TYPE, pg_routine_name, schema_ddl
 from ..infer.verifier import Outcome
 from ..model import Observation, ProcInfo, diff_tables
 from ..values import norm
@@ -81,7 +81,8 @@ class PostgresTarget:
             outputs, error = None, None
             try:
                 if sig.kind == "FUNCTION":
-                    ph = ", ".join(["%s"] * len(args))
+                    ins = [a for a in sig.args if a.mode in ("IN", "IN/OUT")]
+                    ph = ", ".join(f"%s::{PG_TYPE.get(a.data_type, 'text')}" for a in ins)
                     cur.execute(f"SELECT {s}.{pg_routine_name(sig.name)}({ph})", args)
                     outputs = {"return": norm(cur.fetchone()[0])}
                 else:
@@ -90,7 +91,7 @@ class PostgresTarget:
                         if a.mode == "OUT":
                             ph.append("NULL")
                         else:
-                            ph.append("%s")
+                            ph.append(f"%s::{PG_TYPE.get(a.data_type, 'text')}")
                             vals.append(obs.inputs.get(a.name))
                     cur.execute(f"CALL {s}.{pg_routine_name(sig.name)}({', '.join(ph)})", vals)
                     outs = [a.name for a in sig.args if a.mode in ("OUT", "IN/OUT")]

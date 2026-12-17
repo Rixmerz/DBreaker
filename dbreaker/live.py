@@ -19,7 +19,6 @@ from pathlib import Path
 
 from .infer.verifier import compare
 from .model import Observation, ObservationStore, ProcInfo
-from .oracle.clone import OracleClone
 from .postgres.target import PostgresTarget
 
 
@@ -31,9 +30,9 @@ class RegionStats:
 
 
 class LiveShadow:
-    """Drop-in wrapper around an OracleClone: same call API, plus shadow comparison."""
+    """Drop-in wrapper around a source clone (Oracle or PostgreSQL): same call API, plus shadow comparison."""
 
-    def __init__(self, clone: OracleClone, code: dict[str, str], store_dir: str | Path,
+    def __init__(self, clone, code: dict[str, str], store_dir: str | Path,
                  pg: PostgresTarget | None = None, max_examples: int = 5):
         self.clone = clone
         self.cur = clone.cur
@@ -46,7 +45,7 @@ class LiveShadow:
         self.latency_ms: list[float] = []
         self._installed: set[str] = set()
 
-    # --- OracleClone-compatible surface used by workloads
+    # --- clone-compatible surface used by workloads
     def proc(self, name: str) -> ProcInfo:
         info = self.clone.proc(name)
         if name not in self._installed and name in self.code:

@@ -156,3 +156,55 @@ def run_traffic_v3(clone: OracleClone, procs: list[str], start: date = date(2026
         if day.day == 1:
             progress(f"  v3 traffic up to {day - timedelta(days=1)}: {len(out)} calls")
     return out
+
+
+def run_traffic_pg(clone, procs: list[str], start: date = date(2026, 1, 5),
+                   end: date = date(2026, 3, 31), seed: int = 31, progress=print) -> list[Observation]:
+    """Point of sale on the legacy PostgreSQL system (source engine)."""
+    rng = random.Random(seed)
+    info = {p: clone.proc(p) for p in procs}
+    clone.restore_baseline()
+    seq_base = 40_000
+    out: list[Observation] = []
+    day = start
+    while day <= end:
+        for _ in range(rng.choice([3, 4, 5, 6])):
+            t = datetime(day.year, day.month, day.day, rng.randint(9, 20), rng.randint(0, 59))
+            cli = Decimal(rng.randint(1, 32))              # 31-32 do not exist
+            prod = Decimal(rng.randint(1, 42))             # 41-42 do not exist
+            qty = Decimal(rng.choice([1, 1, 2, 3, 5, 8, 10, 12, 20, 50, 60, 200, 0]))
+            seqs = {s: seq_base for s in info["fn_registrar_venta"].sequences}
+            seq_base += 1_000
+            out.append(clone.call(info["fn_registrar_venta"],
+                                  {"p_cliente": cli, "p_producto": prod, "p_cantidad": qty}, t, seqs, "traffic"))
+        day += timedelta(days=1)
+        if day.day == 1:
+            progress(f"  pg traffic up to {day - timedelta(days=1)}: {len(out)} calls")
+    return out
+
+
+def run_traffic_mssql(clone, procs: list[str], start: date = date(2026, 1, 5),
+                      end: date = date(2026, 3, 31), seed: int = 37, progress=print) -> list[Observation]:
+    """Warehouse transfers on the legacy SQL Server system (source engine)."""
+    rng = random.Random(seed)
+    info = {p: clone.proc(p) for p in procs}
+    clone.restore_baseline()
+    seq_base = 50_000
+    out: list[Observation] = []
+    day = start
+    while day <= end:
+        if day.weekday() < 6:
+            for _ in range(rng.choice([2, 3, 4])):
+                t = datetime(day.year, day.month, day.day, rng.randint(8, 18), rng.randint(0, 59))
+                o, d = rng.choice([1, 2, 3, 4, 5]), rng.choice([1, 2, 3, 4, 5])  # 5 does not exist
+                qty = Decimal(rng.choice([1, 2, 5, 10, 20, 40, 100, 150, 0]))
+                seqs = {s: seq_base for s in info["usp_trasladar_stock"].sequences}
+                seq_base += 1_000
+                out.append(clone.call(info["usp_trasladar_stock"],
+                                      {"origen": Decimal(o), "destino": Decimal(d),
+                                       "producto": Decimal(rng.randint(1, 9)), "cantidad": qty},
+                                      t, seqs, "traffic"))
+        day += timedelta(days=1)
+        if day.day == 1:
+            progress(f"  mssql traffic up to {day - timedelta(days=1)}: {len(out)} calls")
+    return out
