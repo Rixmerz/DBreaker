@@ -51,17 +51,44 @@ def proc_info(conn, name: str) -> ProcInfo:
             ret = dt
         else:
             args.append(Argument(name=an.lower(), mode=mode, data_type=dt))
-    cur.execute("""select referenced_name, referenced_type from user_dependencies
-                    where name = upper(:p) and referenced_owner = user
-                      and referenced_type in ('TABLE','SEQUENCE')
-                    order by referenced_type, referenced_name""", p=name)
-    deps = cur.fetchall()
-    tables = {t.lower(): table_info(conn, t) for t, ty in deps if ty == "TABLE"}
-    seqs = [s.lower() for s, ty in deps if ty == "SEQUENCE"]
+    table_names, seq_names = dependency_closure(conn, name)
+    tables = {t.lower(): table_info(conn, t) for t in table_names}
+    seqs = [s.lower() for s in seq_names]
     cur.execute("select text from user_source where name = upper(:p) and line = 1", p=name)
     first = (cur.fetchone() or [""])[0]
     return ProcInfo(signature=Signature(name=name.lower(), kind=kind, args=args, return_type=ret),
                     tables=tables, sequences=seqs, wrapped=" wrapped" in first.lower())
+
+
+CODE_TYPES = ("PROCEDURE", "FUNCTION", "PACKAGE", "PACKAGE BODY", "TRIGGER", "TYPE", "TYPE BODY")
+
+
+def dependency_closure(conn, name: str) -> tuple[list[str], list[str]]:
+    """Tablas y secuencias alcanzables: dependencias directas, código llamado y
+    triggers habilitados de cada tabla alcanzada (efectos en cascada)."""
+    cur = conn.cursor()
+    tables: set[str] = set()
+    seqs: set[str] = set()
+    seen: set[str] = set()
+    queue = [name.upper()]
+    while queue:
+        obj = queue.pop()
+        if obj in seen:
+            continue
+        seen.add(obj)
+        cur.execute("""select referenced_name, referenced_type from user_dependencies
+                        where name = :o and referenced_owner = user""", o=obj)
+        for rn, rt in cur.fetchall():
+            if rt == "TABLE" and rn not in tables and not rn.startswith("DBK$"):
+                tables.add(rn)
+                cur.execute("select trigger_name from user_triggers "
+                            "where table_name = :t and status = 'ENABLED'", t=rn)
+                queue += [r[0] for r in cur.fetchall()]
+            elif rt == "SEQUENCE":
+                seqs.add(rn)
+            elif rt in CODE_TYPES:
+                queue.append(rn)
+    return sorted(tables), sorted(seqs)
 
 
 def all_tables(conn) -> list[str]:

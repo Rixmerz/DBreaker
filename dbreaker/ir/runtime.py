@@ -111,6 +111,7 @@ class InMemoryDB:
         self.clock = clock
         self.seq = {k.lower(): int(v) for k, v in seq_start.items()}
         self.reads: list[tuple[str, str]] = []
+        self.autonomous: list[tuple[str, dict]] = []
 
     # ---------------------------------------------------------------- lectura
     def _table(self, name: str) -> Table:
@@ -216,6 +217,14 @@ class InMemoryDB:
         self._check_row(t, row)
         self.data[t.name].append(row)
 
+    def autonomous_insert(self, table: str, values: dict) -> None:
+        """INSERT en transacción autónoma: sobrevive aunque la llamada termine en error."""
+        before_n = len(self.data[self._table(table).name])
+        self.insert(table, values)
+        t = self._table(table).name
+        if len(self.data[t]) > before_n:
+            self.autonomous.append((t, dict(self.data[t][-1])))
+
     def update(self, table: str, where: dict | None = None, values: dict | None = None) -> Decimal:
         t = self._table(table)
         if not values:
@@ -259,3 +268,5 @@ class InMemoryDB:
 
     def rollback(self) -> None:
         self.data = copy.deepcopy(self.before)
+        for t, row in self.autonomous:  # lo autónomo ya está confirmado
+            self.data[t].append(dict(row))

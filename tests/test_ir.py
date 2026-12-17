@@ -99,7 +99,24 @@ def test_null_semantics_in_where(toy_proc, toy_state):
 
 
 def test_crash_is_a_counterexample(toy_proc, toy_state):
-    h = parse("def handler(db, p_grupo, p_factor):\n    return {'p_total': p_factor + 1}\n")
-    o = make_obs(toy_proc, toy_state, {"p_factor": None}, outputs={"p_total": None})
+    h = parse("def handler(db, p_grupo, p_factor):\n"
+              "    it = db.select_one('items', where={'id': 999})\n"
+              "    return {'p_total': it.precio}\n")
+    o = make_obs(toy_proc, toy_state, {}, outputs={"p_total": None})
     rep = verify(h, toy_proc, [o])
-    assert not rep.ok and "TypeError" in rep.mismatches[0].reasons[0]
+    assert not rep.ok and "AttributeError" in rep.mismatches[0].reasons[0]
+
+
+def test_sql_three_valued_logic(toy_proc, toy_state):
+    src = ("def handler(db, p_grupo, p_factor):\n"
+           "    a = 'eq' if p_grupo == p_factor else 'no'\n"
+           "    b = 'ne' if p_grupo != p_factor else 'no'\n"
+           "    c = 'not' if not (p_factor > 1) else 'no'\n"
+           "    d = 'or' if p_factor > 1 or p_grupo == 'A' else 'no'\n"
+           "    e = 'in' if p_grupo not in ('A', 'B') else 'no'\n"
+           "    return {'p_total': p_factor * 2 + 1, 'p_msg': a + b + c + d + e + 'x' + p_grupo}\n")
+    got = run(parse(src), toy_proc, make_obs(toy_proc, toy_state, {"p_grupo": None, "p_factor": None}))
+    # NULL = NULL, NULL <> NULL, NOT NULL, NULL OR NULL, NULL NOT IN (...) no son verdaderos
+    assert got.outputs == {"p_total": None, "p_msg": "nononononox"}
+    got = run(parse(src), toy_proc, make_obs(toy_proc, toy_state, {"p_grupo": "A", "p_factor": None}))
+    assert got.outputs["p_msg"] == "nononoornoxA"

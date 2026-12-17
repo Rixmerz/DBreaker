@@ -72,3 +72,54 @@ def run_traffic(clone: OracleClone, procs: list[str], start: date = date(2026, 1
         if day.day == 1:
             progress(f"  tráfico hasta {day - timedelta(days=1)}: {len(out)} llamadas")
     return out
+
+
+MOTIVOS = ["error de digitacion", "cliente desconoce cargo", "fraude reportado", "duplicada",
+           "dup", "x", "", None, "solicitud del cliente via sucursal"]
+
+
+def run_traffic_v2(clone: OracleClone, procs: list[str], start: date = date(2026, 1, 5),
+                   end: date = date(2026, 3, 31), seed: int = 11, progress=print) -> list[Observation]:
+    """Banca en línea: transferencias todos los días (también domingo) y reversos."""
+    rng = random.Random(seed)
+    info = {p: clone.proc(p) for p in procs}
+    clone.restore_baseline()
+    seq_base = 20_000
+    out: list[Observation] = []
+
+    def call(p, inputs, clock):
+        nonlocal seq_base
+        seqs = {s: seq_base for s in info[p].sequences}
+        seq_base += 1_000
+        o = clone.call(info[p], inputs, clock, seqs, "traffic")
+        out.append(o)
+        return o
+
+    clone.cur.execute("select id from cuentas order by id")
+    ctas = [Decimal(r[0]) for r in clone.cur]
+    day = start
+    while day <= end:
+        for _ in range(rng.choice([2, 3, 3, 4])):
+            t = datetime(day.year, day.month, day.day, rng.randint(7, 22), rng.randint(0, 59), rng.randint(0, 59))
+            if "pr_transferir" in info:
+                o, d = rng.sample(ctas, 2)
+                r = rng.random()
+                if r < 0.04:
+                    d = o
+                elif r < 0.07:
+                    d = Decimal(rng.randint(900, 950))
+                monto = Decimal(rng.choice([15000, 40000, 99990, 250000, 499999, 500000, 820000,
+                                            1000000, 1500000, 2100000]))
+                if rng.random() < 0.04:
+                    monto = Decimal(rng.choice([0, -5000]))
+                call("pr_transferir", {"p_origen": o, "p_destino": d, "p_monto": monto}, t)
+        if "pr_reversar_transferencia" in info and rng.random() < 0.8:
+            clone.cur.execute("select id from transferencias order by id")
+            ids = [Decimal(r[0]) for r in clone.cur]
+            pid = rng.choice(ids[-6:]) if rng.random() < 0.7 else rng.choice(ids + [Decimal(99999)])
+            t = datetime(day.year, day.month, day.day, rng.randint(8, 20), rng.randint(0, 59))
+            call("pr_reversar_transferencia", {"p_id": pid, "p_motivo": rng.choice(MOTIVOS)}, t)
+        day += timedelta(days=1)
+        if day.day == 1:
+            progress(f"  tráfico v2 hasta {day - timedelta(days=1)}: {len(out)} llamadas")
+    return out

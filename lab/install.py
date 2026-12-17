@@ -21,7 +21,7 @@ from dbreaker.oracle.conn import connect, connect_sys  # noqa: E402
 
 HERE = Path(__file__).parent / "oracle"
 GRANTS = [
-    "grant create session, create table, create procedure, create sequence, create view to {u}",
+    "grant create session, create table, create procedure, create sequence, create view, create trigger to {u}",
     "grant unlimited tablespace to {u}",
     "grant alter session to {u}",
     "grant alter system to {u}",  # FIXED_DATE en el clon
@@ -57,18 +57,28 @@ def main(reset: bool) -> None:
             cur.execute(g.format(u=u))
     with connect() as c:
         cur = c.cursor()
-        cur.execute("select count(*) from user_tables")
-        if cur.fetchone()[0] == 0:
-            for f in ("01_schema.sql", "02_seed.sql"):
-                for st in statements(HERE / f):
-                    cur.execute(st)
-            c.commit()
-        for src in sorted((HERE / "blackbox").glob("*.sql")):
+        for marker, files in (("CLIENTES", ("01_schema.sql", "02_seed.sql")),
+                              ("TRANSFERENCIAS", ("03_schema_v2.sql", "04_seed_v2.sql"))):
+            cur.execute("select count(*) from user_tables where table_name = :t", t=marker)
+            if cur.fetchone()[0] == 0:
+                for f in files:
+                    for st in statements(HERE / f):
+                        cur.execute(st)
+                c.commit()
+        # Orden: procedimientos ofuscados primero, triggers (no ofuscables) al final.
+        sources = sorted((HERE / "blackbox").glob("*.sql")) + sorted((HERE / "blackbox_v2").glob("*.sql"))
+        sources.sort(key=lambda p: p.stem.startswith("trg_"))
+        for src in sources:
             ddl = src.read_text().strip().rstrip("/").strip()
-            cur.callproc("dbms_ddl.create_wrapped", [ddl])
-            print(f"instalado (ofuscado): {src.stem}")
+            if src.stem.startswith("trg_"):
+                # Oracle no ofusca triggers: el trigger solo delega en un procedimiento wrapped.
+                cur.execute(ddl)
+                print(f"instalado (trigger, delega en código ofuscado): {src.stem}")
+            else:
+                cur.callproc("dbms_ddl.create_wrapped", [ddl])
+                print(f"instalado (ofuscado): {src.stem}")
         cur.execute("select object_name, status from user_objects "
-                    "where object_type in ('PROCEDURE','FUNCTION') order by 1")
+                    "where object_type in ('PROCEDURE','FUNCTION','TRIGGER') order by 1")
         for name, status in cur:
             print(f"  {name:24s} {status}")
             if status != "VALID":

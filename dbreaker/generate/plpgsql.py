@@ -134,9 +134,9 @@ class _Gen:
                     return ("row", self.table(e.args[0]).name)
                 raise TranspileError(f"db.{f.attr} no puede usarse como expresión")
             name = f.id
-            if name in ("rnd", "trunc", "abs", "days_between"):
+            if name in ("rnd", "trunc", "abs", "days_between", "hour", "iso_dow", "length"):
                 return "numeric"
-            if name == "to_char":
+            if name in ("to_char", "substr"):
                 return "text"
             if name in ("trunc_date", "last_day", "add_days", "add_months"):
                 return "timestamp"
@@ -166,11 +166,18 @@ class _Gen:
                 if st.target.id not in self.vars:
                     self.declare(st.target.id, self.params.get(st.target.id) or self.type_of(st.value))
             elif isinstance(st, ast.For):
-                self.declare(st.target.id, ("row", self.table(st.iter.args[0]).name))
+                if self._is_range(st.iter):
+                    self.declare(st.target.id, "numeric")
+                else:
+                    self.declare(st.target.id, ("row", self.table(st.iter.args[0]).name))
                 self.infer_vars(st.body)
             elif isinstance(st, ast.If):
                 self.infer_vars(st.body)
                 self.infer_vars(st.orelse)
+
+    @staticmethod
+    def _is_range(it) -> bool:
+        return isinstance(it, ast.Call) and isinstance(it.func, ast.Name) and it.func.id == "range"
 
     # ------------------------------------------------------- expresiones
     def expr(self, e) -> str:
@@ -275,12 +282,18 @@ class _Gen:
         if n == "abs":
             return f"abs({self.expr(a[0])})"
         if n == "min":
-            return "LEAST(" + ", ".join(self.expr(x) for x in a) + ")"
+            return "compat.least(" + ", ".join(self.expr(x) for x in a) + ")"
         if n == "max":
-            return "GREATEST(" + ", ".join(self.expr(x) for x in a) + ")"
+            return "compat.greatest(" + ", ".join(self.expr(x) for x in a) + ")"
         if n == "trunc_date":
             return f"date_trunc('day', {self.expr(a[0])})"
-        if n in ("last_day", "add_days", "add_months", "days_between", "to_char"):
+        if n == "hour":
+            return f"extract(hour from {self.expr(a[0])})::numeric"
+        if n == "iso_dow":
+            return f"extract(isodow from {self.expr(a[0])})::numeric"
+        if n == "length":
+            return f"length(nullif({self.expr(a[0])}, ''))::numeric"
+        if n in ("last_day", "add_days", "add_months", "days_between", "to_char", "substr"):
             return f"compat.{n}(" + ", ".join(self.expr(x) for x in a) + ")"
         if n == "fail":
             raise TranspileError("fail() solo como sentencia")
@@ -361,6 +374,10 @@ class _Gen:
             if orelse:
                 out += [f"{p}ELSE"] + self.block(orelse, ind + 2)
             return out + [f"{p}END IF;"]
+        if isinstance(st, ast.For) and self._is_range(st.iter):
+            n = st.iter.args[0].value
+            return ([f"{p}FOR {self.ref(st.target.id)} IN 0..{n - 1} LOOP"] + self.block(st.body, ind + 2)
+                    + [f"{p}END LOOP;"])
         if isinstance(st, ast.For):
             it = st.iter
             t = self.table(it.args[0])
@@ -398,6 +415,16 @@ class _Gen:
             exprs = [self.expr(v) for v in vals.values]
             return [f"{p}INSERT INTO {t.name} ({', '.join(cols)})",
                     f"{p}  VALUES ({', '.join(exprs)});"]
+        if m == "autonomous_insert":
+            # Transacción autónoma: se confirma en otra sesión (dblink), como hace ora2pg.
+            vals = self._kw(c, "values", 1)
+            cols = [k.value.lower() for k in vals.keys]
+            for col in cols:
+                t.col(col)
+            exprs = [self.expr(v) for v in vals.values]
+            tmpl = _lit(f"INSERT INTO {self.schema}.{t.name} ({', '.join(cols)}) VALUES ("
+                        + ", ".join(["%L"] * len(cols)) + ")")
+            return [f"{p}PERFORM compat.autonomous(format({tmpl}, {', '.join(exprs)}));"]
         if m == "update":
             vals = self._kw(c, "values", 2)
             self._dml_table = t.name
@@ -429,6 +456,7 @@ class _Gen:
 
     # --------------------------------------------------------------- todo
     def generate(self, schema: str) -> str:
+        self.schema = schema
         sig = self.proc.signature
         for a in self.fn.args.args[1:]:
             if a.arg not in self.params:

@@ -24,7 +24,8 @@ SQLSTATE_TO_ORA = {
 
 class PostgresTarget:
     def __init__(self, dsn: str | None = None, schema: str = "mig"):
-        self.conn = psycopg.connect(dsn or settings.pg_dsn, autocommit=False)
+        self.dsn = dsn or settings.pg_dsn
+        self.conn = psycopg.connect(self.dsn, autocommit=False)
         self.schema = schema
 
     def close(self):
@@ -54,7 +55,10 @@ class PostgresTarget:
         cur = self.conn.cursor()
         try:
             cur.execute("SELECT set_config('dbreaker.fixed_date', %s, true)", [obs.clock.isoformat(sep=" ")])
-            cur.execute(f"TRUNCATE {', '.join(f'{s}.{t}' for t in proc.tables)}")
+            cur.execute("SELECT set_config('dbreaker.autonomous_dsn', %s, true)", [self.dsn])
+            # DELETE y no TRUNCATE: una escritura autónoma (otra sesión) no debe bloquearse.
+            for t in proc.tables:
+                cur.execute(f"DELETE FROM {s}.{t}")
             for t, rows in obs.pre_state.items():
                 info = proc.tables[t]
                 if rows:
@@ -92,6 +96,10 @@ class PostgresTarget:
             return Outcome(outputs if error is None else None, error, diff_tables(proc.tables, before, after))
         finally:
             self.conn.rollback()
+            # Lo confirmado por transacciones autónomas sobrevive al rollback: limpiar.
+            for t in proc.tables:
+                cur.execute(f"DELETE FROM {s}.{t}")
+            self.conn.commit()
             cur.close()
 
     def _snapshot(self, cur, proc: ProcInfo) -> dict:

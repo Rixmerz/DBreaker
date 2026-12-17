@@ -23,6 +23,10 @@ from .workspace import Workspace
 
 LAB = Path(__file__).resolve().parents[1] / "lab"
 DEFAULT_PROCS = ["pr_aplicar_pago", "pr_calcular_interes", "pr_evaluar_mora", "fn_categoria_riesgo"]
+SUITES = {
+    "v1": ("run_traffic", DEFAULT_PROCS),
+    "v2": ("run_traffic_v2", ["pr_transferir", "pr_reversar_transferencia"]),
+}
 
 
 def _value(s: str):
@@ -51,14 +55,16 @@ def _json_value(v):
 
 def cmd_capture(a, ws: Workspace):
     sys.path.insert(0, str(LAB))
-    from workload import run_traffic  # noqa: PLC0415
+    import workload  # noqa: PLC0415
 
     from .oracle.clone import OracleClone
+    fn_name, default_procs = SUITES[a.suite]
+    a.procs = a.procs or default_procs
     clone = OracleClone()
     try:
         if not clone.has_baseline():
             clone.save_baseline()
-        obs = run_traffic(clone, a.procs)
+        obs = getattr(workload, fn_name)(clone, a.procs)
         for p in a.procs:
             ws.save_proc(clone.proc(p))
             mine = [o for o in obs if o.proc == p]
@@ -188,7 +194,8 @@ def main(argv=None) -> int:
     ap.add_argument("--workdir", default=settings.workdir)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("capture")
-    s.add_argument("--procs", nargs="+", default=DEFAULT_PROCS)
+    s.add_argument("--suite", choices=sorted(SUITES), default="v1")
+    s.add_argument("--procs", nargs="+")
     s = sub.add_parser("dossier")
     s.add_argument("proc")
     s.add_argument("--per-path", type=int, default=3)

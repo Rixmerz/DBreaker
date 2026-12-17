@@ -19,8 +19,9 @@ Escribe UNA función Python `handler(db, <parámetros IN en orden>)` en un subco
 restringido. Literales numéricos son Decimal exactos. NULL es `None`.
 
 Sentencias permitidas: asignación a nombre simple, `+=` `-=` `*=`, `if/elif/else`,
-`for r in db.select_all(...)`, `break`, `continue`, `pass`, `return {...}`,
-y como sentencia sola: `db.insert/update/delete(...)` o `fail(...)`.
+`for r in db.select_all(...)`, `for i in range(N)` (N literal <= 1000; para bucles acotados,
+con `break`), `break`, `continue`, `pass`, `return {...}`,
+y como sentencia sola: `db.insert/update/delete/autonomous_insert(...)` o `fail(...)`.
 Sin imports, sin while, sin funciones auxiliares, sin listas/dicts salvo los literales
 de where/values/order_by y el dict del return.
 
@@ -31,6 +32,10 @@ API de datos (`db`):
 - `db.insert("tabla", {"col": valor, ...})`
 - `db.update("tabla", where={...}, values={"col": valor, "col2": db.col("col2") + x})` -> filas
 - `db.delete("tabla", where={...})` -> filas
+- `db.autonomous_insert("tabla", {...})` -> INSERT en transacción autónoma (PRAGMA
+  AUTONOMOUS_TRANSACTION): queda confirmado aunque la llamada termine después en error
+- Los efectos de triggers forman parte del comportamiento de la llamada: modélalos como
+  escrituras normales dentro del handler.
 - `db.nextval("secuencia")`, `db.sysdate()` (fecha-hora actual del sistema = SYSDATE)
 - filas: acceso por atributo `fila.columna` (solo lectura)
 - where: `{"col": v}` igualdad; sufijos `__lt __le __gt __ge __ne __in __isnull`.
@@ -40,7 +45,8 @@ Funciones: `fail(codigo, mensaje)` (= RAISE_APPLICATION_ERROR / error ORA; los e
 de Oracle se expresan con su código negativo, p.ej. fail(-1403, "no data found")),
 `rnd(x, n)` (ROUND de Oracle, half away from zero), `trunc(x, n)`, `nvl(a, b)`,
 `trunc_date(d)`, `last_day(d)`, `add_days(d, n)`, `add_months(d, n)`,
-`days_between(a, b)` (a - b en días), `to_char(x)` (conversión implícita de Oracle
+`days_between(a, b)` (a - b en días), `hour(d)` (0-23), `iso_dow(d)` (1=lunes..7=domingo),
+`length(s)` (LENGTH: '' y NULL -> NULL), `substr(s, inicio, n)` (SUBSTR de Oracle), `to_char(x)` (conversión implícita de Oracle
 número->texto, p.ej. 0.5 -> '.5'), `abs`, `min`, `max`. Concatenar texto con `+` o f-strings
 (números dentro de texto siempre con to_char).
 

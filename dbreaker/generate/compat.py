@@ -58,6 +58,46 @@ CREATE OR REPLACE FUNCTION compat.to_char(x text) RETURNS text LANGUAGE sql IMMU
   SELECT x
 $$;
 
+-- SUBSTR de Oracle (1-based, 0 = 1, negativo desde el final, '' = NULL).
+CREATE OR REPLACE FUNCTION compat.substr(s text, start numeric, n numeric DEFAULT NULL) RETURNS text
+LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE i int; r text;
+BEGIN
+  IF s IS NULL OR start IS NULL THEN RETURN NULL; END IF;
+  i := trunc(start)::int;
+  IF i = 0 THEN i := 1; END IF;
+  IF i < 0 THEN i := length(s) + i + 1; END IF;
+  IF i < 1 OR i > length(s) THEN RETURN NULL; END IF;
+  IF n IS NULL THEN r := substring(s from i);
+  ELSIF trunc(n) < 1 THEN RETURN NULL;
+  ELSE r := substring(s from i for trunc(n)::int); END IF;
+  RETURN nullif(r, '');
+END;
+$$;
+
+-- PRAGMA AUTONOMOUS_TRANSACTION: ejecuta y confirma en otra sesión vía dblink.
+CREATE EXTENSION IF NOT EXISTS dblink;
+CREATE OR REPLACE FUNCTION compat.autonomous(sql text) RETURNS void
+LANGUAGE plpgsql SET search_path = public, pg_catalog AS $$
+DECLARE dsn text := current_setting('dbreaker.autonomous_dsn', true);
+BEGIN
+  IF dsn IS NULL OR dsn = '' THEN
+    RAISE EXCEPTION 'compat.autonomous: configure dbreaker.autonomous_dsn (cadena de conexión dblink)';
+  END IF;
+  PERFORM dblink_exec(dsn, sql);
+END;
+$$;
+
+-- LEAST/GREATEST de Oracle: NULL si algún argumento es NULL (los de PostgreSQL lo ignoran).
+CREATE OR REPLACE FUNCTION compat.least(VARIADIC a anycompatiblearray) RETURNS anycompatible
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN array_position(a, NULL) IS NOT NULL THEN NULL ELSE (SELECT min(x) FROM unnest(a) x) END
+$$;
+CREATE OR REPLACE FUNCTION compat.greatest(VARIADIC a anycompatiblearray) RETURNS anycompatible
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN array_position(a, NULL) IS NOT NULL THEN NULL ELSE (SELECT max(x) FROM unnest(a) x) END
+$$;
+
 -- RAISE_APPLICATION_ERROR: el código Oracle viaja en HINT.
 CREATE OR REPLACE FUNCTION compat.raise_app_error(code numeric, msg text) RETURNS void
 LANGUAGE plpgsql AS $$

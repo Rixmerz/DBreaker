@@ -23,10 +23,11 @@ from .helpers import HELPERS
 
 DB_METHODS = {
     "select_one", "select_all", "count", "sum", "insert", "update", "delete",
-    "nextval", "sysdate", "col",
+    "nextval", "sysdate", "col", "autonomous_insert",
 }
-DB_STATEMENTS = {"insert", "update", "delete"}
-FUNCS = set(HELPERS) - {"Decimal", "_fs"}
+DB_STATEMENTS = {"insert", "update", "delete", "autonomous_insert"}
+FUNCS = {k for k in HELPERS if not k.startswith("_")} - {"Decimal", "range"}
+MAX_RANGE = 1000
 
 ALLOWED_BINOPS = (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Mod)
 ALLOWED_CMPOPS = (ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.Is, ast.IsNot,
@@ -101,12 +102,17 @@ class _Validator(ast.NodeVisitor):
 
     def visit_For(self, node):
         it = node.iter
-        ok = (isinstance(node.target, ast.Name) and isinstance(it, ast.Call)
-              and isinstance(it.func, ast.Attribute) and isinstance(it.func.value, ast.Name)
-              and it.func.value.id == "db" and it.func.attr == "select_all")
+        is_range = (isinstance(it, ast.Call) and isinstance(it.func, ast.Name) and it.func.id == "range"
+                    and len(it.args) == 1 and not it.keywords and isinstance(it.args[0], ast.Constant)
+                    and type(it.args[0].value) is int and 0 <= it.args[0].value <= MAX_RANGE)
+        ok = isinstance(node.target, ast.Name) and (is_range or (
+            isinstance(it, ast.Call) and isinstance(it.func, ast.Attribute) and isinstance(it.func.value, ast.Name)
+            and it.func.value.id == "db" and it.func.attr == "select_all"))
         if not ok or node.orelse:
-            self.err(node, "for solo puede iterar 'for r in db.select_all(...)' (sin else)")
-        self.visit(it)
+            self.err(node, "for solo puede iterar 'for r in db.select_all(...)' o "
+                           f"'for i in range(N)' con N literal <= {MAX_RANGE} (sin else)")
+        if not is_range:
+            self.visit(it)
         self.loop_depth += 1
         for st in node.body:
             self.visit(st)
@@ -240,8 +246,65 @@ class _Validator(ast.NodeVisitor):
                 self.visit(a)
 
 
+def _call(name, *args):
+    return ast.Call(func=ast.Name(id=name, ctx=ast.Load()), args=list(args), keywords=[])
+
+
+def _thunk(e):
+    return ast.Lambda(args=ast.arguments(posonlyargs=[], args=[], vararg=None, kwonlyargs=[],
+                                         kw_defaults=[], kwarg=None, defaults=[]), body=e)
+
+
+BIN = {ast.Add: "_add", ast.Sub: "_sub", ast.Mult: "_mul", ast.Div: "_div", ast.Mod: "_mod"}
+CMPN = {ast.Eq: "eq", ast.NotEq: "ne", ast.Lt: "lt", ast.LtE: "le", ast.Gt: "gt", ast.GtE: "ge"}
+
+
 class _Decimalize(ast.NodeTransformer):
-    """Convierte literales numéricos a Decimal('...') (aritmética exacta)."""
+    """Prepara el handler para ejecutarse con semántica SQL.
+
+    - literales numéricos -> Decimal('...') (aritmética exacta);
+    - + - * / % -> funciones que propagan NULL (y || que lo ignora en texto);
+    - comparaciones, and/or/not -> lógica trivalente (None = desconocido).
+    """
+
+    def visit_BinOp(self, node):
+        self.generic_visit(node)
+        return ast.copy_location(_call(BIN[type(node.op)], node.left, node.right), node)
+
+    def visit_AugAssign(self, node):
+        self.generic_visit(node)
+        load = ast.Name(id=node.target.id, ctx=ast.Load())
+        return ast.copy_location(
+            ast.Assign(targets=[node.target], value=_call(BIN[type(node.op)], load, node.value)), node)
+
+    def visit_UnaryOp(self, node):
+        self.generic_visit(node)
+        if isinstance(node.op, ast.Not):
+            return ast.copy_location(_call("_not", node.operand), node)
+        if isinstance(node.op, ast.USub):
+            return ast.copy_location(_call("_neg", node.operand), node)
+        return node.operand
+
+    def visit_BoolOp(self, node):
+        self.generic_visit(node)
+        fn = "_and" if isinstance(node.op, ast.And) else "_or"
+        return ast.copy_location(_call(fn, *[_thunk(v) for v in node.values]), node)
+
+    def visit_Compare(self, node):
+        self.generic_visit(node)
+        parts = []
+        left = node.left
+        for op, right in zip(node.ops, node.comparators):
+            if isinstance(op, (ast.Is, ast.IsNot)):
+                parts.append(ast.Compare(left=left, ops=[op], comparators=[right]))
+            elif isinstance(op, (ast.In, ast.NotIn)):
+                parts.append(_call("_in", left, ast.Tuple(elts=list(right.elts), ctx=ast.Load()),
+                                   ast.Constant(isinstance(op, ast.NotIn))))
+            else:
+                parts.append(_call("_cmp", ast.Constant(CMPN[type(op)]), left, right))
+            left = right
+        out = parts[0] if len(parts) == 1 else _call("_and", *[_thunk(p) for p in parts])
+        return ast.copy_location(out, node)
 
     def visit_Constant(self, node):
         if type(node.value) in (int, float):

@@ -99,7 +99,12 @@ class ProbeGenerator:
                 return _num_variants(r, Decimal(r.choice(pool)) if pool else Decimal(100))
             return r.choice(pool)
         if arg.data_type in ("VARCHAR2", "CHAR"):
-            return r.choice(seen) if seen and r.random() < 0.9 else None
+            if not seen or r.random() < 0.08:
+                return None
+            v = r.choice(seen)
+            if isinstance(v, str) and r.random() < 0.25:
+                v = v[: r.randint(0, len(v))] or None  # textos cortos / vacíos (= NULL en Oracle)
+            return v
         if arg.data_type == "DATE":
             return self._clock()
         return None
@@ -129,7 +134,7 @@ class ProbeGenerator:
                 if c.nullable and r.random() < 0.15:
                     v = None
                 else:
-                    k = r.choice([0, 1, 29, 30, 31, 32, 45, 60, 90])
+                    k = r.choice([-3, -2, -1, 0, 1, 2, 6, 7, 8, 29, 30, 31, 32, 45, 60, 90])
                     v = datetime(clock.year, clock.month, clock.day) - timedelta(days=k)
             else:
                 vals = self.dom.get((t, c.name), [])

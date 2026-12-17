@@ -24,7 +24,7 @@ RE_KV = re.compile(r"(\w+)=([^,]*)")
 # SQL que el optimizador/diccionario lanza bajo el uid del usuario: no es lógica de negocio.
 INTERNAL_MARKERS = ("/* OPT_DYN_SAMP */", "/* DS_SVC */", "/* SQL Analyze", "/* QOSD */")
 
-OCT = {2: "INSERT", 3: "SELECT", 6: "UPDATE", 7: "DELETE", 189: "MERGE", 47: "PLSQL"}
+OCT = {2: "INSERT", 3: "SELECT", 6: "UPDATE", 7: "DELETE", 189: "MERGE", 47: "PLSQL", 44: "COMMIT", 45: "ROLLBACK"}
 
 
 @dataclass

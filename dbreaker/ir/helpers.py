@@ -112,6 +112,135 @@ def to_char(x):
     return s
 
 
+def hour(d):
+    """Hora del día 0-23 (TO_CHAR(d, 'HH24'))."""
+    return None if d is None else Decimal(d.hour)
+
+
+def iso_dow(d):
+    """Día de la semana ISO: 1=lunes ... 7=domingo (independiente de NLS)."""
+    return None if d is None else Decimal(d.isoweekday())
+
+
+def length(s):
+    """LENGTH de Oracle: NULL (y '') -> NULL."""
+    return None if s is None or s == "" else Decimal(len(s))
+
+
+def substr(s, start, n=None):
+    """SUBSTR de Oracle (1-based; 0 se trata como 1; negativo cuenta desde el final)."""
+    if s is None or start is None:
+        return None
+    start = int(start)
+    if start == 0:
+        start = 1
+    i = start - 1 if start > 0 else len(s) + start
+    if i < 0 or i >= len(s):
+        return None
+    if n is None:
+        out = s[i:]
+    else:
+        n = int(n)
+        if n < 1:
+            return None
+        out = s[i:i + n]
+    return out or None
+
+
+# --------------------------------------------------------------------------
+# Semántica SQL (lógica trivalente) para el código del handler. El parser del
+# IR reescribe operadores y comparaciones para llamar a estas funciones, de
+# modo que None se comporte como NULL igual que en Oracle y en el PL/pgSQL.
+# --------------------------------------------------------------------------
+def _is_col(x):
+    return type(x).__name__ == "Col"
+
+
+def _add(a, b):
+    if _is_col(a) or _is_col(b):
+        return a + b
+    if isinstance(a, str) or isinstance(b, str):
+        return (a or "") + (b or "") or None  # || de Oracle ignora NULL
+    return None if a is None or b is None else a + b
+
+
+def _arith(op):
+    def f(a, b):
+        if _is_col(a) or _is_col(b):
+            return op(a, b)
+        return None if a is None or b is None else op(a, b)
+    return f
+
+
+_sub = _arith(lambda a, b: a - b)
+_mul = _arith(lambda a, b: a * b)
+_div = _arith(lambda a, b: a / b)
+_mod = _arith(lambda a, b: a % b)
+
+
+def _neg(a):
+    return None if a is None else -a
+
+
+def _cmp(op, a, b):
+    if a is None or b is None:
+        return None
+    if op == "eq":
+        return a == b
+    if op == "ne":
+        return a != b
+    return {"lt": a < b, "le": a <= b, "gt": a > b, "ge": a >= b}[op]
+
+
+def _in(a, items, negate=False):
+    if a is None:
+        return None
+    if any(x is not None and a == x for x in items):
+        return not negate
+    if any(x is None for x in items):
+        return None
+    return negate
+
+
+def _and(*thunks):
+    unknown = False
+    for t in thunks:
+        v = t()
+        if v is False or (v is not None and not v):
+            return False
+        if v is None:
+            unknown = True
+    return None if unknown else True
+
+
+def _or(*thunks):
+    unknown = False
+    for t in thunks:
+        v = t()
+        if v is None:
+            unknown = True
+        elif v:
+            return True
+    return None if unknown else False
+
+
+def _not(a):
+    return None if a is None else not a
+
+
+def least(*a):
+    """LEAST de Oracle: NULL si algún argumento es NULL."""
+    return None if any(x is None for x in a) else min(a)
+
+
+def greatest(*a):
+    return None if any(x is None for x in a) else max(a)
+
+
+def _range(*a):
+    return range(*(int(x) for x in a))
+
+
 def _fs(x):
     """Interpolación en f-strings con semántica Oracle: NULL -> '' y números como to_char."""
     if x is None:
@@ -133,8 +262,15 @@ HELPERS = {
     "add_months": add_months,
     "days_between": days_between,
     "to_char": to_char,
+    "hour": hour,
+    "iso_dow": iso_dow,
+    "length": length,
+    "substr": substr,
+    "range": _range,
     "abs": abs,
-    "min": min,
-    "max": max,
+    "min": least,
+    "max": greatest,
+    "_add": _add, "_sub": _sub, "_mul": _mul, "_div": _div, "_mod": _mod, "_neg": _neg,
+    "_cmp": _cmp, "_in": _in, "_and": _and, "_or": _or, "_not": _not,
     "Decimal": Decimal,
 }
