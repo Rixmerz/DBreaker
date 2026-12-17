@@ -28,7 +28,8 @@ GRANTS = [
     "grant execute on dbms_ddl to {u}",
     "grant select on v_$diag_trace_file_contents to {u}",
     "grant select on v_$diag_info to {u}",
-    "grant create any directory to {u}",  # reading traces via BFILE (versions < 12.2)
+    "grant create any directory to {u}",
+    "grant execute on dbms_flashback to {u}",  # row-level capture for large tables (AS OF SCN)  # reading traces via BFILE (versions < 12.2)
 ]
 
 

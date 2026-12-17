@@ -1,0 +1,50 @@
+{
+  "proc": "pr_aplicar_pago",
+  "tree": {
+    "leaf": false,
+    "n": 156,
+    "safe": 26,
+    "feature": "p_monto",
+    "kind": "le",
+    "value": "0",
+    "yes": {
+      "leaf": true,
+      "n": 20,
+      "safe": 20,
+      "decision": "new"
+    },
+    "no": {
+      "leaf": false,
+      "n": 136,
+      "safe": 6,
+      "feature": "cuentas.estado",
+      "kind": "eq",
+      "value": "BLOQUEADA",
+      "yes": {
+        "leaf": true,
+        "n": 6,
+        "safe": 6,
+        "decision": "legacy"
+      },
+      "no": {
+        "leaf": true,
+        "n": 130,
+        "safe": 0,
+        "decision": "legacy"
+      }
+    }
+  },
+  "regions": {
+    "10ae09e399a4": false,
+    "5dc3f54e8c9f": true,
+    "a47c6bdcca27": true,
+    "98f2bfc0338f": false
+  },
+  "evaluation": {
+    "held-out calls": 142,
+    "routed to new": "9 (6%)",
+    "routed to new but in a region that is NOT ready": 0,
+    "calls in ready regions": 23,
+    "state lookups used": "p_cuenta_id -> cuentas.id"
+  }
+}

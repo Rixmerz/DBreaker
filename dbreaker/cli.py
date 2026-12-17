@@ -8,6 +8,8 @@
   python -m dbreaker infer     PROC                 CEGIS loop with an LLM via API
   python -m dbreaker certify   PROC [handler.py]    holdout: Oracle vs IR vs PL/pgSQL
   python -m dbreaker shadow    PROC code.sql        Phase 1: verify third-party PL/pgSQL
+  python -m dbreaker live      --suite v1           live shadow of migrated code on new traffic
+  python -m dbreaker router    PROC --sql f.sql     cutover router by behavior region
   python -m dbreaker assess    [--procs ...]        Phase 2: forensic assessment (dump only)
   python -m dbreaker report                         certificate summary
 """
@@ -203,6 +205,54 @@ def cmd_shadow(a, ws):
     return 0 if rep.passed == rep.total else 1
 
 
+def cmd_live(a, ws):
+    """Run a simulated production period through the legacy system with live shadowing."""
+    from datetime import date
+    sys.path.insert(0, str(LAB))
+    import workload  # noqa: PLC0415
+
+    from .live import LiveShadow
+    from .oracle.clone import OracleClone
+    fn_name, procs = SUITES[a.suite]
+    code = {}
+    for p in procs:
+        path = Path(dict(kv.split("=", 1) for kv in (a.code or [])).get(p) or ws.dir(p) / f"{p}.sql")
+        if path.exists():
+            code[p] = path.read_text()
+    if not code:
+        raise SystemExit("no migrated code found: run certify first or pass --code proc=file.sql")
+    clone = OracleClone()
+    try:
+        live = LiveShadow(clone, code, ws.root / "live")
+        getattr(workload, fn_name)(live, procs, start=date.fromisoformat(a.start),
+                                   end=date.fromisoformat(a.end), seed=a.seed)
+        print(live.report())
+        clone.restore_baseline()
+    finally:
+        clone.close()
+
+
+def cmd_router(a, ws):
+    from . import router as rt
+    from .ir import parse
+    proc = ws.proc(a.proc)
+    train = ws.training(a.proc)
+    test = ws.store(a.proc, "holdout").load()
+    handler = parse(Path(a.handler).read_text()) if a.handler else None
+    sql = Path(a.sql).read_text() if a.sql else None
+    if not (handler or sql):
+        raise SystemExit("pass --sql (third-party PL/pgSQL) or --handler (IR)")
+    regions, _ = rt.region_readiness(proc, train + test, handler=handler, sql=sql)
+    router, ev = rt.build(proc, train, test, regions, max_depth=a.depth, min_support=a.min_support)
+    router.save(ws.dir(a.proc) / "router", ev)
+    print(f"regions ready: {sum(regions.values())}/{len(regions)}")
+    for r in router.rules():
+        print("  NEW if", r)
+    for k, v in ev.items():
+        print(f"  {k}: {v}")
+    print(f"files: {ws.dir(a.proc) / 'router'}/{{ROUTER.md,router.json,router.sql}}")
+
+
 def cmd_assess(a, ws):
     from .assess import assess
     rows = assess(ws.root, a.procs, n=a.n, seed=a.seed)
@@ -273,6 +323,18 @@ def main(argv=None) -> int:
     s.add_argument("proc")
     s.add_argument("sql")
     s.add_argument("--schema", default="mig")
+    s = sub.add_parser("live", help="live shadow: legacy serves, migrated code is compared per call")
+    s.add_argument("--suite", choices=sorted(SUITES), default="v1")
+    s.add_argument("--code", action="append", help="proc=file.sql (default: <workdir>/<proc>/<proc>.sql)")
+    s.add_argument("--start", default="2026-04-01")
+    s.add_argument("--end", default="2026-04-10")
+    s.add_argument("--seed", type=int, default=99)
+    s = sub.add_parser("router", help="cutover router: route calls to the new code only where certified")
+    s.add_argument("proc")
+    s.add_argument("--sql", help="migrated PL/pgSQL (e.g. third-party) to assess per region")
+    s.add_argument("--handler", help="IR handler to assess per region")
+    s.add_argument("--depth", type=int, default=5)
+    s.add_argument("--min-support", type=int, default=10)
     s = sub.add_parser("assess", help="Phase 2: forensic assessment from a restored dump (no traffic)")
     s.add_argument("--procs", nargs="+")
     s.add_argument("-n", type=int, default=60, help="synthetic probes per routine")

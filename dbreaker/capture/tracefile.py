@@ -140,3 +140,31 @@ def tables_touched(events: list[SqlEvent]) -> dict[str, set[str]]:
             for t in re.findall(kw, s):
                 out.setdefault(t.lower(), set()).add(e.op)
     return out
+
+
+_PLACEHOLDER = re.compile(r":(\w+)")
+_EQ = re.compile(r"(?<![<>!])\b(?:\w+\.)?(\w+)\s*=\s*:(\w+)")
+
+
+def bounding_predicates(events: list[SqlEvent], table: str) -> list[dict] | None:
+    """Rows of ``table`` that the traced SQL can have read, as equality filters.
+
+    Returns a list of {column: value} filters (a row is needed if it matches any of them),
+    or None when some statement on the table cannot be bounded safely (no WHERE, OR,
+    subqueries, non-equality predicates only), in which case the whole table is needed.
+    """
+    out: list[dict] = []
+    t = table.upper()
+    for e in events:
+        sql = e.sql.upper()
+        if e.op == "INSERT" or not re.search(rf"\b(FROM|UPDATE)\s+{t}\b", sql):
+            continue
+        if sql.count(" WHERE ") != 1 or " OR " in sql or "(SELECT" in sql.replace(" ", ""):
+            return None
+        binds = dict(zip([m.group(1) for m in _PLACEHOLDER.finditer(e.sql)], e.binds))
+        where = re.split(r"\b(ORDER BY|GROUP BY|FOR UPDATE)\b", sql.split(" WHERE ", 1)[1])[0]
+        eqs = {col.lower(): binds[ph] for col, ph in _EQ.findall(where) if ph in binds}
+        if not eqs:
+            return None
+        out.append(eqs)
+    return out

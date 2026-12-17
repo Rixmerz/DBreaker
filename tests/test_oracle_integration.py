@@ -84,3 +84,36 @@ def test_forensic_assessment(tmp_path, clone):
     assert by["pr_aplicar_pago"].wrapped and by["pr_aplicar_pago"].paths >= 2
     assert by["pkg_caja.retirar"].packaged and by["pkg_caja.retirar"].tier in ("amber", "red")
     assert (tmp_path / "ASSESSMENT.md").exists()
+
+
+def test_row_level_capture_matches_full_snapshots(clone, monkeypatch):
+    """Flashback-based row capture yields the same diff as full snapshots, with less state."""
+    p = clone.proc("pr_aplicar_pago")
+    args = {"p_cuenta_id": D(101), "p_monto": D(1000)}
+    clone.capture_mode = "tables"
+    full = clone.call(p, args, datetime(2026, 2, 27, 10), {"seq_movimientos": 555}, "test", restore=True)
+    clone.capture_mode = "rows"
+    rows = clone.call(p, args, datetime(2026, 2, 27, 10), {"seq_movimientos": 555}, "test", restore=True)
+    clone.capture_mode = "auto"
+    from dbreaker.model import canon_diff
+    assert canon_diff(full.diff) == canon_diff(rows.diff)
+    assert full.outputs == rows.outputs
+    assert len(rows.pre_state["cuentas"]) == 1 < len(full.pre_state["cuentas"])
+
+
+def test_live_shadow_compares_each_call(clone, tmp_path):
+    import sys
+    from datetime import date
+    from pathlib import Path
+    from dbreaker.live import LiveShadow
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / "lab"))
+    import workload
+    code = {"fn_categoria_riesgo": (root / "runs" / "fn_categoria_riesgo" / "fn_categoria_riesgo.sql").read_text()}
+    live = LiveShadow(clone, code, tmp_path)
+    workload.run_traffic(live, ["fn_categoria_riesgo"], start=date(2026, 4, 1), end=date(2026, 4, 3),
+                         progress=lambda *_: None)
+    stats = live.stats["fn_categoria_riesgo"]
+    assert sum(r.calls for r in stats.values()) > 0
+    assert all(r.matched == r.calls for r in stats.values())
+    assert "Live shadow report" in live.report()

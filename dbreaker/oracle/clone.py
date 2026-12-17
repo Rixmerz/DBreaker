@@ -15,7 +15,7 @@ from decimal import Decimal
 
 import oracledb
 
-from ..capture.tracefile import parse_trace, tables_touched
+from ..capture.tracefile import bounding_predicates, parse_trace, tables_touched
 from ..model import Observation, ProcInfo, Table, diff_tables
 from ..values import norm
 from . import catalog
@@ -37,6 +37,11 @@ class OracleClone:
         self.version = self.conn.version
         self.trace_mode = os.environ.get("DBK_TRACE_READER", "view")   # view | bfile
         self.seq_mode = os.environ.get("DBK_SEQ_RESET", "restart")     # restart | increment
+        # tables: full snapshots (small schemas); rows: only touched rows via flashback;
+        # auto: rows for tables above DBK_ROWS_THRESHOLD rows.
+        self.capture_mode = os.environ.get("DBK_CAPTURE", "auto")
+        self.rows_threshold = int(os.environ.get("DBK_ROWS_THRESHOLD", "20000"))
+        self._row_counts: dict[str, int] = {}
         self._trace_dir: str | None = None
         self.tables = catalog.all_tables(self.conn)
         self._tinfo: dict[str, Table] = {}
@@ -210,7 +215,11 @@ class OracleClone:
         self.set_clock(clock)
         self.set_sequences(seq_start)
         deps = list(proc.tables)
-        before = self.snapshot(deps)
+        row_mode = [t for t in deps if self._row_capture(t)]
+        full_mode = [t for t in deps if t not in row_mode]
+        self.conn.commit()
+        scn0 = self._scn() if row_mode else None
+        before = self.snapshot(full_mode)
         tag = "dbk_" + uuid.uuid4().hex[:10]
         self._trace_on(tag)
         outputs, error = None, None
@@ -219,9 +228,13 @@ class OracleClone:
         except oracledb.DatabaseError as e:
             error = error_of(e)
         trace_text = self._trace_off_and_read()
-        after = self.snapshot(deps)
+        after = self.snapshot(full_mode)
         self.conn.commit()
         events = parse_trace(trace_text)
+        if row_mode:
+            scn1 = self._scn()
+            for t in row_mode:
+                before[t], after[t] = self._touched_rows(t, events, scn0, scn1)
         touched = tables_touched(events)
         # The prior state that matters: tables read or modified in place
         # (tables that only receive INSERTs need not be copied).
@@ -233,6 +246,55 @@ class OracleClone:
             diff=diff_tables(proc.tables, before, after), trace=events, note=note,
             session=session, step=step,
         )
+
+    # ------------------------------------------------------- row-level capture
+    def _row_capture(self, table: str) -> bool:
+        if self.capture_mode == "tables":
+            return False
+        if self.capture_mode == "rows":
+            return True
+        if table not in self._row_counts:
+            self.cur.execute(f"select count(*) from {table}")
+            self._row_counts[table] = int(self.cur.fetchone()[0])
+        return self._row_counts[table] > self.rows_threshold
+
+    def _scn(self) -> int:
+        self.cur.execute("select dbms_flashback.get_system_change_number from dual")
+        return int(self.cur.fetchone()[0])
+
+    def _touched_rows(self, table: str, events, scn0: int, scn1: int):
+        """(rows before, rows after) restricted to the rows the call read or changed.
+
+        Changed rows come from a flashback version query over [scn0, scn1]; read rows from
+        the equality predicates of the traced SQL (whole table when they cannot be bounded).
+        The prior state is read *after* the call with AS OF SCN, so no full snapshot is taken.
+        """
+        info = self.table(table)
+        cols = ", ".join(info.colnames)
+        pk = info.pk
+        self.cur.execute(f"select distinct {', '.join(pk)} from {table} versions between scn :a and :b "
+                         f"where versions_startscn > :a", a=scn0, b=scn1)
+        changed = [dict(zip(pk, (norm(v) for v in r))) for r in self.cur]
+        filters = bounding_predicates(events, table)
+
+        def fetch(conds: list[dict], scn: int | None) -> list[dict]:
+            asof = f" as of scn {int(scn)}" if scn else ""
+            if conds is None:
+                self.cur.execute(f"select {cols} from {table}{asof}")
+                return [{c: norm(v) for c, v in zip(info.colnames, r)} for r in self.cur]
+            rows: dict = {}
+            for cond in conds:
+                where = " and ".join(f"{c} = :{c}" for c in cond)
+                self.cur.execute(f"select {cols} from {table}{asof} where {where}", cond)
+                for r in self.cur:
+                    row = {c: norm(v) for c, v in zip(info.colnames, r)}
+                    rows[info.key(row)] = row
+            return list(rows.values())
+
+        before = fetch(None if filters is None else filters + changed, scn0)
+        keys = [{k: r[k] for k in pk} for r in before] + changed
+        after = fetch(None if filters is None else keys, None)
+        return before, after
 
     def reset_session_state(self) -> None:
         """Discard package state (globals) as a brand-new session would."""

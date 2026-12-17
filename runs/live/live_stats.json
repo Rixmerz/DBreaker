@@ -1,0 +1,55 @@
+{
+  "pr_aplicar_pago": {
+    "10ae09e399a4 OK": {
+      "calls": 13,
+      "matched": 13,
+      "examples": []
+    },
+    "5dc3f54e8c9f ERROR -20003": {
+      "calls": 1,
+      "matched": 1,
+      "examples": []
+    },
+    "a47c6bdcca27 ERROR -20002": {
+      "calls": 1,
+      "matched": 1,
+      "examples": []
+    }
+  },
+  "fn_categoria_riesgo": {
+    "16d518edd72d OK": {
+      "calls": 15,
+      "matched": 15,
+      "examples": []
+    }
+  },
+  "pr_calcular_interes": {
+    "c660cae218c2 OK": {
+      "calls": 6,
+      "matched": 6,
+      "examples": []
+    },
+    "399d8c181c1e ERROR -20010": {
+      "calls": 1,
+      "matched": 1,
+      "examples": []
+    },
+    "bf8cf2656320 OK": {
+      "calls": 3,
+      "matched": 3,
+      "examples": []
+    }
+  },
+  "pr_evaluar_mora": {
+    "a3156fa4d901 OK": {
+      "calls": 1,
+      "matched": 1,
+      "examples": []
+    },
+    "78c332e7cd8f OK": {
+      "calls": 4,
+      "matched": 4,
+      "examples": []
+    }
+  }
+}
