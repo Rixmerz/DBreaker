@@ -74,3 +74,21 @@ def test_sqlserver_source_capture():
     finally:
         c.restore_baseline()
         c.close()
+
+
+def test_postgres_source_clock_is_controlled_with_libfaketime():
+    """The legacy cluster runs with libfaketime: now() follows the clock set per call."""
+    c = _pg_legacy()
+    if c is None or not c.clock_controlled:
+        pytest.skip("legacy PostgreSQL cluster with libfaketime not available")
+    try:
+        p = c.proc("fn_precio_vigente")
+        weekday = c.call(p, {"p_producto": D(5)}, datetime(2027, 3, 15, 9, 30), {}, "test", restore=True)
+        saturday = c.call(p, {"p_producto": D(5)}, datetime(2027, 3, 13, 12, 0), {}, "test", restore=True)
+        night = c.call(p, {"p_producto": D(5)}, datetime(2027, 3, 15, 22, 5), {}, "test", restore=True)
+        assert saturday.outputs["p_precio"] > weekday.outputs["p_precio"]
+        assert night.error["code"] == -20010
+        c.cur.execute("SELECT now() > '2026-01-01'")  # released to real time after the call
+        assert c.cur.fetchone()[0]
+    finally:
+        c.close()

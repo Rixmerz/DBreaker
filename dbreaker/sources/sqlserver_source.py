@@ -13,7 +13,13 @@ Same surface as the Oracle and PostgreSQL clones. Engine-specific parts:
 - baseline restore by table copy, sequences via ``ALTER SEQUENCE ... RESTART``, a fresh
   connection per session start.
 
-Known gap, as for PostgreSQL: ``GETDATE()`` cannot be frozen per session.
+Clock: ``GETDATE()`` cannot be frozen per session, and process-level time faking does not
+work for SQL Server on Linux. Its SQLPAL layer deadlocks or crashes as soon as
+``clock_gettime`` is interposed, with libfaketime 0.9.8/0.9.10 and even with a pass-through
+shim. So the clock has to be set at machine level: run the SQL Server clone in its own VM
+and set ``DBK_MSSQL_CLOCK_CMD`` (e.g. ``ssh clone sudo date -s '{ts}'``, ``{ts}`` =
+``YYYY-MM-DD HH:MM:SS``) and optionally ``DBK_MSSQL_CLOCK_RELEASE_CMD`` (e.g. restart time
+sync). Without them the clock is recorded but not controlled.
 """
 from __future__ import annotations
 
@@ -36,6 +42,8 @@ PASSWORD = os.environ.get("DBK_MSSQL_PASSWORD", "Dbreaker!2026")
 DATABASE = os.environ.get("DBK_MSSQL_DATABASE", "legacy")
 SCHEMA = os.environ.get("DBK_MSSQL_SCHEMA", "dbo")
 XE_DIR = os.environ.get("DBK_MSSQL_XE_DIR", "/var/opt/mssql/data")
+CLOCK_CMD = os.environ.get("DBK_MSSQL_CLOCK_CMD", "")
+CLOCK_RELEASE_CMD = os.environ.get("DBK_MSSQL_CLOCK_RELEASE_CMD", "")
 
 TYPE_MAP = {"int": "NUMBER", "bigint": "NUMBER", "smallint": "NUMBER", "tinyint": "NUMBER",
             "decimal": "NUMBER", "numeric": "NUMBER", "money": "NUMBER", "float": "NUMBER",
@@ -182,8 +190,20 @@ class SqlServerSourceClone:
                                  + " WHERE " + " AND ".join(f"{k} = %s" for k in p["key"]),
                                  tuple(p["set"].values()) + tuple(p["key"].values()))
 
+    @property
+    def clock_controlled(self) -> bool:
+        return bool(CLOCK_CMD)
+
     def set_clock(self, clock: datetime) -> None:
-        """Recorded only: SQL Server cannot freeze GETDATE() per session."""
+        """Set the clone machine's clock through the configured command (see module docstring)."""
+        if CLOCK_CMD:
+            import subprocess
+            subprocess.run(CLOCK_CMD.format(ts=clock.strftime("%Y-%m-%d %H:%M:%S")), shell=True, check=True)
+
+    def release_clock(self) -> None:
+        if CLOCK_RELEASE_CMD:
+            import subprocess
+            subprocess.run(CLOCK_RELEASE_CMD, shell=True, check=True)
 
     def set_sequences(self, seq_start: dict[str, int]) -> None:
         for s, v in seq_start.items():
@@ -264,6 +284,7 @@ class SqlServerSourceClone:
             self.reset_session_state()
         inputs = self._at_boundary(proc, inputs)
         self.set_sequences(seq_start)
+        self.set_clock(clock)
         deps = list(proc.tables)
         before = self.snapshot(deps)
         name, path = self._xe_start()
@@ -277,6 +298,7 @@ class SqlServerSourceClone:
             self.cur.execute("IF @@TRANCOUNT > 0 ROLLBACK")
         events = parse_xe(self._xe_stop(name, path))
         after = self.snapshot(deps)
+        self.release_clock()
         touched = tables_touched(events)
         needed = [t for t in deps if t in touched and touched[t] - {"INSERT"}]
         return Observation(

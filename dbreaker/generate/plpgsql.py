@@ -146,7 +146,7 @@ class _Gen:
                     return ("row", self.table(e.args[0]).name)
                 raise TranspileError(f"db.{f.attr} cannot be used as an expression")
             name = f.id
-            if name in ("rnd", "trunc", "abs", "days_between", "hour", "iso_dow", "length"):
+            if name in ("rnd", "trunc", "abs", "days_between", "hour", "iso_dow", "length", "extract"):
                 return "numeric"
             if name in ("to_char", "substr"):
                 return "text"
@@ -303,6 +303,11 @@ class _Gen:
             return "compat.greatest(" + ", ".join(self.expr(x) for x in a) + ")"
         if n == "trunc_date":
             return f"date_trunc('day', {self.expr(a[0])})"
+        if n == "extract":
+            part = a[1].value.lower() if isinstance(a[1], ast.Constant) else None
+            if part not in ("year", "month", "day", "hour", "minute", "second", "isodow"):
+                raise TranspileError("extract() needs a literal part: year/month/day/hour/minute/second/isodow")
+            return f"trunc(extract({part} from {self.expr(a[0])}))::numeric"
         if n == "hour":
             return f"extract(hour from {self.expr(a[0])})::numeric"
         if n == "iso_dow":

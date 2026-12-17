@@ -13,8 +13,12 @@ certification, live shadowing and routing work unchanged. Engine-specific parts:
 - baseline restore by table copy, sequences via ``setval``, sessions via ``DISCARD ALL``
   semantics (a reconnect resets session state).
 
-Known gap: PostgreSQL cannot freeze ``now()`` per session, so the clock is recorded but
-not controlled; routines whose behavior depends on time need libfaketime on the clone.
+Clock: PostgreSQL cannot freeze ``now()`` by itself, so the legacy clone runs in its own
+cluster with **libfaketime** preloaded (``lab/postgres/legacy-cluster.sh``). Before each
+call the clone writes the frozen instant to the libfaketime timestamp file
+(``DBK_PGSRC_FAKETIME_FILE``) and writes ``+0`` (real time) when the call ends — the
+equivalent of Oracle's ``ALTER SYSTEM SET FIXED_DATE``. Without that file the clock is
+recorded but not controlled.
 """
 from __future__ import annotations
 
@@ -30,7 +34,8 @@ from psycopg import sql as pgsql
 from ..model import Argument, Column, Observation, ProcInfo, Signature, SqlEvent, Table, diff_tables
 from ..values import norm
 
-SRC_DSN = os.environ.get("DBK_PGSRC_DSN", "host=localhost port=5432 dbname=legacy user=dbreaker password=dbreaker")
+SRC_DSN = os.environ.get("DBK_PGSRC_DSN", "host=localhost port=5433 dbname=legacy user=dbreaker password=dbreaker")
+FAKETIME_FILE = os.environ.get("DBK_PGSRC_FAKETIME_FILE", "/var/lib/dbreaker/faketime/pg.rc")
 SRC_SCHEMA = os.environ.get("DBK_PGSRC_SCHEMA", "ventas")
 
 TYPE_MAP = {
@@ -93,7 +98,7 @@ class PostgresSourceClone:
         self._tinfo: dict[str, Table] = {}
 
     def _connect(self) -> None:
-        self.conn = psycopg.connect(self.dsn, autocommit=False)
+        self.conn = psycopg.connect(self.dsn, autocommit=False, client_encoding="utf8")
         self.notices: list[str] = []
         self.conn.add_notice_handler(lambda d: self.notices.append(d.message_primary or ""))
         self.cur = self.conn.cursor()
@@ -195,8 +200,21 @@ class PostgresSourceClone:
                                  list(p["set"].values()) + list(p["key"].values()))
         self.conn.commit()
 
+    @property
+    def clock_controlled(self) -> bool:
+        return bool(FAKETIME_FILE) and os.path.isdir(os.path.dirname(FAKETIME_FILE))
+
     def set_clock(self, clock: datetime) -> None:
-        """Recorded only: PostgreSQL cannot freeze now() per session (see module docstring)."""
+        """Freeze the legacy server's wall clock at ``clock`` (libfaketime timestamp file)."""
+        if self.clock_controlled:
+            with open(FAKETIME_FILE, "w") as f:
+                f.write(clock.strftime("%Y-%m-%d %H:%M:%S") + "\n")
+
+    def release_clock(self) -> None:
+        """Back to real time between calls, so the server's own timers keep working."""
+        if self.clock_controlled:
+            with open(FAKETIME_FILE, "w") as f:
+                f.write("+0\n")
 
     def set_sequences(self, seq_start: dict[str, int]) -> None:
         for s, v in seq_start.items():
@@ -237,6 +255,7 @@ class PostgresSourceClone:
         self.set_sequences(seq_start)
         deps = list(proc.tables)
         self.conn.commit()
+        self.set_clock(clock)  # the next transaction (snapshot + call) starts at `clock`
         before = self.snapshot(deps)
         self.cur.execute("LOAD 'auto_explain'")
         for k, v in (("log_min_duration", "0"), ("log_nested_statements", "on"), ("log_level", "notice"),
@@ -255,6 +274,7 @@ class PostgresSourceClone:
         notices = list(self.notices)
         after = self.snapshot(deps)
         self.conn.commit()
+        self.release_clock()
         events = parse_notices(notices, call_text[0] if call_text else "")
         from ..capture.tracefile import tables_touched
         touched = tables_touched(events)

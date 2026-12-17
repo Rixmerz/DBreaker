@@ -50,7 +50,8 @@ Functions: `fail(code, message)` (= RAISE_APPLICATION_ERROR / ORA error; Oracle 
 are expressed with their negative code, e.g. fail(-1403, "no data found")),
 `rnd(x, n)` (Oracle ROUND, half away from zero), `trunc(x, n)`, `nvl(a, b)`,
 `trunc_date(d)`, `last_day(d)`, `add_days(d, n)`, `add_months(d, n)`,
-`days_between(a, b)` (a - b in days), `hour(d)` (0-23), `iso_dow(d)` (1=Monday..7=Sunday),
+`days_between(a, b)` (a - b in days), `extract(d, "day")` (parts: year, month, day, hour,
+minute, second, isodow), `hour(d)` (0-23), `iso_dow(d)` (1=Monday..7=Sunday),
 `length(s)` (LENGTH: '' and NULL -> NULL), `substr(s, start, n)` (Oracle SUBSTR), `to_char(x)` (Oracle implicit
 number->text conversion, e.g. 0.5 -> '.5'), `abs`, `min`, `max`. Concatenate text with `+` or f-strings
 (numbers inside text always with to_char).

@@ -15,8 +15,10 @@ from pathlib import Path
 import psycopg
 
 HERE = Path(__file__).parent
-ADMIN_DSN = os.environ.get("DBK_PG_DSN", "host=localhost port=5432 dbname=dbreaker user=dbreaker password=dbreaker")
-SRC_DSN = os.environ.get("DBK_PGSRC_DSN", "host=localhost port=5432 dbname=legacy user=dbreaker password=dbreaker")
+# The legacy database lives in its own cluster (lab/postgres/legacy-cluster.sh, port 5433),
+# where libfaketime lets the clone control now().
+ADMIN_DSN = os.environ.get("DBK_PGSRC_ADMIN_DSN", "host=localhost port=5433 dbname=postgres user=dbreaker password=dbreaker")
+SRC_DSN = os.environ.get("DBK_PGSRC_DSN", "host=localhost port=5433 dbname=legacy user=dbreaker password=dbreaker")
 
 
 def main(reset: bool) -> None:
@@ -26,7 +28,7 @@ def main(reset: bool) -> None:
             admin.execute("drop database legacy with (force)")
             exists = None
         if not exists:
-            admin.execute("create database legacy")
+            admin.execute("create database legacy encoding 'UTF8' template template0 locale 'C.UTF-8'")
     with psycopg.connect(SRC_DSN, autocommit=True) as c:
         if not c.execute("select 1 from pg_namespace where nspname = 'ventas'").fetchone():
             c.execute((HERE / "01_schema.sql").read_text())

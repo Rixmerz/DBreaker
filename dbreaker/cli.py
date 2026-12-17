@@ -32,6 +32,7 @@ SUITES = {
     "v2": ("run_traffic_v2", ["pr_transferir", "pr_reversar_transferencia"]),
     "v3": ("run_traffic_v3", ["pkg_caja.retirar"]),
     "pg": ("run_traffic_pg", ["fn_registrar_venta"]),  # with DBK_SOURCE=postgres
+    "pgclock": ("run_traffic_pg", ["fn_precio_vigente"]),  # DBK_SOURCE=postgres, libfaketime cluster
     "mssql": ("run_traffic_mssql", ["usp_trasladar_stock"]),  # with DBK_SOURCE=sqlserver
 }
 

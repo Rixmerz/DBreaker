@@ -6,8 +6,11 @@ if ! docker info >/dev/null 2>&1; then
   (dockerd >/tmp/dockerd.log 2>&1 &)
   for _ in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 1; done
 fi
-if command -v pg_ctlcluster >/dev/null && ! pg_lsclusters | grep -q online; then
-  pg_ctlcluster 16 main start
+if command -v pg_ctlcluster >/dev/null; then
+  # main: migration target; legacy (if created by lab/postgres/legacy-cluster.sh): source with libfaketime
+  for cl in main legacy; do
+    if pg_lsclusters | grep -Eq "^16 +$cl +[0-9]+ +down"; then pg_ctlcluster 16 "$cl" start; fi
+  done
 fi
 if docker ps -a --format '{{.Names}}' | grep -qx dbk-oracle; then
   docker start dbk-oracle >/dev/null
@@ -21,7 +24,7 @@ if [ "${DBK_WITH_MSSQL:-0}" = "1" ]; then
     -e 'MSSQL_SA_PASSWORD=Dbreaker!2026' -e MSSQL_PID=Developer mcr.microsoft.com/mssql/server:2022-latest >/dev/null
 fi
 for _ in $(seq 1 90); do
-  docker logs --since 5m dbk-oracle 2>&1 | grep -q "DATABASE IS READY TO USE" && { echo "Oracle ready"; exit 0; }
+  docker exec dbk-oracle healthcheck.sh >/dev/null 2>&1 && { echo "Oracle ready"; exit 0; }
   sleep 5
 done
 echo "Oracle did not become ready in time" >&2

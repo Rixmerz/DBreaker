@@ -199,8 +199,8 @@ legacy engine:
 | Engine | Nested-SQL trace | Errors | Boundary semantics | Clock |
 | --- | --- | --- | --- | --- |
 | Oracle | 10046 trace (binds, rows) | `RAISE_APPLICATION_ERROR` / ORA codes | NUMBER as passed | `FIXED_DATE` |
-| PostgreSQL | `auto_explain` (nested statements as client notices; values from plan conditions, actual rows) | custom SQLSTATE `XX9nn` → -209nn | `integer` parameters **round** | not controllable (needs libfaketime) |
-| SQL Server | Extended Events `sp_statement_completed` with a per-call `event_file` | `THROW 50nnn` → -20nnn | `int` parameters **truncate** | not controllable |
+| PostgreSQL | `auto_explain` (nested statements as client notices; values from plan conditions, actual rows) | custom SQLSTATE `XX9nn` → -209nn | `integer` parameters **round** | **libfaketime** on a dedicated legacy cluster, frozen per call |
+| SQL Server | Extended Events `sp_statement_completed` with a per-call `event_file` | `THROW 50nnn` → -20nnn | `int` parameters **truncate** | machine-level only: `DBK_MSSQL_CLOCK_CMD` hook for a VM clone (see below) |
 
 Each engine has its own black-box lab (`lab/postgres`, `lab/sqlserver`) and was attacked by a
 blind Opus agent at `low` effort:
@@ -215,6 +215,35 @@ Two boundary findings surfaced on the way: PostgreSQL rounds a decimal passed to
 an `INTEGER` argument type (the IR rounds, and the generated PL/pgSQL declares `integer`) and
 records the second as the value the routine received. The PostgreSQL agent also discovered
 on its own that a missing discount tier yields a NULL total and a NOT NULL violation.
+
+### Clock control on non-Oracle sources
+
+Oracle has `FIXED_DATE`; the other engines need help.
+
+- **PostgreSQL — libfaketime.** `lab/postgres/legacy-cluster.sh` creates a separate cluster
+  for the legacy database (port 5433) with `libfaketime` preloaded through the cluster's
+  `environment` file (`FAKETIME_TIMESTAMP_FILE`, `FAKETIME_NO_CACHE=1`,
+  `FAKETIME_DONT_FAKE_MONOTONIC=1`). It is a separate cluster because libfaketime affects the
+  whole server, and the migration target must keep real time. Before each call the clone
+  writes the instant to the timestamp file (freezing `now()`), and after the call it writes
+  `+0`. The lab adds a clock-dependent routine, `ventas.fn_precio_vigente`: sales hours
+  08:00-21:00, +10% on weekends, -15% on the 1st of the month.
+  - Its reference handler is certified EQUIVALENT on 186/186 holdout calls with varied
+    clocks, and the holdout found one branch the traffic had not.
+  - A handler that ignores the clock explains only 143/256 traffic observations.
+- **SQL Server — not with LD_PRELOAD.** The investigation went in three steps:
+  - `sqlservr` carries the file capability `cap_net_bind_service`, which turns on glibc's
+    secure-execution mode and makes it ignore `LD_PRELOAD`. Removing that capability fixes
+    the loading.
+  - Once loaded, interposing `clock_gettime` (which `GETDATE()` uses) breaks SQLPAL at
+    startup. libfaketime 0.9.8 and 0.9.10 deadlock (single and multi-threaded variants, even
+    with a `+0` offset). A minimal custom shim, and even a pass-through wrapper, also hang;
+    the versioned-symbol variant segfaults. Interposing only `time`/`gettimeofday` works, but
+    `GETDATE()` does not use them.
+  - SQL Server's clock can therefore only be set at machine level. The SQL Server clone runs
+    `DBK_MSSQL_CLOCK_CMD` (e.g. `ssh clone sudo date -s '{ts}'`) before each call and
+    `DBK_MSSQL_CLOCK_RELEASE_CMD` after it. That hook is meant for a dedicated VM clone and
+    is **not tested here** (no VM in this sandbox).
 
 ### Large tables: row-level capture
 
@@ -317,6 +346,7 @@ python -m dbreaker shadow pr_aplicar_pago code.sql       # Phase 1: certify thir
 python -m dbreaker assess --workdir assessment            # Phase 2: forensic assessment (no traffic)
 python -m dbreaker live --suite v1                        # live shadow of migrated code
 python -m dbreaker router pr_aplicar_pago --sql code.sql  # cutover router
+sudo lab/postgres/legacy-cluster.sh && python lab/postgres/install.py --reset       # PG legacy + libfaketime
 DBK_SOURCE=postgres  python -m dbreaker --workdir runs_pg    capture --suite pg     # PostgreSQL source
 DBK_SOURCE=sqlserver python -m dbreaker --workdir runs_mssql capture --suite mssql  # SQL Server source
 python -m dbreaker report
@@ -325,7 +355,8 @@ python -m dbreaker report
 Environment: `DBK_ORACLE_DSN`, `DBK_ORACLE_USER`, `DBK_ORACLE_PASSWORD`,
 `DBK_ORACLE_SYS_PASSWORD`, `DBK_PG_DSN`, `DBK_WORKDIR`, `DBK_MODEL`, `DBK_TRACE_READER`,
 `DBK_SEQ_RESET`, `DBK_CAPTURE`, `DBK_ROWS_THRESHOLD`, `DBK_SOURCE`, `DBK_PGSRC_DSN`,
-`DBK_PGSRC_SCHEMA`, `DBK_MSSQL_HOST`/`PORT`/`USER`/`PASSWORD`/`DATABASE`/`SCHEMA`.
+`DBK_PGSRC_SCHEMA`, `DBK_PGSRC_FAKETIME_FILE`, `DBK_MSSQL_HOST`/`PORT`/`USER`/`PASSWORD`/
+`DATABASE`/`SCHEMA`, `DBK_MSSQL_CLOCK_CMD`, `DBK_MSSQL_CLOCK_RELEASE_CMD`.
 
 Tests: `pytest` (PostgreSQL and Oracle tests are skipped when unavailable).
 In an ephemeral sandbox without docker compose, `lab/dev-up.sh` starts Docker, PostgreSQL
@@ -348,7 +379,7 @@ and the Oracle lab container.
 
 ## Further work
 
-- Clock control for PostgreSQL and SQL Server sources (libfaketime on the clone).
+- SQL Server clock control on a VM clone (the hook exists; untested here).
 - Row-level capture for the PostgreSQL and SQL Server sources (Oracle has it).
 - Live shadow fed by real CDC instead of the captured prior state.
 - A router that also uses package/session state for stateful routines.

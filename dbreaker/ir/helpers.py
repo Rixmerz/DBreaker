@@ -122,6 +122,21 @@ def iso_dow(d):
     return None if d is None else Decimal(d.isoweekday())
 
 
+EXTRACT_PARTS = ("year", "month", "day", "hour", "minute", "second", "isodow")
+
+
+def extract(d, part):
+    """EXTRACT(part FROM d): year, month, day, hour, minute, second or isodow (1=Monday)."""
+    if d is None:
+        return None
+    part = str(part).lower()
+    if part not in EXTRACT_PARTS:
+        raise ValueError(f"extract: unknown part {part!r} (valid: {', '.join(EXTRACT_PARTS)})")
+    if part == "isodow":
+        return Decimal(d.isoweekday())
+    return Decimal(getattr(d, part))
+
+
 def length(s):
     """Oracle LENGTH: NULL (and '') -> NULL."""
     return None if s is None or s == "" else Decimal(len(s))
@@ -263,6 +278,7 @@ HELPERS = {
     "days_between": days_between,
     "to_char": to_char,
     "hour": hour,
+    "extract": extract,
     "iso_dow": iso_dow,
     "length": length,
     "substr": substr,

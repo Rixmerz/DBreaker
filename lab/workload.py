@@ -173,10 +173,17 @@ def run_traffic_pg(clone, procs: list[str], start: date = date(2026, 1, 5),
             cli = Decimal(rng.randint(1, 32))              # 31-32 do not exist
             prod = Decimal(rng.randint(1, 42))             # 41-42 do not exist
             qty = Decimal(rng.choice([1, 1, 2, 3, 5, 8, 10, 12, 20, 50, 60, 200, 0]))
-            seqs = {s: seq_base for s in info["fn_registrar_venta"].sequences}
+            seqs = {s: seq_base for s in info["fn_registrar_venta"].sequences} if "fn_registrar_venta" in info else {}
             seq_base += 1_000
-            out.append(clone.call(info["fn_registrar_venta"],
-                                  {"p_cliente": cli, "p_producto": prod, "p_cantidad": qty}, t, seqs, "traffic"))
+            if "fn_registrar_venta" in info:
+                out.append(clone.call(info["fn_registrar_venta"],
+                                      {"p_cliente": cli, "p_producto": prod, "p_cantidad": qty}, t, seqs,
+                                      "traffic"))
+        if "fn_precio_vigente" in info:  # price lookups all day long (the clone's clock is set per call)
+            for _ in range(rng.choice([2, 3, 4])):
+                t = datetime(day.year, day.month, day.day, rng.randint(6, 23), rng.randint(0, 59))
+                out.append(clone.call(info["fn_precio_vigente"], {"p_producto": Decimal(rng.randint(1, 42))},
+                                      t, {}, "traffic"))
         day += timedelta(days=1)
         if day.day == 1:
             progress(f"  pg traffic up to {day - timedelta(days=1)}: {len(out)} calls")

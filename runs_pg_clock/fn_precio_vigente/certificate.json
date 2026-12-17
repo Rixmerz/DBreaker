@@ -1,0 +1,15 @@
+{
+  "proc": "fn_precio_vigente",
+  "handler_size": 94,
+  "training_total": 256,
+  "training_passed": 256,
+  "holdout_total": 186,
+  "holdout_ir_passed": 186,
+  "holdout_pg_passed": 186,
+  "holdout_paths": 4,
+  "new_paths": 1,
+  "seed": 12,
+  "failures": [],
+  "seconds": 4.1,
+  "verdict": "EQUIVALENT"
+}
