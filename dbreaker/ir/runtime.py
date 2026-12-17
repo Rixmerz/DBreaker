@@ -47,6 +47,24 @@ class Row:
         return f"Row({self._t}, {self._d})"
 
 
+class JoinedRow:
+    """Result row of a join: ``r.alias.column``."""
+
+    __slots__ = ("_rows",)
+
+    def __init__(self, rows: dict):
+        object.__setattr__(self, "_rows", rows)
+
+    def __getattr__(self, alias: str):
+        try:
+            return self._rows[alias.lower()]
+        except KeyError:
+            raise IRError(f"no alias '{alias}' in this join (aliases: {', '.join(self._rows)})") from None
+
+    def __setattr__(self, *_):
+        raise IRError("rows are read-only; use db.update(...)")
+
+
 class Col:
     """Reference to a column inside ``db.update(values=...)``.
 
@@ -96,7 +114,7 @@ def parse_where(where: dict | None) -> list[tuple[str, str, Any]]:
         op = op or "eq"
         if op not in LOOKUPS + ("eq",):
             raise IRError(f"unknown lookup '__{op}' (valid: {', '.join(LOOKUPS)})")
-        if isinstance(v, Row) or isinstance(v, Col):
+        if isinstance(v, (Row, Col, JoinedRow)):
             raise IRError(f"invalid value in where[{k!r}]")
         out.append((col, op, v))
     return out
@@ -131,36 +149,174 @@ class InMemoryDB:
                 return False
         return True
 
-    def _rows(self, table: str, where) -> list[dict]:
-        t = self._table(table)
+    # ------------------------------------------------------------ query engine
+    # A source is "table" or "table alias"; joins are [("table alias", {"a.col": "b.col"}), ...].
+    # Rows of a single-table query are plain Rows; with joins each result is a JoinedRow
+    # (``r.alias.column``), and a left-join miss gives a row whose columns are all NULL.
+    def _source(self, spec: str) -> tuple[Table, str]:
+        parts = spec.split()
+        if len(parts) not in (1, 2):
+            raise IRError(f"bad table spec {spec!r}: use 'table' or 'table alias'")
+        t = self._table(parts[0])
+        return t, (parts[1] if len(parts) == 2 else parts[0]).lower()
+
+    def _resolve(self, env: dict, ref: str, base: str):
+        alias, _, col = ref.lower().rpartition(".")
+        alias = alias or base
+        if alias not in env:
+            raise IRError(f"unknown alias '{alias}' in {ref!r} (aliases: {', '.join(env)})")
+        row = env[alias]
+        info = self._aliases[alias]
+        if col not in info.colnames:
+            raise IRError(f"table {info.name} has no column '{col}'")
+        return None if row is None else row[col]
+
+    def _envs(self, source: str, join=None, left_join=None, where=None) -> tuple[list[dict], str]:
+        t, base = self._source(source)
+        self._aliases = {base: t}
+        envs = [{base: r} for r in self.data[t.name]]
+        for kind, specs in (("inner", join), ("left", left_join)):
+            for spec in specs or []:
+                if not (isinstance(spec, (tuple, list)) and len(spec) == 2 and isinstance(spec[1], dict)):
+                    raise IRError("join items must be ('table alias', {'a.col': 'b.col', ...})")
+                jt, ja = self._source(spec[0])
+                if ja in self._aliases:
+                    raise IRError(f"duplicate alias '{ja}'")
+                self._aliases[ja] = jt
+                out = []
+                for env in envs:
+                    hits = []
+                    for r in self.data[jt.name]:
+                        cand = {**env, ja: r}
+                        if all(_cmp("eq", self._resolve(cand, a, base), self._resolve(cand, b, base))
+                               for a, b in spec[1].items()):
+                            hits.append(cand)
+                    if hits:
+                        out += hits
+                    elif kind == "left":
+                        out.append({**env, ja: None})
+                envs = out
         conds = parse_where(where)
-        self.reads.append((t.name, repr(conds)))
-        return [r for r in self.data[t.name] if self._match(t, r, conds)]
+        self.reads.append((source, repr(conds)))
+        envs = [e for e in envs if all(_cmp(op, self._resolve(e, col, base), v) for col, op, v in conds)]
+        return envs, base
 
-    def select_one(self, table: str, where: dict | None = None):
-        """One row or None. More than one row is an error (TOO_MANY_ROWS)."""
-        rows = self._rows(table, where)
-        if len(rows) > 1:
-            raise AppError(-1422, "exact fetch returned more than the requested number of rows")
-        return Row(table.lower(), rows[0]) if rows else None
+    def _wrap(self, env: dict, base: str):
+        if len(env) == 1:
+            return Row(self._aliases[base].name, env[base])
+        return JoinedRow({a: (Row(self._aliases[a].name, r) if r is not None
+                              else Row(self._aliases[a].name, {c: None for c in self._aliases[a].colnames}))
+                          for a, r in env.items()})
 
-    def select_all(self, table: str, where: dict | None = None, order_by=None) -> list[Row]:
-        rows = self._rows(table, where)
+    def _order(self, items: list, order_by, key):
         for spec in reversed(list(order_by or [])):
             desc = spec.startswith("-")
-            col = spec.lstrip("-").lower()
-            nulls = [r for r in rows if r[col] is None]
-            vals = sorted((r for r in rows if r[col] is not None), key=lambda r: r[col], reverse=desc)
+            name = spec.lstrip("-").lower()
+            nulls = [x for x in items if key(x, name) is None]
+            vals = sorted((x for x in items if key(x, name) is not None), key=lambda x: key(x, name), reverse=desc)
             # Oracle and PostgreSQL: NULLS LAST for ASC, NULLS FIRST for DESC
-            rows = nulls + vals if desc else vals + nulls
-        return [Row(table.lower(), r) for r in rows]
+            items = nulls + vals if desc else vals + nulls
+        return items
 
-    def count(self, table: str, where: dict | None = None) -> Decimal:
-        return Decimal(len(self._rows(table, where)))
+    def _rows(self, table: str, where) -> list[dict]:
+        envs, base = self._envs(table, where=where)
+        return [e[base] for e in envs]
 
-    def sum(self, table: str, column: str, where: dict | None = None):
-        vals = [r[column.lower()] for r in self._rows(table, where) if r[column.lower()] is not None]
+    def select_one(self, table: str, where: dict | None = None, join=None, left_join=None):
+        """One row or None. More than one row is an error (TOO_MANY_ROWS)."""
+        envs, base = self._envs(table, join, left_join, where)
+        if len(envs) > 1:
+            raise AppError(-1422, "exact fetch returned more than the requested number of rows")
+        return self._wrap(envs[0], base) if envs else None
+
+    def select_all(self, table: str, where: dict | None = None, order_by=None, join=None, left_join=None):
+        envs, base = self._envs(table, join, left_join, where)
+        envs = self._order(envs, order_by, lambda e, n: self._resolve(e, n, base))
+        return [self._wrap(e, base) for e in envs]
+
+    def _agg_values(self, table, column, where, join, left_join):
+        envs, base = self._envs(table, join, left_join, where)
+        return [self._resolve(e, column, base) for e in envs]
+
+    def count(self, table: str, where: dict | None = None, join=None, left_join=None) -> Decimal:
+        envs, _ = self._envs(table, join, left_join, where)
+        return Decimal(len(envs))
+
+    def sum(self, table: str, column: str, where: dict | None = None, join=None, left_join=None):
+        vals = [v for v in self._agg_values(table, column, where, join, left_join) if v is not None]
         return sum(vals, Decimal(0)) if vals else None
+
+    def max(self, table: str, column: str, where: dict | None = None, join=None, left_join=None):
+        vals = [v for v in self._agg_values(table, column, where, join, left_join) if v is not None]
+        return max(vals) if vals else None
+
+    def min(self, table: str, column: str, where: dict | None = None, join=None, left_join=None):
+        vals = [v for v in self._agg_values(table, column, where, join, left_join) if v is not None]
+        return min(vals) if vals else None
+
+    def avg(self, table: str, column: str, where: dict | None = None, join=None, left_join=None):
+        vals = [v for v in self._agg_values(table, column, where, join, left_join) if v is not None]
+        return (sum(vals, Decimal(0)) / Decimal(len(vals))) if vals else None
+
+    def aggregate_one(self, table: str, aggs=None, where: dict | None = None, join=None, left_join=None):
+        """Several aggregates in one query (no GROUP BY): a single row, e.g. ``t.n``, ``t.total``."""
+        return self.aggregate(table, None, aggs, where, join, left_join)[0]
+
+    def aggregate(self, table: str, group_by=None, aggs=None, where: dict | None = None, join=None,
+                  left_join=None, order_by=None, having: dict | None = None):
+        """GROUP BY: rows with the group columns (by their column name) and the named aggregates.
+
+        aggs = {"total": ("sum", "m.monto"), "n": ("count", "*"), "top": ("max", "m.monto")}
+        """
+        envs, base = self._envs(table, join, left_join, where)
+        group_by = [g.lower() for g in (group_by or [])]
+        names = [g.rpartition(".")[2] for g in group_by]
+        if len(set(names)) != len(names):
+            raise IRError("group_by columns must have distinct column names")
+        outputs = set(names) | {k.lower() for k in (aggs or {})}
+
+        def resolve(ref: str) -> str:
+            """order_by/having may name an output ('tipo', 'total') or a grouped column ('c.tipo')."""
+            r = ref.lower()
+            if r in outputs:
+                return r
+            if r in group_by:
+                return r.rpartition(".")[2]
+            raise IRError(f"aggregate: {ref!r} is not a group_by column or an aggregate name "
+                          f"(available: {', '.join(sorted(outputs))})")
+        groups: dict = {}
+        for e in envs:
+            key = tuple(canon(self._resolve(e, g, base)) for g in group_by)
+            groups.setdefault(key, (tuple(self._resolve(e, g, base) for g in group_by), []))[1].append(e)
+        if not group_by and not groups:
+            groups[()] = ((), [])  # SQL: an aggregate without GROUP BY returns one row
+        out = []
+        for vals, members in groups.values():
+            row = dict(zip(names, vals))
+            for name, spec in (aggs or {}).items():
+                if not (isinstance(spec, (tuple, list)) and len(spec) == 2):
+                    raise IRError(f"aggs[{name!r}] must be (function, column)")
+                fn, col = spec[0].lower(), spec[1]
+                if fn not in ("sum", "count", "min", "max", "avg"):
+                    raise IRError(f"unknown aggregate {fn!r} (sum, count, min, max, avg)")
+                xs = ([Decimal(1)] * len(members) if col == "*" else
+                      [v for v in (self._resolve(e, col, base) for e in members) if v is not None])
+                if fn == "count":
+                    row[name.lower()] = Decimal(len(xs))
+                elif not xs:
+                    row[name.lower()] = None
+                elif fn == "sum":
+                    row[name.lower()] = sum(xs, Decimal(0))
+                elif fn == "avg":
+                    row[name.lower()] = sum(xs, Decimal(0)) / Decimal(len(xs))
+                else:
+                    row[name.lower()] = (min if fn == "min" else max)(xs)
+            conds = [(resolve(c), op, v) for c, op, v in parse_where(having)]
+            if all(_cmp(op, row.get(c), v) for c, op, v in conds):
+                out.append(row)
+        out = self._order(out, [("-" if o.startswith("-") else "") + resolve(o.lstrip("-")) for o in (order_by or [])],
+                          lambda r, n: r.get(n))
+        return [Row("aggregate", r) for r in out]
 
     def col(self, name: str) -> Col:
         n = name.lower()

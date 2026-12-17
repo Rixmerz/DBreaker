@@ -158,10 +158,14 @@ def bounding_predicates(events: list[SqlEvent], table: str) -> list[dict] | None
     t = table.upper()
     for e in events:
         sql = e.sql.upper()
-        if e.op == "INSERT" or not re.search(rf"\b(FROM|UPDATE)\s+(\w+\.)?{t}\b", sql):
+        if e.op == "INSERT" or not re.search(rf"\b{t}\b", sql):
             continue
+        if not re.search(rf"\b(FROM|UPDATE)\s+(\w+\.)?{t}\b", sql):
+            return None  # the table is read some other way (JOIN, subquery): take it whole
         if sql.count(" WHERE ") != 1 or " OR " in sql or "(SELECT" in sql.replace(" ", ""):
             return None
+        if " JOIN " in sql or re.search(r"\bFROM\s+[\w.]+(\s+\w+)?\s*,", sql):
+            return None  # joins: rows read cannot be bounded by this table's own predicates
         binds = dict(zip([m.group(1) for m in _PLACEHOLDER.finditer(e.sql)], e.binds))
         where = re.split(r"\b(ORDER BY|GROUP BY|FOR UPDATE)\b", sql.split(" WHERE ", 1)[1])[0]
         eqs = {col.lower(): binds[ph] for col, ph in _EQ.findall(where) if ph in binds}

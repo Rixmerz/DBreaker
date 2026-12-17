@@ -8,6 +8,32 @@ from __future__ import annotations
 from ..model import Argument, Column, ProcInfo, Signature, Table
 
 
+SUPPORTED_ARG_TYPES = {"NUMBER", "INTEGER", "VARCHAR2", "CHAR", "DATE"}
+
+
+def norm_column_type(dt: str) -> str:
+    """Oracle column type -> DBreaker value domain (unknown types are kept as-is and flagged)."""
+    dt = (dt or "").upper()
+    if dt in ("NUMBER", "FLOAT", "BINARY_FLOAT", "BINARY_DOUBLE", "INTEGER"):
+        return "NUMBER"
+    if dt in ("VARCHAR2", "NVARCHAR2", "VARCHAR", "CLOB", "NCLOB", "LONG"):
+        return "VARCHAR2"
+    if dt in ("CHAR", "NCHAR"):
+        return "CHAR"
+    if dt == "DATE" or (dt.startswith("TIMESTAMP") and "TIME ZONE" not in dt):
+        return "DATE"  # TIMESTAMP is compared at second precision (see README)
+    return dt
+
+
+def norm_arg_type(dt: str) -> str:
+    """Oracle argument type -> DBreaker type; INTEGER-like PL/SQL types round at the boundary."""
+    dt = (dt or "").upper()
+    if dt in ("PL/SQL PLS_INTEGER", "PLS_INTEGER", "BINARY_INTEGER", "PL/SQL BINARY_INTEGER", "INTEGER",
+              "SMALLINT", "NATURAL", "POSITIVE", "SIMPLE_INTEGER"):
+        return "INTEGER"
+    return norm_column_type(dt)
+
+
 def list_procs(conn) -> list[str]:
     cur = conn.cursor()
     cur.execute("select object_name from user_objects where object_type in ('PROCEDURE','FUNCTION') "
@@ -21,9 +47,14 @@ def table_info(conn, name: str) -> Table:
                      from user_tab_columns where table_name = upper(:t) order by column_id""", t=name)
     def i(x):
         return None if x is None else int(x)
-    cols = [Column(name=c.lower(), data_type=dt, precision=i(p), scale=i(s),
-                   length=i(ln) if dt in ("VARCHAR2", "CHAR") else None, nullable=(nl == "Y"))
-            for c, dt, p, s, ln, nl in cur]
+    cols = []
+    for c, raw, p, s, ln, nl in cur:
+        dt = norm_column_type(raw)
+        cols.append(Column(name=c.lower(), data_type=dt,
+                           precision=i(p) if dt == "NUMBER" and raw.upper() == "NUMBER" else None,
+                           scale=i(s) if dt == "NUMBER" and raw.upper() == "NUMBER" else None,
+                           length=i(ln) if raw.upper() in ("VARCHAR2", "NVARCHAR2", "CHAR", "NCHAR", "VARCHAR") else None,
+                           nullable=(nl == "Y")))
     if not cols:
         raise LookupError(f"table {name} not found")
     cur.execute("""select cc.column_name from user_constraints c
@@ -66,9 +97,9 @@ def proc_info(conn, name: str) -> ProcInfo:
     args, ret = [], None
     for an, mode, dt, pos in cur:
         if pos == 0 and an is None:
-            ret = dt
+            ret = norm_arg_type(dt)
         else:
-            args.append(Argument(name=an.lower(), mode=mode, data_type=dt))
+            args.append(Argument(name=an.lower(), mode=mode, data_type=norm_arg_type(dt)))
     table_names, seq_names = dependency_closure(conn, owner_obj)
     tables = {t.lower(): table_info(conn, t) for t in table_names}
     seqs = [s.lower() for s in seq_names]
@@ -113,7 +144,10 @@ def dependency_closure(conn, name: str) -> tuple[list[str], list[str]]:
 def all_tables(conn) -> list[str]:
     """Schema tables in dependency order (parents first)."""
     cur = conn.cursor()
-    cur.execute("select table_name from user_tables where table_name not like 'DBK$%' order by 1")
+    # exclude DBreaker's own tables, temporary tables and Oracle-internal ones (e.g. SYS_TEMP_FBT,
+    # created by FLASHBACK TABLE)
+    cur.execute("select table_name from user_tables where table_name not like 'DBK$%' "
+                "and temporary = 'N' and table_name not like 'SYS\\_%' escape '\\' order by 1")
     names = [r[0].lower() for r in cur]
     cur.execute("""select lower(c.table_name), lower(p.table_name) from user_constraints c
                      join user_constraints p on p.constraint_name = c.r_constraint_name

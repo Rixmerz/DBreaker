@@ -96,6 +96,7 @@ class PostgresSourceClone:
                          [self.schema])
         self.tables = [r[0] for r in self.cur.fetchall()]
         self._tinfo: dict[str, Table] = {}
+        self._dirty: set[str] | None = None
 
     def _connect(self) -> None:
         self.conn = psycopg.connect(self.dsn, autocommit=False, client_encoding="utf8")
@@ -165,16 +166,40 @@ class PostgresSourceClone:
                          "and table_name like 'dbk_bl_%%'", [self.schema])
         return self.cur.fetchone()[0] > 0
 
-    def save_baseline(self) -> None:
+    def save_baseline(self, mode: str | None = None) -> None:
         for t in self.tables:
             self.cur.execute(f"DROP TABLE IF EXISTS dbk_bl_{t}; CREATE TABLE dbk_bl_{t} AS SELECT * FROM {t}")
         self.conn.commit()
+        self._dirty = set()
+
+    def mark_dirty(self, tables) -> None:
+        if self._dirty is not None:
+            self._dirty |= {t.lower() for t in tables}
 
     def restore_baseline(self) -> None:
-        self.cur.execute(f"TRUNCATE {', '.join(self.tables)}")
-        for t in self.tables:
-            self.cur.execute(f"INSERT INTO {t} SELECT * FROM dbk_bl_{t}")
-        self.conn.commit()
+        """Restore only the tables changed since the last restore; on a foreign-key conflict fall
+        back to restoring every table."""
+        dirty = self._dirty
+        try:
+            self._restore_subset()
+        except Exception:  # noqa: BLE001 - FK between a dirty parent and a clean child
+            try:
+                self.conn.rollback()
+            except Exception:  # noqa: BLE001
+                pass
+            self._dirty = None
+            self._restore_subset()
+        del dirty
+
+    def _restore_subset(self) -> None:
+        """Restore only the tables changed since the last restore (all of them the first time)."""
+        tables = self.tables if self._dirty is None else [t for t in self.tables if t in self._dirty]
+        if tables:
+            self.cur.execute(f"TRUNCATE {', '.join(tables)}")
+            for t in tables:
+                self.cur.execute(f"INSERT INTO {t} SELECT * FROM dbk_bl_{t}")
+            self.conn.commit()
+        self._dirty = set()
 
     def snapshot(self, tables) -> dict[str, list[dict]]:
         out = {}
@@ -186,6 +211,7 @@ class PostgresSourceClone:
 
     def apply_patch(self, patch: list[dict]) -> None:
         for p in patch:
+            self.mark_dirty([p["table"]])
             t = p["table"]
             if "insert" in p:
                 cols = list(p["insert"])
@@ -203,6 +229,11 @@ class PostgresSourceClone:
     @property
     def clock_controlled(self) -> bool:
         return bool(FAKETIME_FILE) and os.path.isdir(os.path.dirname(FAKETIME_FILE))
+
+    def _diff_and_mark(self, proc: ProcInfo, before, after):
+        diff = diff_tables(proc.tables, before, after)
+        self.mark_dirty(diff)
+        return diff
 
     def set_clock(self, clock: datetime) -> None:
         """Freeze the legacy server's wall clock at ``clock`` (libfaketime timestamp file)."""
@@ -283,7 +314,7 @@ class PostgresSourceClone:
             id=uuid.uuid4().hex[:8], proc=proc.name, origin=origin, clock=clock,
             seq_start=dict(seq_start), inputs={k: norm(v) for k, v in inputs.items()},
             outputs=outputs, error=error, pre_state={t: before[t] for t in needed},
-            diff=diff_tables(proc.tables, before, after), trace=events, note=note,
+            diff=self._diff_and_mark(proc, before, after), trace=events, note=note,
             session=session, step=step)
 
     def call_session(self, proc: ProcInfo, steps, seq_start, origin, *, restore=False, patch=None,

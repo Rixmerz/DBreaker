@@ -27,6 +27,15 @@ from .explore.probes import ProbeGenerator
 from .oracle import catalog
 from .oracle.clone import OracleClone
 
+# Constructs the IR cannot express (yet): found in the traced SQL during synthetic probing.
+SQL_GAPS = {
+    "CONNECT BY": "hierarchical query (CONNECT BY)", " OVER (": "analytic/window function",
+    "PIVOT": "PIVOT/UNPIVOT", "MERGE INTO": "MERGE statement", "ROWNUM": "ROWNUM",
+    "LISTAGG": "LISTAGG", "REGEXP_": "regular expressions", "XMLTYPE": "XMLTYPE", "DBMS_LOB": "LOB API",
+    "SYSTIMESTAMP": "SYSTIMESTAMP (not frozen by FIXED_DATE)",
+    "CURRENT_TIMESTAMP": "CURRENT_TIMESTAMP (not frozen by FIXED_DATE)",
+}
+
 EXTERNAL_PACKAGES = {
     "UTL_HTTP": "HTTP calls", "UTL_SMTP": "e-mail", "UTL_TCP": "raw sockets", "UTL_FILE": "files",
     "UTL_MAIL": "e-mail", "DBMS_SCHEDULER": "scheduled jobs", "DBMS_JOB": "scheduled jobs",
@@ -57,6 +66,8 @@ class RoutineAssessment:
     commits_inside: bool = False
     trigger_sql: bool = False
     tables_written: list[str] = field(default_factory=list)
+    unsupported: list[str] = field(default_factory=list)  # blocks inference: types the IR has no domain for
+    ir_gaps: list[str] = field(default_factory=list)      # SQL constructs that may need IR extensions
     tier: str = ""
     effort_hours: float = 0.0
     notes: list[str] = field(default_factory=list)
@@ -86,12 +97,25 @@ def _dictionary_facts(conn, name: str) -> RoutineAssessment:
         cur.execute("select lower(trigger_name) from user_triggers where table_name = upper(:t) "
                     "and status = 'ENABLED'", t=t)
         triggers += [r[0] for r in cur]
+    unsupported = []
+    pkg, _, sub = name.rpartition(".")
+    cur.execute("""select argument_name, data_type from user_arguments
+                    where object_name = upper(:p) and nvl(package_name, '#') = nvl(upper(:k), '#')
+                      and data_level = 0 and data_type is not null""", p=sub, k=pkg or None)
+    for an, dt in cur.fetchall():
+        if catalog.norm_arg_type(dt) not in catalog.SUPPORTED_ARG_TYPES:
+            unsupported.append(f"parameter {(an or 'RETURN').lower()} of type {dt}")
+    for t, tinfo in info.tables.items():
+        for c in tinfo.columns:
+            if c.data_type not in ("NUMBER", "VARCHAR2", "CHAR", "DATE"):
+                unsupported.append(f"column {t}.{c.name} of type {c.data_type}")
     cur.execute("select nvl(sum(length(text)), 0) from user_source where name = upper(:o)", o=owner)
     size = int(cur.fetchone()[0])
     return RoutineAssessment(
         name=name, kind=info.signature.kind, signature=info.signature.describe(), wrapped=info.wrapped,
         packaged="." in name, tables=sorted(info.tables), sequences=info.sequences,
-        triggers=sorted(set(triggers)), external=external, db_links=links, code_bytes=size)
+        triggers=sorted(set(triggers)), external=external, db_links=links, code_bytes=size,
+        unsupported=unsupported)
 
 
 def _probe(clone: OracleClone, ra: RoutineAssessment, n: int, seed: int) -> None:
@@ -121,6 +145,11 @@ def _probe(clone: OracleClone, ra: RoutineAssessment, n: int, seed: int) -> None
             ra.error_codes[code] = ra.error_codes.get(code, 0) + 1
             ra.commits_inside |= any(e.op == "COMMIT" for e in o.trace)
             ra.trigger_sql |= any(e.dep >= 2 for e in o.trace)
+            for e in o.trace:
+                up = " " + e.sql.upper()
+                for pattern, what in SQL_GAPS.items():
+                    if pattern in up and what not in ra.ir_gaps:
+                        ra.ir_gaps.append(what)
             written |= set(o.diff)
         ra.saturation.append(len(seen))
     clone.restore_baseline()
@@ -146,6 +175,10 @@ def _grade(ra: RoutineAssessment) -> None:
         amber.append("path discovery did not saturate: more probing/traffic needed")
     if ra.probes == 0:
         red.append("no valid probe could be run")
+    if ra.unsupported:
+        red.append("not expressible in the IR yet: " + "; ".join(ra.unsupported))
+    if ra.ir_gaps:
+        amber.append("SQL constructs that may need IR extensions or manual work: " + ", ".join(ra.ir_gaps))
     ra.tier = "red" if red else "amber" if amber else "green"
     ra.notes = red + amber
     # Deliberately simple, explainable heuristic (hours of engineering incl. certification).
@@ -201,6 +234,10 @@ def render(rows: list[RoutineAssessment], seconds: int) -> str:
             flags.append("triggers")
         if r.external:
             flags.append("external: " + ",".join(r.external))
+        if r.unsupported:
+            flags.append("unsupported types")
+        if r.ir_gaps:
+            flags.append("IR gaps: " + ", ".join(r.ir_gaps))
         lines.append(f"| `{r.name}` | {r.tier} | {'yes' if r.wrapped else 'no'} | {r.paths} | "
                      f"{'yes' if r.saturated else 'no'} | {len(r.tables)} ({len(r.tables_written)}) | "
                      f"{'; '.join(flags) or '—'} | {r.effort_hours} |")

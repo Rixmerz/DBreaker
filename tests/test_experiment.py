@@ -45,7 +45,8 @@ def test_v3_package_state_handlers(level):
         assert rep.ok, (level, kind, [m.explain() for m in rep.mismatches[:2]])
 
 
-OTHER_ENGINES = [("runs_pg_agent", "fn_registrar_venta"), ("runs_mssql_agent", "usp_trasladar_stock")]
+OTHER_ENGINES = [("runs_pg_agent", "fn_registrar_venta"), ("runs_mssql_agent", "usp_trasladar_stock"),
+                 ("runs_v4_agent", "pr_resumen_cliente")]
 
 
 @pytest.mark.parametrize("workdir,proc", OTHER_ENGINES)

@@ -28,7 +28,16 @@ for where/values/order_by and the return dict.
 Data API (`db`):
 - `db.select_one("table", where={...})` -> row or None (more than 1 row = error -1422)
 - `db.select_all("table", where={...}, order_by=["col", "-col_desc"])` -> list of rows
-- `db.count("table", where={...})`, `db.sum("table", "col", where={...})` (None if there are no rows)
+- `db.count("table", where={...})`, `db.sum/max/min/avg("table", "col", where={...})` (None if no rows)
+- Joins: any read call accepts a "table alias" spec plus `join=[("other alias", {"a.col": "o.col"})]`
+  (inner) and/or `left_join=[...]`; columns in where/order_by are then "alias.col", and each row is
+  read as `r.alias.column` (a left-join miss gives NULL columns). Example:
+  `for r in db.select_all("cuentas c", join=[("clientes k", {"k.id": "c.cliente_id"})], where={"k.segmento": s}, order_by=["c.id"])`
+- GROUP BY: `for g in db.aggregate("movimientos m", group_by=["m.tipo"], aggs={"total": ("sum", "m.monto"),
+  "n": ("count", "*")}, where={...}, having={"n__ge": 2}, order_by=["-total"])` -> rows `g.tipo`, `g.total`,
+  `g.n` (aggregates: sum, count, min, max, avg; joins allowed; order_by/having may use output names or
+  grouped columns). Several aggregates in one query, stored in a variable:
+  `t = db.aggregate_one("movimientos m", aggs={"n": ("count", "*"), "s": ("sum", "m.monto")}, where={...})`
 - `db.insert("table", {"col": value, ...})`
 - `db.update("table", where={...}, values={"col": value, "col2": db.col("col2") + x})` -> rows
 - `db.delete("table", where={...})` -> rows
@@ -53,7 +62,12 @@ are expressed with their negative code, e.g. fail(-1403, "no data found")),
 `days_between(a, b)` (a - b in days), `extract(d, "day")` (parts: year, month, day, hour,
 minute, second, isodow), `hour(d)` (0-23), `iso_dow(d)` (1=Monday..7=Sunday),
 `length(s)` (LENGTH: '' and NULL -> NULL), `substr(s, start, n)` (Oracle SUBSTR), `to_char(x)` (Oracle implicit
-number->text conversion, e.g. 0.5 -> '.5'), `abs`, `min`, `max`. Concatenate text with `+` or f-strings
+number->text conversion, e.g. 0.5 -> '.5'), `abs`, `min`, `max` (LEAST/GREATEST: NULL if any is NULL),
+`upper`, `lower`, `trim`, `ltrim(s[, chars])`, `rtrim(s[, chars])`, `replace(s, old[, new])`,
+`instr(s, sub[, start[, occurrence]])`, `lpad(s, n[, pad])`, `rpad(s, n[, pad])`, `to_number(s)`,
+`ceil`, `floor`, `sign`, `power(x, y)`, `mod(a, b)` (Oracle MOD), `nvl2(a, b, c)`,
+`decode(x, s1, r1, ..., [default])` (NULL matches NULL), `to_char_date(d, "YYYY-MM-DD HH24:MI:SS")`
+(masks YYYY YY MM MON DD DY HH24 HH MI SS), `to_date(s, mask)`, `months_between(a, b)`. Concatenate text with `+` or f-strings
 (numbers inside text always with to_char).
 
 Storage semantics: when writing to a NUMBER(p,s) column the value is rounded

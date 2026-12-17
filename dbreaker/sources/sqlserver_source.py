@@ -93,6 +93,7 @@ class SqlServerSourceClone:
                          "AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME NOT LIKE 'dbk_bl_%%' ORDER BY 1", (SCHEMA,))
         self.tables = [r[0] for r in self.cur.fetchall()]
         self._tinfo: dict[str, Table] = {}
+        self._dirty: set[str] | None = None
         self._ptypes: dict[str, dict[str, str]] = {}
 
     def _connect(self) -> None:
@@ -158,14 +159,37 @@ class SqlServerSourceClone:
         self.cur.execute("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME LIKE 'dbk_bl_%%'")
         return self.cur.fetchone()[0] > 0
 
-    def save_baseline(self) -> None:
+    def save_baseline(self, mode: str | None = None) -> None:
         for t in self.tables:
             self.cur.execute(f"IF OBJECT_ID('{SCHEMA}.dbk_bl_{t}') IS NOT NULL DROP TABLE {SCHEMA}.dbk_bl_{t}; "
                              f"SELECT * INTO {SCHEMA}.dbk_bl_{t} FROM {SCHEMA}.{t}")
+        self._dirty = set()
+
+    def mark_dirty(self, tables) -> None:
+        if self._dirty is not None:
+            self._dirty |= {t.lower() for t in tables}
 
     def restore_baseline(self) -> None:
-        for t in self.tables:
+        """Restore only the tables changed since the last restore; on a foreign-key conflict fall
+        back to restoring every table."""
+        dirty = self._dirty
+        try:
+            self._restore_subset()
+        except Exception:  # noqa: BLE001 - FK between a dirty parent and a clean child
+            try:
+                self.conn.rollback()
+            except Exception:  # noqa: BLE001
+                pass
+            self._dirty = None
+            self._restore_subset()
+        del dirty
+
+    def _restore_subset(self) -> None:
+        """Restore only the tables changed since the last restore (all of them the first time)."""
+        tables = self.tables if self._dirty is None else [t for t in self.tables if t.lower() in self._dirty]
+        for t in tables:
             self.cur.execute(f"DELETE FROM {SCHEMA}.{t}; INSERT INTO {SCHEMA}.{t} SELECT * FROM {SCHEMA}.dbk_bl_{t}")
+        self._dirty = set()
 
     def snapshot(self, tables) -> dict[str, list[dict]]:
         out = {}
@@ -177,6 +201,7 @@ class SqlServerSourceClone:
 
     def apply_patch(self, patch: list[dict]) -> None:
         for p in patch:
+            self.mark_dirty([p["table"]])
             t = f"{SCHEMA}.{p['table']}"
             if "insert" in p:
                 cols = list(p["insert"])
@@ -193,6 +218,11 @@ class SqlServerSourceClone:
     @property
     def clock_controlled(self) -> bool:
         return bool(CLOCK_CMD)
+
+    def _diff_and_mark(self, proc: ProcInfo, before, after):
+        diff = diff_tables(proc.tables, before, after)
+        self.mark_dirty(diff)
+        return diff
 
     def set_clock(self, clock: datetime) -> None:
         """Set the clone machine's clock through the configured command (see module docstring)."""
@@ -304,7 +334,7 @@ class SqlServerSourceClone:
         return Observation(
             id=uuid.uuid4().hex[:8], proc=proc.name, origin=origin, clock=clock, seq_start=dict(seq_start),
             inputs={k: norm(v) for k, v in inputs.items()}, outputs=outputs, error=error,
-            pre_state={t: before[t] for t in needed}, diff=diff_tables(proc.tables, before, after),
+            pre_state={t: before[t] for t in needed}, diff=self._diff_and_mark(proc, before, after),
             trace=events, note=note, session=session, step=step)
 
     def call_session(self, proc: ProcInfo, steps, seq_start, origin, *, restore=False, patch=None,

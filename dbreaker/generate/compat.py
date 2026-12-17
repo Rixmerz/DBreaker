@@ -122,6 +122,77 @@ BEGIN
 END;
 $$;
 
+-- Text/number/date functions with Oracle semantics ('' is NULL, NULL in -> NULL out).
+CREATE OR REPLACE FUNCTION compat.replace(s text, old text, new text DEFAULT NULL) RETURNS text
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN s IS NULL THEN NULL WHEN old IS NULL OR old = '' THEN s
+              ELSE nullif(pg_catalog.replace(s, old, coalesce(new, '')), '') END
+$$;
+CREATE OR REPLACE FUNCTION compat.instr(s text, sub text, start numeric DEFAULT 1, occ numeric DEFAULT 1)
+RETURNS numeric LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE pos int; found int; k int;
+BEGIN
+  IF s IS NULL OR sub IS NULL OR start IS NULL OR occ IS NULL THEN RETURN NULL; END IF;
+  IF start < 1 OR occ < 1 THEN
+    RAISE EXCEPTION USING MESSAGE = 'argument is out of range', ERRCODE = 'P0001', HINT = 'ora:-1428';
+  END IF;
+  pos := trunc(start)::int - 1;              -- 0-based offset where the search starts
+  FOR k IN 1..trunc(occ)::int LOOP
+    found := pg_catalog.strpos(substr(s, pos + 1), sub);
+    IF found = 0 THEN RETURN 0; END IF;
+    pos := pos + found;                      -- 1-based position of this occurrence
+  END LOOP;
+  RETURN pos;
+END;
+$$;
+CREATE OR REPLACE FUNCTION compat.lpad(s text, n numeric, pad text DEFAULT ' ') RETURNS text
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN s IS NULL OR n IS NULL OR pad IS NULL OR trunc(n) <= 0 THEN NULL
+              ELSE nullif(pg_catalog.lpad(s, trunc(n)::int, pad), '') END
+$$;
+CREATE OR REPLACE FUNCTION compat.rpad(s text, n numeric, pad text DEFAULT ' ') RETURNS text
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN s IS NULL OR n IS NULL OR pad IS NULL OR trunc(n) <= 0 THEN NULL
+              ELSE nullif(pg_catalog.rpad(s, trunc(n)::int, pad), '') END
+$$;
+CREATE OR REPLACE FUNCTION compat.to_number(s text) RETURNS numeric LANGUAGE plpgsql IMMUTABLE AS $$
+BEGIN
+  RETURN pg_catalog.btrim(s)::numeric;
+EXCEPTION WHEN invalid_text_representation THEN
+  RAISE EXCEPTION USING MESSAGE = 'invalid number', ERRCODE = 'P0001', HINT = 'ora:-1722';
+END;
+$$;
+CREATE OR REPLACE FUNCTION compat.to_number(s numeric) RETURNS numeric LANGUAGE sql IMMUTABLE AS $$
+  SELECT s
+$$;
+CREATE OR REPLACE FUNCTION compat.mod(a numeric, b numeric) RETURNS numeric LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN a IS NULL OR b IS NULL THEN NULL WHEN b = 0 THEN a ELSE a - b * trunc(a / b) END
+$$;
+CREATE OR REPLACE FUNCTION compat.to_date(s text, fmt text) RETURNS timestamp LANGUAGE plpgsql IMMUTABLE AS $$
+BEGIN
+  IF s IS NULL OR fmt IS NULL THEN RETURN NULL; END IF;
+  RETURN pg_catalog.to_timestamp(s, fmt)::timestamp(0);
+EXCEPTION WHEN others THEN
+  RAISE EXCEPTION USING MESSAGE = 'literal does not match format string', ERRCODE = 'P0001', HINT = 'ora:-1861';
+END;
+$$;
+CREATE OR REPLACE FUNCTION compat.months_between(a timestamp, b timestamp) RETURNS numeric
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE
+    WHEN a IS NULL OR b IS NULL THEN NULL
+    WHEN extract(day from a) = extract(day from b)
+      OR (a::date = (date_trunc('month', a) + interval '1 month - 1 day')::date
+          AND b::date = (date_trunc('month', b) + interval '1 month - 1 day')::date)
+      THEN ((extract(year from a) - extract(year from b)) * 12 + extract(month from a) - extract(month from b))::numeric
+    ELSE compat.div((((extract(year from a) - extract(year from b)) * 12
+                      + extract(month from a) - extract(month from b)) * 2678400
+                     + (extract(day from a) - extract(day from b)) * 86400
+                     + (extract(hour from a) - extract(hour from b)) * 3600
+                     + (extract(minute from a) - extract(minute from b)) * 60
+                     + trunc(extract(second from a)) - trunc(extract(second from b)))::numeric, 2678400)
+  END
+$$;
+
 -- RAISE_APPLICATION_ERROR: the Oracle code travels in HINT.
 CREATE OR REPLACE FUNCTION compat.raise_app_error(code numeric, msg text) RETURNS void
 LANGUAGE plpgsql AS $$

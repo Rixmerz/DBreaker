@@ -109,9 +109,16 @@ class _Gen:
                 return self.vars[e.id]
             return self.params.get(e.id)
         if isinstance(e, ast.Attribute):
+            if isinstance(e.value, ast.Attribute):  # r.alias.column
+                vt = self.vars.get(e.value.value.id)
+                if not (isinstance(vt, tuple) and vt[0] == "join"):
+                    raise TranspileError(f"'{e.value.value.id}' is not a joined row")
+                return self.coltype(vt[1][e.value.attr.lower()], e.attr)
             vt = self.vars.get(e.value.id)
-            if isinstance(vt, tuple):
+            if isinstance(vt, tuple) and vt[0] == "row":
                 return self.coltype(vt[1], e.attr)
+            if isinstance(vt, tuple) and vt[0] == "agg":
+                return vt[1][e.attr.lower()]
             raise TranspileError(f"'{e.value.id}' is not a row")
         if isinstance(e, ast.BinOp):
             lt, rt = self.type_of(e.left), self.type_of(e.right)
@@ -129,8 +136,12 @@ class _Gen:
         if isinstance(e, ast.Call):
             f = e.func
             if isinstance(f, ast.Attribute):  # db.*
-                if f.attr in ("count", "sum", "nextval", "update", "delete"):
+                if f.attr in ("count", "sum", "avg", "nextval", "update", "delete"):
                     return "numeric"
+                if f.attr in ("max", "min"):
+                    _, aliases, base = self._query(e)
+                    alias, _, col = e.args[1].value.lower().rpartition(".")
+                    return self.coltype(aliases[alias or base].name, col)
                 if f.attr == "sysdate":
                     return "timestamp"
                 if f.attr == "session_get":
@@ -142,12 +153,26 @@ class _Gen:
                     return t
                 if f.attr == "col" and self._dml_table:
                     return self.coltype(self._dml_table, e.args[0].value)
-                if f.attr == "select_one":
-                    return ("row", self.table(e.args[0]).name)
+                if f.attr in ("select_one", "aggregate_one"):
+                    return self.row_type(e)
                 raise TranspileError(f"db.{f.attr} cannot be used as an expression")
             name = f.id
             if name in ("rnd", "trunc", "abs", "days_between", "hour", "iso_dow", "length", "extract"):
                 return "numeric"
+            if name in ("upper", "lower", "trim", "ltrim", "rtrim", "replace", "lpad", "rpad", "to_char_date"):
+                return "text"
+            if name in ("instr", "to_number", "ceil", "floor", "sign", "power", "mod", "months_between"):
+                return "numeric"
+            if name == "to_date":
+                return "timestamp"
+            if name == "nvl2":
+                return self.type_of(e.args[1]) or self.type_of(e.args[2])
+            if name == "decode":
+                for x in e.args[2::2] + ([e.args[-1]] if len(e.args) % 2 == 0 else []):
+                    t = self.type_of(x)
+                    if t:
+                        return t
+                return None
             if name in ("to_char", "substr"):
                 return "text"
             if name in ("trunc_date", "last_day", "add_days", "add_months"):
@@ -181,7 +206,7 @@ class _Gen:
                 if self._is_range(st.iter):
                     self.declare(st.target.id, "numeric")
                 else:
-                    self.declare(st.target.id, ("row", self.table(st.iter.args[0]).name))
+                    self.declare(st.target.id, self.row_type(st.iter))
                 self.infer_vars(st.body)
             elif isinstance(st, ast.If):
                 self.infer_vars(st.body)
@@ -209,6 +234,8 @@ class _Gen:
                 return "NULL"
             return self.ref(e.id)
         if isinstance(e, ast.Attribute):
+            if isinstance(e.value, ast.Attribute):  # r.alias.column -> v_r.alias__column
+                return f"{self.ref(e.value.value.id)}.{e.value.attr.lower()}__{e.attr.lower()}"
             return f"{self.ref(e.value.id)}.{e.attr.lower()}"
         if isinstance(e, ast.BinOp):
             a, b = self.expr(e.left), self.expr(e.right)
@@ -279,13 +306,15 @@ class _Gen:
                 t = self.type_of(e)
                 return (f"coalesce((compat.pkg_get({_lit(self._pkg_key(e.args[0].value))}))::{t}, "
                         f"{self.expr(e.args[1])})")
-            if m == "count":
-                t = self.table(e.args[0])
-                return f"(SELECT count(*) FROM {t.name} t{self.where(t, self._kw(e, 'where', 1))})::numeric"
-            if m == "sum":
-                t = self.table(e.args[0])
-                col = e.args[1].value.lower()
-                return f"(SELECT sum(t.{col}) FROM {t.name} t{self.where(t, self._kw(e, 'where', 2))})"
+            if m in ("count", "sum", "max", "min", "avg"):
+                frm, aliases, base = self._query(e)
+                if m == "count":
+                    agg, wpos = "count(*)::numeric", 1
+                else:
+                    agg, wpos = self._agg_sql(m, e.args[1].value, aliases, base), 2
+                conds = self._qwhere(self._kw(e, "where", wpos), aliases, base)
+                where = " WHERE " + " AND ".join(conds) if conds else ""
+                return f"(SELECT {agg} FROM {frm}{where})"
             raise TranspileError(f"db.{m} cannot be used inside an expression")
         a = e.args
         n = f.id
@@ -303,6 +332,30 @@ class _Gen:
             return "compat.greatest(" + ", ".join(self.expr(x) for x in a) + ")"
         if n == "trunc_date":
             return f"date_trunc('day', {self.expr(a[0])})"
+        if n in ("upper", "lower"):
+            return f"nullif({n}({self.expr(a[0])}), '')"
+        if n == "trim":
+            return f"nullif(btrim({self.expr(a[0])}, ' '), '')"
+        if n in ("ltrim", "rtrim"):
+            chars = self.expr(a[1]) if len(a) > 1 else "' '"
+            return f"nullif({n}({self.expr(a[0])}, {chars}), '')"
+        if n in ("replace", "instr", "lpad", "rpad", "to_number", "mod", "to_date", "months_between"):
+            return f"compat.{n}(" + ", ".join(self.expr(x) for x in a) + ")"
+        if n in ("ceil", "floor", "sign"):
+            return f"{n}({self.expr(a[0])})::numeric"
+        if n == "power":
+            return f"power({self.expr(a[0])}, {self.expr(a[1])})::numeric"
+        if n == "nvl2":
+            return f"(CASE WHEN {self.expr(a[0])} IS NOT NULL THEN {self.expr(a[1])} ELSE {self.expr(a[2])} END)"
+        if n == "decode":
+            x = self.expr(a[0])
+            rest = a[1:]
+            whens = " ".join(f"WHEN {x} IS NOT DISTINCT FROM {self.expr(rest[i])} THEN {self.expr(rest[i + 1])}"
+                             for i in range(0, len(rest) - 1, 2))
+            default = self.expr(rest[-1]) if len(rest) % 2 else "NULL"
+            return f"(CASE {whens} ELSE {default} END)"
+        if n == "to_char_date":
+            return f"nullif(to_char({self.expr(a[0])}, {self.expr(a[1])}), '')"
         if n == "extract":
             part = a[1].value.lower() if isinstance(a[1], ast.Constant) else None
             if part not in ("year", "month", "day", "hour", "minute", "second", "isodow"):
@@ -326,6 +379,138 @@ class _Gen:
             if k.arg == name:
                 return k.value
         return e.args[pos] if len(e.args) > pos else None
+
+    # ------------------------------------------------------ read queries
+    def _spec(self, node) -> tuple[Table, str]:
+        if not (isinstance(node, ast.Constant) and isinstance(node.value, str)):
+            raise TranspileError("table spec must be a literal 'table' or 'table alias'")
+        parts = node.value.lower().split()
+        if parts[0] not in self.tables:
+            raise TranspileError(f"table '{parts[0]}' is not a dependency of the procedure")
+        return self.tables[parts[0]], parts[1] if len(parts) > 1 else parts[0]
+
+    def _query(self, call: ast.Call):
+        """FROM/JOIN clause and alias map of a db read call."""
+        t, base = self._spec(call.args[0])
+        aliases = {base: t}
+        sql = f"{t.name} {base}"
+        for kw, kind in (("join", "JOIN"), ("left_join", "LEFT JOIN")):
+            node = next((k.value for k in call.keywords if k.arg == kw), None)
+            for item in (node.elts if node is not None else []):
+                jt, ja = self._spec(item.elts[0])
+                aliases[ja] = jt
+                on = " AND ".join(f"{self._qcol(a.value, aliases, base)} = {self._qcol(b.value, aliases, base)}"
+                                  for a, b in zip(item.elts[1].keys, item.elts[1].values))
+                sql += f" {kind} {jt.name} {ja} ON {on}"
+        return sql, aliases, base
+
+    def _qcol(self, ref: str, aliases: dict, base: str) -> str:
+        alias, _, col = ref.lower().rpartition(".")
+        alias = alias or base
+        if alias not in aliases:
+            raise TranspileError(f"unknown alias '{alias}' in {ref!r}")
+        aliases[alias].col(col)
+        return f"{alias}.{col}"
+
+    def _qwhere(self, node, aliases: dict, base: str, names: dict | None = None) -> list[str]:
+        if node is None:
+            return []
+        if not isinstance(node, ast.Dict):
+            raise TranspileError("where must be a dict literal")
+        conds = []
+        for k, v in zip(node.keys, node.values):
+            ref, _, op = k.value.lower().partition("__")
+            op = op or "eq"
+            lhs = names[ref] if names is not None else self._qcol(ref, aliases, base)
+            if op == "isnull":
+                if not isinstance(v, ast.Constant):
+                    raise TranspileError("__isnull requires a True/False literal")
+                conds.append(f"{lhs} IS {'' if v.value else 'NOT '}NULL")
+            elif op == "in":
+                conds.append(f"{lhs} IN (" + ", ".join(self.expr(x) for x in v.elts) + ")")
+            else:
+                conds.append(f"{lhs} {LOOKUP_SQL[op]} {self.expr(v)}")
+        return conds
+
+    def _qorder(self, node, resolve) -> str:
+        if node is None:
+            return ""
+        items = []
+        for x in node.elts:
+            s_ = x.value.lower()
+            items.append(f"{resolve(s_.lstrip('-'))}{' DESC' if s_.startswith('-') else ''}")
+        return " ORDER BY " + ", ".join(items)
+
+    def _agg_sql(self, fn: str, col: str, aliases, base) -> str:
+        fn = fn.lower()
+        if fn == "count":
+            return "count(*)::numeric" if col == "*" else f"count({self._qcol(col, aliases, base)})::numeric"
+        c = self._qcol(col, aliases, base)
+        if fn == "avg":
+            return f"compat.div(sum({c}), count({c}))"
+        if fn in ("sum", "min", "max"):
+            return f"{fn}({c})"
+        raise TranspileError(f"unknown aggregate {fn!r}")
+
+    def row_type(self, call: ast.Call):
+        """Variable type produced by a read call: ("row", table) | ("join", {...}) | ("agg", {...})."""
+        _, aliases, base = self._query(call)
+        if call.func.attr in ("aggregate", "aggregate_one"):
+            out = {}
+            gb = self._kw(call, "group_by", 99)
+            for g in (gb.elts if gb is not None else []):
+                alias, _, col = g.value.lower().rpartition(".")
+                out[col] = self.coltype(aliases[alias or base].name, col)
+            aggs = self._kw(call, "aggs", 99)
+            for k, v in zip(aggs.keys if aggs is not None else [], aggs.values if aggs is not None else []):
+                fn, col = v.elts[0].value.lower(), v.elts[1].value
+                if fn in ("count", "sum", "avg"):
+                    out[k.value.lower()] = "numeric"
+                else:
+                    alias, _, c = col.lower().rpartition(".")
+                    out[k.value.lower()] = self.coltype(aliases[alias or base].name, c)
+            return ("agg", out)
+        if len(aliases) > 1:
+            return ("join", {a: t.name for a, t in aliases.items()})
+        return ("row", aliases[base].name)
+
+    def select_sql(self, call: ast.Call) -> str:
+        """Full SELECT for select_one/select_all/aggregate (without INTO)."""
+        frm, aliases, base = self._query(call)
+        m = call.func.attr
+        conds = self._qwhere(self._kw(call, "where", 1), aliases, base)
+        where = " WHERE " + " AND ".join(conds) if conds else ""
+        if m in ("aggregate", "aggregate_one"):
+            gb = self._kw(call, "group_by", 99)
+            groups = [g.value.lower() for g in (gb.elts if gb is not None else [])]
+            sel, names = [], {}
+            for g in groups:
+                q = self._qcol(g, aliases, base)
+                names[g.rpartition(".")[2]] = q
+                sel.append(f"{q} AS {g.rpartition('.')[2]}")
+            aggs = self._kw(call, "aggs", 99)
+            for k, v in zip(aggs.keys if aggs is not None else [], aggs.values if aggs is not None else []):
+                expr = self._agg_sql(v.elts[0].value, v.elts[1].value, aliases, base)
+                names[k.value.lower()] = expr
+                sel.append(f"{expr} AS {k.value.lower()}")
+            group = f" GROUP BY {', '.join(self._qcol(g, aliases, base) for g in groups)}" if groups else ""
+            def out_name(ref: str) -> str:
+                if ref in names:
+                    return ref
+                if ref in groups:
+                    return ref.rpartition(".")[2]
+                raise TranspileError(f"aggregate: {ref!r} is not a group_by column or an aggregate name")
+            names.update({g: names[g.rpartition(".")[2]] for g in groups})
+            hv = self._qwhere(self._kw(call, "having", 99), aliases, base, names=names)
+            having = " HAVING " + " AND ".join(hv) if hv else ""
+            order = self._qorder(self._kw(call, "order_by", 99), out_name)
+            return f"SELECT {', '.join(sel)} FROM {frm}{where}{group}{having}{order}"
+        order = self._qorder(self._kw(call, "order_by", 2), lambda n: self._qcol(n, aliases, base))
+        if len(aliases) > 1:
+            cols = ", ".join(f"{a}.{c} AS {a}__{c}" for a, t in aliases.items() for c in t.colnames)
+        else:
+            cols = f"{base}.*"
+        return f"SELECT {cols} FROM {frm}{where}{order}"
 
     def where(self, t: Table, node) -> str:
         if node is None:
@@ -368,12 +553,15 @@ class _Gen:
         if isinstance(st, ast.Assign):
             name = st.targets[0].id
             v = st.value
+            if isinstance(v, ast.Call) and isinstance(v.func, ast.Attribute) and v.func.attr == "aggregate_one":
+                sel, rest = self.select_sql(v).split(" FROM ", 1)
+                return [f"{p}{sel} INTO {self.ref(name)} FROM {rest};"]
             if isinstance(v, ast.Call) and isinstance(v.func, ast.Attribute) and v.func.attr == "select_one":
-                t = self.table(v.args[0])
-                w = self.where(t, self._kw(v, "where", 1))
+                sql = self.select_sql(v)
                 tgt = self.ref(name)
+                sel, rest = sql.split(" FROM ", 1)
                 return [f"{p}BEGIN",
-                        f"{p}  SELECT * INTO STRICT {tgt} FROM {t.name} t{w};",
+                        f"{p}  {sel} INTO STRICT {tgt} FROM {rest};",
                         f"{p}EXCEPTION",
                         f"{p}  WHEN no_data_found THEN {tgt} := NULL;",
                         f"{p}  WHEN too_many_rows THEN PERFORM compat.raise_app_error(-1422, "
@@ -400,10 +588,7 @@ class _Gen:
             return ([f"{p}FOR {self.ref(st.target.id)} IN 0..{n - 1} LOOP"] + self.block(st.body, ind + 2)
                     + [f"{p}END LOOP;"])
         if isinstance(st, ast.For):
-            it = st.iter
-            t = self.table(it.args[0])
-            sql = (f"SELECT * FROM {t.name} t{self.where(t, self._kw(it, 'where', 1))}"
-                   f"{self.order(self._kw(it, 'order_by', 2))}")
+            sql = self.select_sql(st.iter)
             return ([f"{p}FOR {self.ref(st.target.id)} IN {sql} LOOP"] + self.block(st.body, ind + 2)
                     + [f"{p}END LOOP;"])
         if isinstance(st, ast.Break):
@@ -498,7 +683,10 @@ class _Gen:
         decls = []
         init = []
         for name, typ in self.vars.items():
-            pg = f"{schema}.{typ[1]}%ROWTYPE" if isinstance(typ, tuple) else typ
+            if isinstance(typ, tuple):
+                pg = f"{schema}.{typ[1]}%ROWTYPE" if typ[0] == "row" else "record"
+            else:
+                pg = typ
             decls.append(f"  v_{name} {pg};")
             if name in self.params:
                 init.append(f"  v_{name} := {name};")
@@ -511,7 +699,7 @@ class _Gen:
         if sig.kind == "FUNCTION":
             head += f"\nRETURNS {PG_TYPE.get(sig.return_type, 'text')}"
             body.append("  PERFORM compat.raise_app_error(-6503, 'PL/SQL: Function returned without value');")
-        lines = [head, "LANGUAGE plpgsql", f"SET search_path = {schema}, compat, pg_catalog", "AS $body$",
+        lines = [head, "LANGUAGE plpgsql", f"SET search_path = {schema}, pg_catalog, compat", "AS $body$",
                  "#variable_conflict use_variable"]
         if decls:
             lines += ["DECLARE"] + decls

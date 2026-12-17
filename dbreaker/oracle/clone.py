@@ -22,8 +22,9 @@ from . import catalog
 from .conn import connect, error_of
 
 oracledb.defaults.fetch_decimals = True
+oracledb.defaults.fetch_lobs = False  # CLOBs arrive as str
 
-PY_TYPES = {"NUMBER": Decimal, "VARCHAR2": str, "CHAR": str, "DATE": datetime}
+PY_TYPES = {"NUMBER": Decimal, "INTEGER": Decimal, "VARCHAR2": str, "CHAR": str, "DATE": datetime}
 
 
 class OracleClone:
@@ -42,6 +43,7 @@ class OracleClone:
         self.capture_mode = os.environ.get("DBK_CAPTURE", "auto")
         self.rows_threshold = int(os.environ.get("DBK_ROWS_THRESHOLD", "20000"))
         self._row_counts: dict[str, int] = {}
+        self._dirty: set[str] | None = None  # tables changed since the last restore (None = unknown)
         self._trace_dir: str | None = None
         self.tables = catalog.all_tables(self.conn)
         self._tinfo: dict[str, Table] = {}
@@ -63,24 +65,99 @@ class OracleClone:
         return self._tinfo[name]
 
     # -------------------------------------------------------------- baseline
-    def save_baseline(self) -> None:
-        for t in self.tables:
-            self.cur.execute(f"select count(*) from user_tables where table_name = upper('dbk$bl_{t}')")
-            if self.cur.fetchone()[0]:
-                self.cur.execute(f"drop table dbk$bl_{t} purge")
-            self.cur.execute(f"create table dbk$bl_{t} as select * from {t}")
+    # Baseline modes (DBK_RESTORE):
+    #   flashback - remember an SCN; restore with FLASHBACK TABLE ... TO SCN. Cost is
+    #               proportional to what changed, not to table size; no copies.
+    #   copy      - keep dbk$bl_<table> copies; restore by delete + insert.
+    #   auto      - copy below DBK_FLASHBACK_ABOVE_ROWS rows in the schema, flashback above (default).
+    # In both modes only the tables dirtied since the last restore are restored.
+    def _baseline_meta(self):
+        self.cur.execute("select count(*) from user_tables where table_name = 'DBK$BASELINE'")
+        if not self.cur.fetchone()[0]:
+            # baselines from older versions: copies without the metadata table
+            self.cur.execute("select count(*) from user_tables where table_name like 'DBK$BL\\_%' escape '\\'")
+            return ("copy", None) if self.cur.fetchone()[0] else None
+        self.cur.execute("select mode_, scn from dbk$baseline")
+        return self.cur.fetchone()
+
+    def save_baseline(self, mode: str | None = None) -> None:
+        mode = (mode or os.environ.get("DBK_RESTORE", "auto")).lower()
+        if mode == "auto":  # copies are cheaper for small schemas; flashback scales with change, not size
+            total = 0
+            for t in self.tables:
+                self.cur.execute(f"select count(*) from {t}")
+                total += int(self.cur.fetchone()[0])
+            mode = "flashback" if total > int(os.environ.get("DBK_FLASHBACK_ABOVE_ROWS", "200000")) else "copy"
+        self.cur.execute("select count(*) from user_tables where table_name = 'DBK$BASELINE'")
+        if not self.cur.fetchone()[0]:
+            self.cur.execute("create table dbk$baseline (mode_ varchar2(10), scn number)")
+        self.cur.execute("delete from dbk$baseline")
+        if mode == "flashback":
+            for t in self.tables:
+                self.cur.execute(f"alter table {t} enable row movement")
+            self.conn.commit()
+            scn = self._scn()
+            self.cur.execute("insert into dbk$baseline values ('flashback', :s)", s=scn)
+        else:
+            for t in self.tables:
+                self.cur.execute(f"select count(*) from user_tables where table_name = upper('dbk$bl_{t}')")
+                if self.cur.fetchone()[0]:
+                    self.cur.execute(f"drop table dbk$bl_{t} purge")
+                self.cur.execute(f"create table dbk$bl_{t} as select * from {t}")
+            self.cur.execute("insert into dbk$baseline values ('copy', null)")
         self.conn.commit()
+        self._dirty = set()
 
     def has_baseline(self) -> bool:
-        self.cur.execute("select count(*) from user_tables where table_name like 'DBK$BL\\_%' escape '\\'")
-        return self.cur.fetchone()[0] > 0
+        return self._baseline_meta() is not None
+
+    def _children(self) -> dict[str, set[str]]:
+        if not hasattr(self, "_child_map"):
+            self.cur.execute("""select lower(p.table_name), lower(c.table_name) from user_constraints c
+                                  join user_constraints p on p.constraint_name = c.r_constraint_name
+                                 where c.constraint_type = 'R'""")
+            cm: dict[str, set[str]] = {}
+            for parent, child in self.cur:
+                cm.setdefault(parent, set()).add(child)
+            self._child_map = cm
+        return self._child_map
+
+    def mark_dirty(self, tables) -> None:
+        if self._dirty is not None:
+            self._dirty |= {t.lower() for t in tables}
 
     def restore_baseline(self) -> None:
-        for t in reversed(self.tables):
-            self.cur.execute(f"delete from {t}")
-        for t in self.tables:
-            self.cur.execute(f"insert into {t} select * from dbk$bl_{t}")
-        self.conn.commit()
+        meta = self._baseline_meta()
+        if meta is None:
+            raise RuntimeError("no baseline: run save_baseline() first")
+        if self._dirty is None:
+            tables = self.tables
+        else:
+            # restoring a parent means deleting/reinserting its rows: its FK children go with it
+            need = set(self._dirty)
+            frontier = list(need)
+            while frontier:
+                for child in self._children().get(frontier.pop(), ()):
+                    if child not in need:
+                        need.add(child)
+                        frontier.append(child)
+            tables = [t for t in self.tables if t in need]
+        if tables:
+            mode, scn = meta
+            if mode == "flashback":
+                try:
+                    self.cur.execute(f"flashback table {', '.join(tables)} to scn {int(scn)}")
+                except oracledb.DatabaseError as e:
+                    raise RuntimeError(
+                        "FLASHBACK TABLE failed (undo retention too short or no FLASHBACK privilege?): "
+                        f"{e}. Re-run save_baseline() or use DBK_RESTORE=copy.") from None
+            else:
+                for t in reversed(tables):
+                    self.cur.execute(f"delete from {t}")
+                for t in tables:
+                    self.cur.execute(f"insert into {t} select * from dbk$bl_{t}")
+            self.conn.commit()
+        self._dirty = set()
 
     def snapshot(self, tables) -> dict[str, list[dict]]:
         out = {}
@@ -94,6 +171,7 @@ class OracleClone:
         """State mutations for probes: set / insert / delete by key."""
         for p in patch:
             t = self.table(p["table"])
+            self.mark_dirty([t.name])
             if "insert" in p:
                 cols = list(p["insert"])
                 self.cur.execute(f"insert into {t.name} ({', '.join(cols)}) values "
@@ -101,6 +179,7 @@ class OracleClone:
                                  [p["insert"][c] for c in cols])
             elif "delete" in p:
                 where = " and ".join(f"{k} = :{k}" for k in p["delete"])
+                self.mark_dirty([t.name])
                 self.cur.execute(f"delete from {t.name} where {where}", p["delete"])
             else:
                 sets = ", ".join(f"{c} = :s_{c}" for c in p["set"])
@@ -239,11 +318,13 @@ class OracleClone:
         # The prior state that matters: tables read or modified in place
         # (tables that only receive INSERTs need not be copied).
         needed = [t for t in deps if t in touched and touched[t] - {"INSERT"}]
+        diff = diff_tables(proc.tables, before, after)
+        self.mark_dirty(diff)
         return Observation(
             id=uuid.uuid4().hex[:8], proc=proc.name, origin=origin, clock=clock,
             seq_start=dict(seq_start), inputs={k: norm(v) for k, v in inputs.items()},
             outputs=outputs, error=error, pre_state={t: before[t] for t in needed},
-            diff=diff_tables(proc.tables, before, after), trace=events, note=note,
+            diff=diff, trace=events, note=note,
             session=session, step=step,
         )
 

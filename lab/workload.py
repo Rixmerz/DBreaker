@@ -215,3 +215,37 @@ def run_traffic_mssql(clone, procs: list[str], start: date = date(2026, 1, 5),
         if day.day == 1:
             progress(f"  mssql traffic up to {day - timedelta(days=1)}: {len(out)} calls")
     return out
+
+
+def run_traffic_v4(clone, procs: list[str], start: date = date(2026, 1, 5),
+                   end: date = date(2026, 3, 31), seed: int = 41, progress=print) -> list[Observation]:
+    """Statements desk: payments (that create movements) interleaved with customer statements."""
+    rng = random.Random(seed)
+    info = {p: clone.proc(p) for p in procs}
+    pago = clone.proc("pr_aplicar_pago")
+    clone.restore_baseline()
+    seq_base = 60_000
+    out: list[Observation] = []
+    clone.cur.execute("select id from cuentas order by id")
+    ctas = [Decimal(r[0]) for r in clone.cur]
+    day = start
+    while day <= end:
+        if day.weekday() < 5:
+            for _ in range(rng.choice([1, 2, 3])):  # payments feed movimientos (not recorded here)
+                t = datetime(day.year, day.month, day.day, rng.randint(9, 17), rng.randint(0, 59))
+                clone.call(pago, {"p_cuenta_id": rng.choice(ctas), "p_monto": Decimal(rng.choice([5000, 20000, 75000]))},
+                           t, {s: seq_base for s in pago.sequences}, "setup")
+                seq_base += 1_000
+            if "pr_resumen_cliente" in info:
+                for _ in range(rng.choice([1, 2, 3])):
+                    t = datetime(day.year, day.month, day.day, rng.randint(9, 18), rng.randint(0, 59))
+                    desde = datetime(day.year, day.month, 1) if rng.random() < 0.7 else datetime(2025, 12, 1)
+                    cli = Decimal(rng.choice(list(range(1, 23)) + [7, 15]))  # 21-22 do not exist; 7, 15 have no accounts
+                    seqs = {s: seq_base for s in info["pr_resumen_cliente"].sequences}
+                    seq_base += 1_000
+                    out.append(clone.call(info["pr_resumen_cliente"], {"p_cliente_id": cli, "p_desde": desde},
+                                          t, seqs, "traffic"))
+        day += timedelta(days=1)
+        if day.day == 1:
+            progress(f"  v4 traffic up to {day - timedelta(days=1)}: {len(out)} calls")
+    return out

@@ -1,6 +1,8 @@
 """DBreaker CLI.
 
   python -m dbreaker capture   [--procs ...]        simulated production traffic -> corpus
+  python -m dbreaker capture   --calls calls.jsonl  replay a real call log on the clone
+  python -m dbreaker harvest-calls TRACE... --procs P  build a call log from application 10046 traces
   python -m dbreaker dossier   PROC                 dossier for the inference engine
   python -m dbreaker show      PROC [--path P] [--id I] [--origin O] [-n N]
   python -m dbreaker probe     PROC --set k=v ... [--clock ISO] [--patch JSON]
@@ -31,6 +33,7 @@ SUITES = {
     "v1": ("run_traffic", DEFAULT_PROCS),
     "v2": ("run_traffic_v2", ["pr_transferir", "pr_reversar_transferencia"]),
     "v3": ("run_traffic_v3", ["pkg_caja.retirar"]),
+    "v4": ("run_traffic_v4", ["pr_resumen_cliente"]),
     "pg": ("run_traffic_pg", ["fn_registrar_venta"]),  # with DBK_SOURCE=postgres
     "pgclock": ("run_traffic_pg", ["fn_precio_vigente"]),  # DBK_SOURCE=postgres, libfaketime cluster
     "mssql": ("run_traffic_mssql", ["usp_trasladar_stock"]),  # with DBK_SOURCE=sqlserver
@@ -66,13 +69,20 @@ def cmd_capture(a, ws: Workspace):
     import workload  # noqa: PLC0415
 
     from .sources import open_clone
-    fn_name, default_procs = SUITES[a.suite]
-    a.procs = a.procs or default_procs
     clone = open_clone()
     try:
         if not clone.has_baseline():
             clone.save_baseline()
-        obs = getattr(workload, fn_name)(clone, a.procs)
+        if a.calls:  # a real call log instead of a lab workload
+            from .calls import load_calls, replay_calls
+            calls = load_calls(a.calls)
+            a.procs = a.procs or sorted({c["proc"] for c in calls})
+            infos = {p: clone.proc(p) for p in a.procs}
+            obs = replay_calls(clone, calls, infos, independent=a.independent)
+        else:
+            fn_name, default_procs = SUITES[a.suite]
+            a.procs = a.procs or default_procs
+            obs = getattr(workload, fn_name)(clone, a.procs)
         for p in a.procs:
             ws.save_proc(clone.proc(p))
             mine = [o for o in obs if o.proc == p]
@@ -82,6 +92,23 @@ def cmd_capture(a, ws: Workspace):
         clone.restore_baseline()
     finally:
         clone.close()
+
+
+def cmd_harvest_calls(a, ws):
+    """Extract top-level calls from 10046 traces of application sessions into a call log."""
+    from .calls import harvest_calls
+    from .sources import open_clone
+    clone = open_clone()
+    try:
+        procs = {p: clone.proc(p) for p in a.procs}
+    finally:
+        clone.close()
+    texts = [Path(f).read_text(errors="replace") for f in a.traces]
+    calls = harvest_calls(texts, procs)
+    with open(a.output, "w") as f:
+        for c in calls:
+            f.write(json.dumps(c, ensure_ascii=False) + "\n")
+    print(f"{len(calls)} calls from {len(texts)} trace file(s) -> {a.output}")
 
 
 def cmd_dossier(a, ws):
@@ -285,6 +312,13 @@ def main(argv=None) -> int:
     s = sub.add_parser("capture")
     s.add_argument("--suite", choices=sorted(SUITES), default="v1")
     s.add_argument("--procs", nargs="+")
+    s.add_argument("--calls", help="replay a real call log (JSON Lines) instead of a lab workload")
+    s.add_argument("--independent", action="store_true",
+                   help="with --calls: restore the baseline before every call (default: state evolves)")
+    s = sub.add_parser("harvest-calls", help="extract real calls from 10046 traces of the application")
+    s.add_argument("traces", nargs="+")
+    s.add_argument("--procs", nargs="+", required=True)
+    s.add_argument("-o", "--output", default="calls.jsonl")
     s = sub.add_parser("dossier")
     s.add_argument("proc")
     s.add_argument("--per-path", type=int, default=3)
@@ -345,7 +379,7 @@ def main(argv=None) -> int:
     sub.add_parser("report")
     a = ap.parse_args(argv)
     ws = Workspace(a.workdir)
-    fn = globals()[f"cmd_{a.cmd}"]
+    fn = globals()[f"cmd_{a.cmd.replace('-', '_')}"]
     return fn(a, ws) or 0
 
 

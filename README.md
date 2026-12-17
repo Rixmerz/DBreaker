@@ -19,7 +19,7 @@ competing with it.
 
 | Phase (from the plan) | Status |
 | --- | --- |
-| 0 — MVP: reconstruct obfuscated PL/SQL from traces and prove equivalence | **done — yes** (blind Opus agents: 9/9 routines certified across Oracle, PostgreSQL and SQL Server, including triggers, autonomous transactions and package state) |
+| 0 — MVP: reconstruct obfuscated PL/SQL from traces and prove equivalence | **done — yes** (blind Opus agents: 10/10 routines certified across Oracle, PostgreSQL and SQL Server, including triggers, autonomous transactions, package state, joins and GROUP BY) |
 | 1 — Equivalence oracle as a product (certify third-party migrations, coverage) | **done** (`dbreaker shadow`) |
 | 2 — Forensic mode (dump only, no traffic) | **done** (`dbreaker assess`) |
 | 3 — Pure inference and other engines | **done**: PostgreSQL and SQL Server as source engines (blind agents certified), plus row-level capture for large tables, live shadow mode and a cutover router |
@@ -277,6 +277,40 @@ PL/pgSQL gateway function:
 - with the ora2pg-style translation (2/4 regions ready), it learns `p_monto <= 0 → new` and
   keeps everything else on legacy, again with 0 unsafe calls.
 
+## Real-system readiness
+
+What was added for running DBreaker on a real legacy database (runbook:
+[docs/REAL_TEST.md](docs/REAL_TEST.md)):
+
+- **Real calls.** `capture --calls calls.jsonl` replays a log of production calls on the clone
+  (state evolving, or `--independent`). `harvest-calls` builds that log from 10046 traces of
+  the application's sessions, in positional and named notation. Validated by tracing a
+  simulated application (60 calls), harvesting, replaying and checking: 60/60 explained.
+- **Restore at scale.** Only tables dirtied since the last restore are restored, plus their
+  FK children. Oracle can restore with `FLASHBACK TABLE ... TO SCN`, whose cost follows the
+  amount changed, not the table size. `DBK_RESTORE=auto` chooses by schema size.
+- **IR for real SQL:**
+  - joins (`join`/`left_join`, `r.alias.column`) and `GROUP BY`/`HAVING` via `db.aggregate`;
+  - `db.aggregate_one` and scalar `max/min/avg`;
+  - Oracle-semantics `upper/lower/trim/replace/instr/lpad/rpad/to_number/ceil/floor/sign/power/mod/nvl2/decode/to_char_date/to_date/months_between`;
+  - `TIMESTAMP` (second precision), `CLOB` and `PLS_INTEGER` types.
+
+  Each construct is translated to PL/pgSQL and tested IR-vs-PostgreSQL.
+- **Know before you spend.** `assess` marks parameters and columns of types the IR cannot
+  express (`REF CURSOR`, collections, `BOOLEAN`, `BLOB`, ...) as red. It marks SQL constructs
+  seen in the trace that may need work (`CONNECT BY`, analytic functions, `MERGE`, `PIVOT`,
+  regular expressions, `SYSTIMESTAMP`, ...) as amber.
+
+Lab v4 (`pr_resumen_cliente`: joins, GROUP BY, text formatting, `DECODE`, `PLS_INTEGER`,
+`TIMESTAMP` and `CLOB` columns) was reconstructed blind by an Opus agent at `low` effort in
+~1.1 min and ~93k tokens. It was certified EQUIVALENT on 194/194 fresh probes (IR and
+PL/pgSQL). Its feedback led to two IR fixes:
+
+- qualified names in `aggregate` `order_by`, which were silently ignored;
+- `aggregate_one`.
+
+`pr_cuentas_cursor` (`REF CURSOR` output) is correctly reported red by `assess`.
+
 ## Architecture
 
 ```
@@ -322,6 +356,8 @@ logic, implicit type rounding, triggers, autonomous transactions):
 | `pr_transferir` (v2) | `(p_origen IN NUMBER, p_destino IN NUMBER, p_monto IN NUMBER, p_id OUT NUMBER, p_fecha_valor OUT DATE)` |
 | `pr_reversar_transferencia` (v2) | `(p_id IN NUMBER, p_motivo IN VARCHAR2)` |
 | `pkg_caja.retirar` (v3) | `(p_cuenta_id IN NUMBER, p_monto IN NUMBER, p_saldo OUT NUMBER)` — package state |
+| `pr_resumen_cliente` (v4) | `(p_cliente_id IN PLS_INTEGER, p_desde IN DATE, p_resumen OUT VARCHAR2, p_categoria OUT VARCHAR2)` |
+| `pr_cuentas_cursor` (v4) | `(p_cliente_id IN NUMBER, p_rc OUT SYS_REFCURSOR)` — not supported, flagged red |
 
 `lab/install.py` is the **only** code that reads `lab/oracle/blackbox*/*.sql`, and it
 compiles them with `DBMS_DDL.CREATE_WRAPPED`: only obfuscated code remains in the database.
@@ -336,6 +372,8 @@ python -m venv .venv && .venv/bin/pip install -e '.[dev,llm]'
 .venv/bin/python lab/install.py --reset                  # schema + obfuscated procedures
 
 python -m dbreaker capture                               # "production" traffic -> runs/<proc>/
+python -m dbreaker capture --calls calls.jsonl            # replay real calls instead of a lab workload
+python -m dbreaker harvest-calls app.trc --procs P -o calls.jsonl   # real calls from application traces
 python -m dbreaker capture --suite v2 --workdir runs_v2  # lab v2
 python -m dbreaker dossier pr_aplicar_pago --print       # what the inference engine sees
 python -m dbreaker probe pr_evaluar_mora --clock 2026-02-28T23:30:00   # active probing
@@ -356,7 +394,8 @@ Environment: `DBK_ORACLE_DSN`, `DBK_ORACLE_USER`, `DBK_ORACLE_PASSWORD`,
 `DBK_ORACLE_SYS_PASSWORD`, `DBK_PG_DSN`, `DBK_WORKDIR`, `DBK_MODEL`, `DBK_TRACE_READER`,
 `DBK_SEQ_RESET`, `DBK_CAPTURE`, `DBK_ROWS_THRESHOLD`, `DBK_SOURCE`, `DBK_PGSRC_DSN`,
 `DBK_PGSRC_SCHEMA`, `DBK_PGSRC_FAKETIME_FILE`, `DBK_MSSQL_HOST`/`PORT`/`USER`/`PASSWORD`/
-`DATABASE`/`SCHEMA`, `DBK_MSSQL_CLOCK_CMD`, `DBK_MSSQL_CLOCK_RELEASE_CMD`.
+`DATABASE`/`SCHEMA`, `DBK_MSSQL_CLOCK_CMD`, `DBK_MSSQL_CLOCK_RELEASE_CMD`, `DBK_RESTORE`
+(`auto`/`copy`/`flashback`), `DBK_FLASHBACK_ABOVE_ROWS`.
 
 Tests: `pytest` (PostgreSQL and Oracle tests are skipped when unavailable).
 In an ephemeral sandbox without docker compose, `lab/dev-up.sh` starts Docker, PostgreSQL

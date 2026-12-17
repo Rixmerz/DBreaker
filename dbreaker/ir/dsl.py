@@ -24,7 +24,9 @@ from .helpers import HELPERS
 DB_METHODS = {
     "select_one", "select_all", "count", "sum", "insert", "update", "delete",
     "nextval", "sysdate", "col", "autonomous_insert", "session_get", "session_set",
+    "max", "min", "avg", "aggregate", "aggregate_one",
 }
+DB_KWARGS = ("where", "values", "order_by", "join", "left_join", "group_by", "aggs", "having")
 DB_STATEMENTS = {"insert", "update", "delete", "autonomous_insert", "session_set"}
 FUNCS = {k for k in HELPERS if not k.startswith("_")} - {"Decimal", "range"}
 MAX_RANGE = 1000
@@ -107,7 +109,7 @@ class _Validator(ast.NodeVisitor):
                     and type(it.args[0].value) is int and 0 <= it.args[0].value <= MAX_RANGE)
         ok = isinstance(node.target, ast.Name) and (is_range or (
             isinstance(it, ast.Call) and isinstance(it.func, ast.Attribute) and isinstance(it.func.value, ast.Name)
-            and it.func.value.id == "db" and it.func.attr == "select_all"))
+            and it.func.value.id == "db" and it.func.attr in ("select_all", "aggregate")))
         if not ok or node.orelse:
             self.err(node, "for can only iterate 'for r in db.select_all(...)' or "
                            f"'for i in range(N)' with literal N <= {MAX_RANGE} (no else)")
@@ -195,8 +197,11 @@ class _Validator(ast.NodeVisitor):
         self.visit(node.orelse)
 
     def visit_Attribute(self, node):
-        if not isinstance(node.value, ast.Name) or node.value.id == "db":
-            self.err(node, "only reading a row's columns is allowed: row.column")
+        base = node.value
+        if isinstance(base, ast.Attribute):  # joined row: r.alias.column
+            base = base.value
+        if not isinstance(base, ast.Name) or base.id == "db":
+            self.err(node, "only reading a row's columns is allowed: row.column or row.alias.column")
 
     def visit_JoinedStr(self, node):
         for v in node.values:
@@ -225,9 +230,27 @@ class _Validator(ast.NodeVisitor):
         if node.args and not (isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
             self.err(node, "the first argument of db.* must be a literal table/sequence/column name")
         for k in node.keywords:
-            if k.arg not in ("where", "values", "order_by"):
+            if k.arg not in DB_KWARGS:
                 self.err(node, f"unknown argument '{k.arg}'")
+            if k.arg in ("join", "left_join"):
+                ok = isinstance(k.value, (ast.List, ast.Tuple)) and all(
+                    isinstance(e, ast.Tuple) and len(e.elts) == 2 and isinstance(e.elts[0], ast.Constant)
+                    and isinstance(e.elts[1], ast.Dict)
+                    and all(isinstance(x, ast.Constant) for x in e.elts[1].keys + e.elts[1].values)
+                    for e in k.value.elts)
+                if not ok:
+                    self.err(node, f"{k.arg} must be [('table alias', {{'a.col': 'b.col'}}), ...] with literals")
+            if k.arg == "aggs":
+                ok = isinstance(k.value, ast.Dict) and all(
+                    isinstance(key, ast.Constant) and isinstance(v, ast.Tuple) and len(v.elts) == 2
+                    and all(isinstance(x, ast.Constant) and isinstance(x.value, str) for x in v.elts)
+                    for key, v in zip(k.value.keys, k.value.values))
+                if not ok:
+                    self.err(node, "aggs must be {'name': ('sum'|'count'|'min'|'max'|'avg', 'alias.col' or '*')}")
+        literal_kw = {id(k.value) for k in node.keywords if k.arg in ("join", "left_join", "aggs")}
         for a in args[1:] if node.args else args:
+            if id(a) in literal_kw:
+                continue
             if isinstance(a, ast.Dict):
                 for key, val in zip(a.keys, a.values):
                     if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):

@@ -61,7 +61,8 @@ def main(reset: bool) -> None:
         cur = c.cursor()
         for marker, files in (("CLIENTES", ("01_schema.sql", "02_seed.sql")),
                               ("TRANSFERENCIAS", ("03_schema_v2.sql", "04_seed_v2.sql")),
-                              ("RETIROS", ("05_schema_v3.sql",))):
+                              ("RETIROS", ("05_schema_v3.sql",)),
+                              ("REPORTES", ("06_schema_v4.sql",))):
             cur.execute("select count(*) from user_tables where table_name = :t", t=marker)
             if cur.fetchone()[0] == 0:
                 for f in files:
@@ -69,7 +70,7 @@ def main(reset: bool) -> None:
                         cur.execute(st)
                 c.commit()
         # Order: obfuscated procedures first, triggers (cannot be wrapped) last.
-        sources = [f for d in ("blackbox", "blackbox_v2", "blackbox_v3")
+        sources = [f for d in ("blackbox", "blackbox_v2", "blackbox_v3", "blackbox_v4")
                    for f in sorted((HERE / d).glob("*.sql"))]  # package specs sort before bodies
         sources.sort(key=lambda p: p.stem.startswith("trg_"))
         for src in sources:
