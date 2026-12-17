@@ -98,6 +98,30 @@ LANGUAGE sql IMMUTABLE AS $$
   SELECT CASE WHEN array_position(a, NULL) IS NOT NULL THEN NULL ELSE (SELECT max(x) FROM unnest(a) x) END
 $$;
 
+-- Package state (Oracle package globals): per backend, and NOT transactional — it must
+-- survive a rollback, so writes go through an autonomous dblink session.
+CREATE TABLE IF NOT EXISTS compat.pkg_state (
+  pid   int  NOT NULL,
+  name  text NOT NULL,
+  value text,
+  PRIMARY KEY (pid, name)
+);
+CREATE OR REPLACE FUNCTION compat.pkg_get(k text) RETURNS text LANGUAGE sql VOLATILE AS $$
+  SELECT value FROM compat.pkg_state WHERE pid = pg_backend_pid() AND name = k
+$$;
+CREATE OR REPLACE FUNCTION compat.pkg_set(k text, v text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM compat.autonomous(format(
+    'INSERT INTO compat.pkg_state (pid, name, value) VALUES (%s, %L, %L) '
+    'ON CONFLICT (pid, name) DO UPDATE SET value = EXCLUDED.value', pg_backend_pid(), k, v));
+END;
+$$;
+CREATE OR REPLACE FUNCTION compat.pkg_reset() RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM compat.autonomous(format('DELETE FROM compat.pkg_state WHERE pid = %s', pg_backend_pid()));
+END;
+$$;
+
 -- RAISE_APPLICATION_ERROR: the Oracle code travels in HINT.
 CREATE OR REPLACE FUNCTION compat.raise_app_error(code numeric, msg text) RETURNS void
 LANGUAGE plpgsql AS $$

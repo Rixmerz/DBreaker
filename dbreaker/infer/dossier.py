@@ -37,6 +37,11 @@ Data API (`db`):
 - Trigger effects are part of the call's behavior: model them as ordinary
   writes inside the handler.
 - `db.nextval("sequence")`, `db.sysdate()` (current system date-time = SYSDATE)
+- `db.session_get("name", default)` / `db.session_set("name", value)` -> package (session)
+  state, like Oracle package globals: it starts empty on every new database session, carries
+  over between calls of the same session (observations show `session` and `step`), is shared
+  by all routines of the same package, and is NOT undone when a call fails. The default
+  fixes the variable's type (e.g. `db.session_get("total", 0)`).
 - rows: attribute access `row.column` (read-only)
 - where: `{"col": v}` equality; suffixes `__lt __le __gt __ge __ne __in __isnull`.
   Comparing with NULL is never true (SQL semantics).
@@ -85,6 +90,9 @@ def _relevant_rows(o: Observation, table: str, pk: list[str], cap: int = 60) -> 
 
 def render_observation(o: Observation, proc: ProcInfo, max_events: int = 14) -> str:
     lines = [f"### Observation {o.id} ({o.origin}, path {o.path})"]
+    if o.session:
+        lines.append(f"- database session {o.session}, step {o.step} "
+                     f"({'new session' if o.step == 0 else 'same session as the previous step'})")
     lines.append(f"- clock (SYSDATE): {show(o.clock)}"
                  + (f"; sequences start at: {', '.join(f'{k}={v}' for k, v in o.seq_start.items())}"
                     if o.seq_start else ""))

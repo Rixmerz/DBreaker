@@ -7,7 +7,7 @@ import psycopg
 
 from ..config import settings
 from ..generate.compat import COMPAT_SQL
-from ..generate.plpgsql import schema_ddl
+from ..generate.plpgsql import pg_routine_name, schema_ddl
 from ..infer.verifier import Outcome
 from ..model import Observation, ProcInfo, diff_tables
 from ..values import norm
@@ -61,6 +61,8 @@ class PostgresTarget:
         try:
             cur.execute("SELECT set_config('dbreaker.fixed_date', %s, true)", [obs.clock.isoformat(sep=" ")])
             cur.execute("SELECT set_config('dbreaker.autonomous_dsn', %s, true)", [self.dsn])
+            if obs.session is None or obs.step == 0:
+                cur.execute("SELECT compat.pkg_reset()")  # a fresh database session
             # DELETE rather than TRUNCATE: an autonomous write (another session) must not block.
             for t in proc.tables:
                 cur.execute(f"DELETE FROM {s}.{t}")
@@ -80,7 +82,7 @@ class PostgresTarget:
             try:
                 if sig.kind == "FUNCTION":
                     ph = ", ".join(["%s"] * len(args))
-                    cur.execute(f"SELECT {s}.{sig.name}({ph})", args)
+                    cur.execute(f"SELECT {s}.{pg_routine_name(sig.name)}({ph})", args)
                     outputs = {"return": norm(cur.fetchone()[0])}
                 else:
                     ph, vals = [], []
@@ -90,7 +92,7 @@ class PostgresTarget:
                         else:
                             ph.append("%s")
                             vals.append(obs.inputs.get(a.name))
-                    cur.execute(f"CALL {s}.{sig.name}({', '.join(ph)})", vals)
+                    cur.execute(f"CALL {s}.{pg_routine_name(sig.name)}({', '.join(ph)})", vals)
                     outs = [a.name for a in sig.args if a.mode in ("OUT", "IN/OUT")]
                     row = cur.fetchone() if outs else None
                     outputs = {n: norm(v) for n, v in zip(outs, row or [])}

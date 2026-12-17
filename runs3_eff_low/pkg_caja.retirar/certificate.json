@@ -1,0 +1,15 @@
+{
+  "proc": "pkg_caja.retirar",
+  "handler_size": 164,
+  "training_total": 490,
+  "training_passed": 490,
+  "holdout_total": 638,
+  "holdout_ir_passed": 638,
+  "holdout_pg_passed": 638,
+  "holdout_paths": 5,
+  "new_paths": 0,
+  "seed": 31337,
+  "failures": [],
+  "seconds": 62.0,
+  "verdict": "EQUIVALENT"
+}

@@ -8,6 +8,7 @@
   python -m dbreaker infer     PROC                 CEGIS loop with an LLM via API
   python -m dbreaker certify   PROC [handler.py]    holdout: Oracle vs IR vs PL/pgSQL
   python -m dbreaker shadow    PROC code.sql        Phase 1: verify third-party PL/pgSQL
+  python -m dbreaker assess    [--procs ...]        Phase 2: forensic assessment (dump only)
   python -m dbreaker report                         certificate summary
 """
 from __future__ import annotations
@@ -15,7 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -27,6 +28,7 @@ DEFAULT_PROCS = ["pr_aplicar_pago", "pr_calcular_interes", "pr_evaluar_mora", "f
 SUITES = {
     "v1": ("run_traffic", DEFAULT_PROCS),
     "v2": ("run_traffic_v2", ["pr_transferir", "pr_reversar_transferencia"]),
+    "v3": ("run_traffic_v3", ["pkg_caja.retirar"]),
 }
 
 
@@ -120,14 +122,30 @@ def cmd_probe(a, ws):
     store = ws.store(a.proc, "probes")
     n = len(store.load())
     seqs = {s: 500_000 + 1000 * n + 50_000_000 * i for i, s in enumerate(proc.sequences)}
+    steps = [(inputs, clock)]
+    for k, spec in enumerate(a.then or [], start=1):
+        nxt = dict(steps[-1][0])
+        for kv in filter(None, spec.split(",")):
+            key, _, v = kv.partition("=")
+            if key.strip() not in nxt:
+                raise SystemExit(f"'{key}' is not an IN parameter of {proc.signature.describe()}")
+            nxt[key.strip()] = _value(v.strip())
+        steps.append((nxt, clock + timedelta(minutes=3 * k)))
     clone = OracleClone()
     try:
-        o = clone.call(proc, inputs, clock, seqs, "probe", restore=True, patch=patch, note=a.note or "")
+        if len(steps) == 1:
+            obs = [clone.call(proc, inputs, clock, seqs, "probe", restore=True, patch=patch,
+                              note=a.note or "")]
+        else:  # several calls in ONE database session (package state carries over)
+            obs = clone.call_session(proc, steps, seqs, "probe", restore=True, patch=patch,
+                                     note=a.note or "")
         clone.restore_baseline()
     finally:
         clone.close()
-    store.append([o])
-    print(render_observation(o, proc, max_events=a.events))
+    store.append(obs)
+    for o in obs:
+        print(render_observation(o, proc, max_events=a.events))
+        print()
 
 
 def cmd_check(a, ws):
@@ -185,6 +203,13 @@ def cmd_shadow(a, ws):
     return 0 if rep.passed == rep.total else 1
 
 
+def cmd_assess(a, ws):
+    from .assess import assess
+    rows = assess(ws.root, a.procs, n=a.n, seed=a.seed)
+    print(f"{len(rows)} routines; ~{sum(r.effort_hours for r in rows):.0f} h estimated; "
+          f"report: {ws.root / 'ASSESSMENT.md'}")
+
+
 def cmd_report(a, ws):
     rows = []
     for d in sorted(Path(ws.root).iterdir()):
@@ -226,6 +251,9 @@ def main(argv=None) -> int:
     s.add_argument("--clock", help="SYSDATE as ISO, e.g. 2026-01-31T23:30:00")
     s.add_argument("--patch", help='JSON: [{"table":"t","key":{"id":1},"set":{"col":v}}]')
     s.add_argument("--note")
+    s.add_argument("--then", action="append",
+                   help="another call in the same session: 'param=value,param=value' (changes "
+                        "only the given parameters); repeatable")
     s.add_argument("--events", type=int, default=14)
     s = sub.add_parser("check")
     s.add_argument("proc")
@@ -245,6 +273,10 @@ def main(argv=None) -> int:
     s.add_argument("proc")
     s.add_argument("sql")
     s.add_argument("--schema", default="mig")
+    s = sub.add_parser("assess", help="Phase 2: forensic assessment from a restored dump (no traffic)")
+    s.add_argument("--procs", nargs="+")
+    s.add_argument("-n", type=int, default=60, help="synthetic probes per routine")
+    s.add_argument("--seed", type=int, default=1)
     sub.add_parser("report")
     a = ap.parse_args(argv)
     ws = Workspace(a.workdir)

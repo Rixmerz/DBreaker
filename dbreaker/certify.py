@@ -16,7 +16,7 @@ import oracledb
 
 from .explore.probes import ProbeGenerator
 from .generate.plpgsql import transpile
-from .infer.verifier import compare, run as run_ir, verify
+from .infer.verifier import compare, replay, verify
 from .ir import Handler
 from .model import Observation
 from .oracle.clone import OracleClone
@@ -60,12 +60,15 @@ def run_holdout(clone: OracleClone, ws: Workspace, proc_name: str, n: int, seed:
         seqs = {s: seq_base + 50_000 * i for i, s in enumerate(proc.sequences)}
         seq_base += 1000
         try:
-            o = clone.call(proc, p.inputs, p.clock, seqs, "holdout", restore=True, patch=p.patch, note=p.note)
+            if p.more:
+                out += clone.call_session(proc, p.steps(), seqs, "holdout", restore=True, patch=p.patch,
+                                          note=p.note)
+            else:
+                out.append(clone.call(proc, p.inputs, p.clock, seqs, "holdout", restore=True,
+                                      patch=p.patch, note=p.note))
         except oracledb.DatabaseError as e:  # the mutation violated a constraint: invalid probe
             clone.conn.rollback()
             log(f"  probe discarded ({p.note}): {e.args[0].message.splitlines()[0]}")
-            continue
-        out.append(o)
     clone.restore_baseline()
     return out
 
@@ -90,8 +93,8 @@ def certify(ws: Workspace, proc_name: str, handler: Handler, n: int = 150, seed:
         pg.install(proc, code)
         ir_ok = pg_ok = 0
         failures = []
-        for o in holdout:
-            r_ir = compare(o, run_ir(handler, proc, o))
+        for o, ir_out in replay(handler, proc, holdout):
+            r_ir = compare(o, ir_out)
             r_pg = compare(o, pg.run(proc, o))
             ir_ok += not r_ir
             pg_ok += not r_pg

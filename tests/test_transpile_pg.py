@@ -57,3 +57,26 @@ def test_rejects_untranslatable(toy_proc):
         transpile(parse("def handler(db, p_grupo, p_factor):\n    x = None\n"), toy_proc)
     with pytest.raises(TranspileError):
         transpile(parse("def handler(db, p_grupo, p_factor):\n    return {'nope': 1}\n"), toy_proc)
+
+
+def test_pg_session_state_matches_ir(pg, toy_proc, toy_state):
+    """Package state in PostgreSQL survives errors and carries across calls (dblink store)."""
+    from dbreaker.infer.verifier import replay
+    import dataclasses
+    from dbreaker.model import ProcInfo, Signature
+    pkg = ProcInfo(dataclasses.replace(toy_proc.signature, name="pkg_toy.p"), toy_proc.tables,
+                   toy_proc.sequences, True)
+    src = ("def handler(db, p_grupo, p_factor):\n"
+           "    n = db.session_get('n', 0) + 1\n"
+           "    db.session_set('n', n)\n"
+           "    if p_factor is None:\n"
+           "        fail(-20001, 'factor nulo')\n"
+           "    return {'p_total': n * 10, 'p_msg': 'ok'}\n")
+    h = parse(src)
+    pg.install(pkg, transpile(h, pkg, schema="test_mig"))
+    obs = [make_obs(pkg, toy_state, {"p_factor": f}) for f in (D(1), None, D(2), D(3))]
+    for i, o in enumerate(obs):
+        o.session, o.step = "s1", i
+    for o, exp in replay(h, pkg, obs):
+        o.outputs, o.error, o.diff = exp.outputs, exp.error, exp.diff
+        assert compare(o, pg.run(pkg, o)) == [], (o.step, o.inputs)

@@ -120,3 +120,23 @@ def test_sql_three_valued_logic(toy_proc, toy_state):
     assert got.outputs == {"p_total": None, "p_msg": "nononononox"}
     got = run(parse(src), toy_proc, make_obs(toy_proc, toy_state, {"p_grupo": "A", "p_factor": None}))
     assert got.outputs["p_msg"] == "nononoornoxA"
+
+
+def test_session_state_carries_over_and_survives_errors(toy_proc, toy_state):
+    from dbreaker.infer.verifier import replay
+    src = ("def handler(db, p_grupo, p_factor):\n"
+           "    n = db.session_get('n', 0) + 1\n"
+           "    db.session_set('n', n)\n"
+           "    if p_factor is None:\n"
+           "        fail(-20001, 'factor nulo')\n"
+           "    return {'p_total': n, 'p_msg': 'ok'}\n")
+    h = parse(src)
+    obs = [make_obs(toy_proc, toy_state, {"p_factor": f}) for f in (D(1), None, D(1))]
+    for i, o in enumerate(obs):
+        o.session, o.step = "s1", i
+    outs = [got for _, got in replay(h, toy_proc, obs)]
+    assert outs[0].outputs["p_total"] == 1
+    assert outs[1].error["code"] == -20001      # the failed call still bumped the counter
+    assert outs[2].outputs["p_total"] == 3
+    fresh = make_obs(toy_proc, toy_state, {"p_factor": D(1)})  # no session: fresh state
+    assert run(h, toy_proc, fresh).outputs["p_total"] == 1

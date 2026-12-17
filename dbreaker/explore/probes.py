@@ -26,6 +26,11 @@ class Probe:
     clock: datetime
     patch: list[dict] = field(default_factory=list)
     note: str = ""
+    # Further calls in the same session: (inputs, minutes after the first call).
+    more: list[tuple[dict, int]] = field(default_factory=list)
+
+    def steps(self) -> list[tuple[dict, datetime]]:
+        return [(self.inputs, self.clock)] + [(i, self.clock + timedelta(minutes=m)) for i, m in self.more]
 
 
 def calendar_pivots(year: int) -> list[datetime]:
@@ -99,6 +104,8 @@ class ProbeGenerator:
                 return _num_variants(r, Decimal(r.choice(pool)) if pool else Decimal(100))
             return r.choice(pool)
         if arg.data_type in ("VARCHAR2", "CHAR"):
+            if not seen:  # no traffic (forensic mode): borrow strings from the data itself
+                seen = [v for (t, c), vals in self.dom.items() for v in vals if isinstance(v, str)]
             if not seen or r.random() < 0.08:
                 return None
             v = r.choice(seen)
@@ -144,10 +151,24 @@ class ProbeGenerator:
             patches.append({"table": t, "key": {k: row[k] for k in info.pk}, "set": {c.name: v}})
         return patches
 
+    @property
+    def stateful(self) -> bool:
+        """Packaged routines may keep state in package globals: probe them as sessions."""
+        return "." in self.proc.signature.name
+
     def generate(self, n: int) -> list[Probe]:
         out = []
         for i in range(n):
             clock = self._clock()
             inputs = {a.name: self._input(a) for a in self.proc.signature.inputs}
-            out.append(Probe(inputs=inputs, clock=clock, patch=self._patch(clock), note=f"gen#{i}"))
+            more = []
+            if self.stateful:
+                prev = inputs
+                for k in range(self.rng.choice([0, 1, 2, 3, 4, 5])):
+                    nxt = dict(prev) if self.rng.random() < 0.5 else {
+                        a.name: self._input(a) for a in self.proc.signature.inputs}
+                    more.append((nxt, 3 * (k + 1)))
+                    prev = nxt
+            out.append(Probe(inputs=inputs, clock=clock, patch=self._patch(clock), note=f"gen#{i}",
+                             more=more))
         return out

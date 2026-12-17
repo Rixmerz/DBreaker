@@ -41,6 +41,11 @@ def pg_column_type(c) -> str:
     raise TranspileError(f"unsupported column type: {c.data_type}")
 
 
+def pg_routine_name(name: str) -> str:
+    """Packaged routines ("pkg.proc") become "pkg__proc" in the target schema."""
+    return name.lower().replace(".", "__")
+
+
 def schema_ddl(proc: ProcInfo, schema: str = "mig") -> str:
     out = []
     for t in proc.tables.values():
@@ -128,6 +133,13 @@ class _Gen:
                     return "numeric"
                 if f.attr == "sysdate":
                     return "timestamp"
+                if f.attr == "session_get":
+                    if len(e.args) < 2:
+                        raise TranspileError("db.session_get needs a default value (it fixes the type)")
+                    t = self.type_of(e.args[1])
+                    if t is None:
+                        raise TranspileError("db.session_get default must have a known type")
+                    return t
                 if f.attr == "col" and self._dml_table:
                     return self.coltype(self._dml_table, e.args[0].value)
                 if f.attr == "select_one":
@@ -263,6 +275,10 @@ class _Gen:
                 return f"nextval({_lit(e.args[0].value.lower())})::numeric"
             if m == "col":
                 return f"t.{e.args[0].value.lower()}"
+            if m == "session_get":
+                t = self.type_of(e)
+                return (f"coalesce((compat.pkg_get({_lit(self._pkg_key(e.args[0].value))}))::{t}, "
+                        f"{self.expr(e.args[1])})")
             if m == "count":
                 t = self.table(e.args[0])
                 return f"(SELECT count(*) FROM {t.name} t{self.where(t, self._kw(e, 'where', 1))})::numeric"
@@ -403,9 +419,18 @@ class _Gen:
             return self.dml(c, ind)
         raise TranspileError(f"unsupported statement: {type(st).__name__}")
 
+    def _pkg_key(self, var: str) -> str:
+        """Session variables are namespaced by package, so every routine of a package
+        shares them (as Oracle package globals are)."""
+        owner = self.proc.signature.name.rpartition(".")[0] or self.proc.signature.name
+        return f"{owner.lower()}.{var.lower()}"
+
     def dml(self, c: ast.Call, ind: int) -> list[str]:
         p = " " * ind
         m = c.func.attr
+        if m == "session_set":
+            return [f"{p}PERFORM compat.pkg_set({_lit(self._pkg_key(c.args[0].value))}, "
+                    f"({self.expr(c.args[1])})::text);"]
         t = self.table(c.args[0])
         if m == "insert":
             vals = self._kw(c, "values", 1)
@@ -477,7 +502,7 @@ class _Gen:
         for a in sig.args:
             mode = {"IN": "IN", "OUT": "OUT", "IN/OUT": "INOUT"}[a.mode]
             params.append(f"{mode} {a.name} {PG_TYPE.get(a.data_type, 'text')}")
-        head = f"CREATE OR REPLACE {sig.kind} {schema}.{sig.name}({', '.join(params)})"
+        head = f"CREATE OR REPLACE {sig.kind} {schema}.{pg_routine_name(sig.name)}({', '.join(params)})"
         if sig.kind == "FUNCTION":
             head += f"\nRETURNS {PG_TYPE.get(sig.return_type, 'text')}"
             body.append("  PERFORM compat.raise_app_error(-6503, 'PL/SQL: Function returned without value');")

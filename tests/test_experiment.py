@@ -33,3 +33,13 @@ def test_effort_handlers_explain_their_corpus_and_holdout(level, proc):
     for kind in ("traffic", "probes", "holdout"):
         rep = verify(h, info, ws.store(proc, kind).load())
         assert rep.ok, (level, kind, [m.explain() for m in rep.mismatches[:2]])
+
+
+@pytest.mark.parametrize("level", ["low", "medium", "high"])
+def test_v3_package_state_handlers(level):
+    ws = Workspace(RUNS.parent / f"runs3_eff_{level}")
+    proc = "pkg_caja.retirar"
+    h = parse(ws.handler_path(proc).read_text())
+    for kind in ("traffic", "probes", "holdout"):
+        rep = verify(h, ws.proc(proc), ws.store(proc, kind).load())
+        assert rep.ok, (level, kind, [m.explain() for m in rep.mismatches[:2]])

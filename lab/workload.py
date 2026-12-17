@@ -123,3 +123,36 @@ def run_traffic_v2(clone: OracleClone, procs: list[str], start: date = date(2026
         if day.day == 1:
             progress(f"  traffic v2 up to {day - timedelta(days=1)}: {len(out)} calls")
     return out
+
+
+def run_traffic_v3(clone: OracleClone, procs: list[str], start: date = date(2026, 1, 5),
+                   end: date = date(2026, 3, 31), seed: int = 23, progress=print) -> list[Observation]:
+    """Teller windows: each window is one database session with several withdrawals."""
+    rng = random.Random(seed)
+    info = {p: clone.proc(p) for p in procs}
+    clone.restore_baseline()
+    seq_base = 30_000
+    out: list[Observation] = []
+    clone.cur.execute("select id from cuentas order by id")
+    ctas = [Decimal(r[0]) for r in clone.cur]
+    day = start
+    while day <= end:
+        if day.weekday() < 5 and "pkg_caja.retirar" in info:
+            for _ in range(rng.choice([1, 2, 2, 3])):
+                t0 = datetime(day.year, day.month, day.day, rng.randint(9, 16), rng.randint(0, 59))
+                steps = []
+                cta = rng.choice(ctas)
+                for k in range(rng.choice([1, 2, 3, 3, 4, 5, 6])):
+                    if rng.random() < 0.3:
+                        cta = rng.choice(ctas + [Decimal(rng.randint(900, 950))])
+                    monto = Decimal(rng.choice([10000, 20000, 50000, 80000, 100000, 150000, 200000]))
+                    if rng.random() < 0.04:
+                        monto = Decimal(rng.choice([0, -1000]))
+                    steps.append(({"p_cuenta_id": cta, "p_monto": monto}, t0 + timedelta(minutes=4 * k)))
+                seqs = {s: seq_base + 50_000 * i for i, s in enumerate(info["pkg_caja.retirar"].sequences)}
+                seq_base += 1_000
+                out += clone.call_session(info["pkg_caja.retirar"], steps, seqs, "traffic")
+        day += timedelta(days=1)
+        if day.day == 1:
+            progress(f"  v3 traffic up to {day - timedelta(days=1)}: {len(out)} calls")
+    return out

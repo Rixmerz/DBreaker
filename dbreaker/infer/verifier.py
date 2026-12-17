@@ -47,18 +47,21 @@ def first_line(msg: str) -> str:
     return (msg or "").strip().splitlines()[0] if msg else ""
 
 
-def run(h: Handler, proc: ProcInfo, obs: Observation) -> Outcome:
-    db = InMemoryDB(proc.tables, obs.pre_state, obs.clock, obs.seq_start)
+def run(h: Handler, proc: ProcInfo, obs: Observation, session: dict | None = None) -> Outcome:
+    """Replay one observation. ``session`` carries package state between the steps of
+    one database session (it is not rolled back on error, as in Oracle)."""
+    db = InMemoryDB(proc.tables, obs.pre_state, obs.clock, obs.seq_start,
+                    session=session if session is not None else {})
     fn = instantiate(h)
     args = {p: obs.inputs.get(p) for p in h.params}
     try:
         res = fn(db, **args)
     except AppError as e:
-        db.rollback()
-        return Outcome(None, {"code": e.code, "message": e.message}, {})
+        db.rollback()  # autonomous writes survive the rollback and stay in the diff
+        return Outcome(None, {"code": e.code, "message": e.message}, db.diff())
     except ZeroDivisionError:
         db.rollback()
-        return Outcome(None, {"code": -1476, "message": "divisor is equal to zero"}, {})
+        return Outcome(None, {"code": -1476, "message": "divisor is equal to zero"}, db.diff())
     except IRError as e:
         return Outcome(None, None, {}, crash=f"invalid IR usage: {e}")
     except RecursionError:
@@ -88,13 +91,15 @@ def compare(obs: Observation, got: Outcome, check_message: bool = True) -> list[
         elif check_message and -20999 <= exp_err["code"] <= -20000 and first_line(exp_err["message"]) != first_line(got_err["message"]):
             reasons.append(f"expected message {first_line(exp_err['message'])!r}, "
                            f"got {first_line(got_err['message'])!r}")
-        return reasons
-    for k, v in (obs.outputs or {}).items():
-        g = (got.outputs or {}).get(k, "<missing>")
-        if g == "<missing>":
-            reasons.append(f"missing output {k} (expected {show(v)})")
-        elif canon(g) != canon(v):
-            reasons.append(f"output {k}: expected {show(v)}, got {show(g)}")
+    else:
+        for k, v in (obs.outputs or {}).items():
+            g = (got.outputs or {}).get(k, "<missing>")
+            if g == "<missing>":
+                reasons.append(f"missing output {k} (expected {show(v)})")
+            elif canon(g) != canon(v):
+                reasons.append(f"output {k}: expected {show(v)}, got {show(g)}")
+    # The final state is compared on errors too: a failed call must leave no trace,
+    # except for what autonomous transactions committed.
     if canon_diff(obs.diff) != canon_diff(got.diff):
         reasons.append("state diff differs:\n      expected: " + fmt_diff(obs.diff)
                        + "\n      got: " + fmt_diff(got.diff))
@@ -116,11 +121,22 @@ def fmt_diff(d: dict) -> str:
     return "; ".join(parts)
 
 
+def replay(h: Handler, proc: ProcInfo, observations: list[Observation]):
+    """Yield (observation, outcome), carrying package state across the steps of a session."""
+    sessions: dict[str, dict] = {}
+    for o in observations:
+        state = None
+        if o.session:
+            if o.step == 0 or o.session not in sessions:
+                sessions[o.session] = {}
+            state = sessions[o.session]
+        yield o, run(h, proc, o, state)
+
+
 def verify(h: Handler, proc: ProcInfo, observations: list[Observation],
            check_message: bool = True) -> Report:
     mism = []
-    for o in observations:
-        got = run(h, proc, o)
+    for o, got in replay(h, proc, observations):
         reasons = compare(o, got, check_message)
         if reasons:
             mism.append(Mismatch(o, got, reasons))

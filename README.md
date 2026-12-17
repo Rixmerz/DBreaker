@@ -19,10 +19,10 @@ competing with it.
 
 | Phase (from the plan) | Status |
 | --- | --- |
-| 0 — MVP: reconstruct obfuscated PL/SQL from traces and prove equivalence | **done — yes** (blind Opus agents, 6/6 procedures certified) |
+| 0 — MVP: reconstruct obfuscated PL/SQL from traces and prove equivalence | **done — yes** (blind Opus agents, 7/7 procedures certified, including triggers, autonomous transactions and package state) |
 | 1 — Equivalence oracle as a product (certify third-party migrations, coverage) | **done** (`dbreaker shadow`) |
-| 2 — Forensic mode (dump only, no traffic) | see [Phase 2](#phase-2-forensic-mode) |
-| 3 — Pure inference and other engines | see [Roadmap](#roadmap) |
+| 2 — Forensic mode (dump only, no traffic) | **done** (`dbreaker assess`) |
+| 3 — Pure inference without code to read, other source engines | pure inference: done for Oracle (Phase 0 *is* pure inference); other engines: [roadmap](#roadmap) |
 
 ## Phase 0 result: **yes**
 
@@ -100,7 +100,40 @@ correctness knob: start at `low` and escalate only when `check` does not converg
 `certify` fails. `high` produced the shortest program and also found a weakness in the
 certifier itself (all sequences started at the same value), which has been fixed. Caveat:
 one run per level, so no statistical significance; harder procedures may separate the
-levels (see [lab v3](#lab-v3-package-state)).
+levels — lab v3 below tried exactly that.
+
+## Lab v3: package state
+
+`pkg_caja.retirar` lives in a package whose body keeps **session globals**: a running total
+per database session (cap 500,000) and a call counter that adds a 300 fee on every third
+counted withdrawal. Its behavior depends on earlier calls in the same session, so it cannot
+be explained call by call. DBreaker now:
+
+- captures traffic and probes as **database sessions** (`session`, `step` on each
+  observation; `DBMS_SESSION.RESET_PACKAGE` starts a fresh session);
+- offers session variables in the IR (`db.session_get/session_set`), not undone on errors,
+  shared by all routines of a package; the verifier carries them across the steps of a
+  session;
+- emulates them in PostgreSQL with a per-backend store written through an autonomous
+  `dblink` session, because Oracle package state survives rollbacks;
+- generates multi-call session probes; the CLI exposes `probe ... --then 'p=v,...'`.
+
+A stateless handler explains only 399/457 traffic observations; the reference handler with
+session state explains all of them and is certified on IR and PostgreSQL.
+
+Blind run, three Opus agents again, same holdout (200 probe sessions = 638 calls):
+
+| Effort | Verdict | Holdout IR / PL/pgSQL (calls) | Own probe calls | Tool calls | Tokens | Time | Size |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| low | EQUIVALENT | 638/638 | 33 | 7 | ~95k | ~1.0 min | 164 |
+| medium | EQUIVALENT | 638/638 | 53 | 15 | ~106k | ~2.3 min | 164 |
+| high | EQUIVALENT | 638/638 | 56 | 17 | ~127k | ~2.3 min | 170 |
+
+All three found the non-obvious details by probing sessions: the counter only advances for
+calls that get past the account read (an insufficient-balance failure still uses up a
+position), the cap counts amounts but not fees, and failed calls do not add to the total.
+The conclusion from lab v2 holds: **`low` is sufficient and cheapest** for this class of
+logic; escalate only when `check` stalls.
 
 ## Oracle versions
 
@@ -135,6 +168,26 @@ verifier marks two regions as not ready:
 
 The other two regions are certified ready.
 
+## Phase 2: forensic mode
+
+`python -m dbreaker assess` sizes a migration from a **restored dump with no production
+traffic**: dictionary facts (wrapped, packaged, dependencies, triggers, references to
+`UTL_HTTP`/`UTL_FILE`/`DBMS_SCHEDULER`/... and database links), synthetic probes drawn from
+the dump's own data domains, a path-saturation curve, observed error codes, commits inside
+the call and trigger SQL. Each routine gets a readiness tier (green/amber/red) and an
+explainable effort estimate. On the lab (9 routines, 40 probes each, 47 s):
+
+| routine | tier | paths found | flags | est. hours |
+| --- | --- | --- | --- | --- |
+| `pr_transferir` | amber | 6 | triggers | 19.0 |
+| `pkg_caja.retirar` | amber | 5 | package state? | 16.5 |
+| `pr_calcular_interes` | amber | 4 | discovery not saturated | 15.5 |
+| `pr_reversar_transferencia` | amber | 3 | commit inside, triggers | 14.5 |
+| `pr_aplicar_pago` | green | 4 | — | 11.0 |
+| `pr_evaluar_mora` | green | 3 | — | 11.0 |
+
+(Full report: `assessment_lab/ASSESSMENT.md`.) It is a sizing aid, not a certificate.
+
 ## Architecture
 
 ```
@@ -160,6 +213,7 @@ Legacy Oracle ──► Capture ──────────► Inference engi
 | Active exploration | `dbreaker/explore/probes.py` | Source-free probes: calendar pivots (month/year end, leap day), mutations of dependent rows (parameter tables included), NULLs, missing keys, boundaries, short strings. Coverage measured by *trace paths* (set of SQL statements executed) |
 | Differential verification | `dbreaker/certify.py`, `dbreaker/postgres/target.py` | Fresh probes generated at certification, run on the original Oracle and replayed in the IR and in PostgreSQL; compares error, outputs and final state diff |
 | Shadow verifier (Phase 1) | `dbreaker/shadow.py` | Certifies third-party PL/pgSQL per behavior region |
+| Forensic assessment (Phase 2) | `dbreaker/assess.py` | Dump-only inventory, risk flags, path saturation, effort estimate |
 
 ## Lab
 
@@ -175,6 +229,7 @@ logic, implicit type rounding, triggers, autonomous transactions):
 | `fn_categoria_riesgo` | `(p_cliente_id IN NUMBER) RETURN VARCHAR2` |
 | `pr_transferir` (v2) | `(p_origen IN NUMBER, p_destino IN NUMBER, p_monto IN NUMBER, p_id OUT NUMBER, p_fecha_valor OUT DATE)` |
 | `pr_reversar_transferencia` (v2) | `(p_id IN NUMBER, p_motivo IN VARCHAR2)` |
+| `pkg_caja.retirar` (v3) | `(p_cuenta_id IN NUMBER, p_monto IN NUMBER, p_saldo OUT NUMBER)` — package state |
 
 `lab/install.py` is the **only** code that reads `lab/oracle/blackbox*/*.sql`, and it
 compiles them with `DBMS_DDL.CREATE_WRAPPED`: only obfuscated code remains in the database.
@@ -196,6 +251,7 @@ python -m dbreaker check pr_aplicar_pago runs/pr_aplicar_pago/handler.py --save
 python -m dbreaker infer pr_aplicar_pago                 # CEGIS loop with an LLM (ANTHROPIC_API_KEY)
 python -m dbreaker certify pr_aplicar_pago -n 150        # holdout: Oracle vs IR vs PL/pgSQL
 python -m dbreaker shadow pr_aplicar_pago code.sql       # Phase 1: certify third-party PL/pgSQL
+python -m dbreaker assess --workdir assessment            # Phase 2: forensic assessment (no traffic)
 python -m dbreaker report
 ```
 
@@ -204,6 +260,8 @@ Environment: `DBK_ORACLE_DSN`, `DBK_ORACLE_USER`, `DBK_ORACLE_PASSWORD`,
 `DBK_SEQ_RESET`.
 
 Tests: `pytest` (PostgreSQL and Oracle tests are skipped when unavailable).
+In an ephemeral sandbox without docker compose, `lab/dev-up.sh` starts Docker, PostgreSQL
+and the Oracle lab container.
 
 ## Known limits
 
@@ -212,8 +270,23 @@ Tests: `pytest` (PostgreSQL and Oracle tests are skipped when unavailable).
 - `FIXED_DATE` freezes `SYSDATE` but not `SYSTIMESTAMP`.
 - Non-terminating divisions are matched at 38 significant digits; Oracle may internally use
   up to 40.
-- Not modeled yet: effects outside the database (`UTL_HTTP`, `UTL_FILE`) and foreign keys on
-  the target.
+- Not modeled yet: effects outside the database (`UTL_HTTP`, `UTL_FILE`; `assess` flags them
+  as red), foreign keys on the target, and package state read by a *different* routine of the
+  same package within one session (supported by the IR/PG store, but certification replays
+  one routine at a time).
+- Package-state emulation in PostgreSQL is keyed by backend PID; a connection pool must call
+  `compat.pkg_reset()` when it hands a connection to a new logical session.
 - The prior state is captured in full for the tables read: fine for the lab; large tables
   would need capturing only the rows the trace touches.
 - Blind-experiment isolation is by protocol, not by sandbox.
+
+## Roadmap
+
+- **Other source engines (Phase 3):** the capture layer is the only engine-specific part.
+  PostgreSQL sources would use `pg_stat_statements`, logical decoding and `pgaudit`; SQL
+  Server would use Extended Events and CDC. The IR, verifier, explorer and certificates are
+  engine-neutral.
+- **Cutover router:** route by behavior region, using the shadow report to keep regions
+  that are not ready on the legacy system.
+- **Live shadow mode:** compare production calls in real time, not only replays.
+- **Large tables:** capture only the rows that the trace touches.

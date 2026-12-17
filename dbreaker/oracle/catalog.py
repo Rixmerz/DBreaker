@@ -35,26 +35,45 @@ def table_info(conn, name: str) -> Table:
 
 
 def proc_info(conn, name: str) -> ProcInfo:
+    """Catalog information for a standalone routine or a packaged one ("pkg.proc")."""
     cur = conn.cursor()
-    cur.execute("select object_type from user_objects where object_name = upper(:p) "
-                "and object_type in ('PROCEDURE','FUNCTION')", p=name)
-    row = cur.fetchone()
-    if not row:
-        raise LookupError(f"procedure {name} not found")
-    kind = row[0]
-    cur.execute("""select argument_name, in_out, data_type, position from user_arguments
-                    where object_name = upper(:p) and package_name is null and data_level = 0
-                    order by position""", p=name)
+    pkg, _, sub = name.rpartition(".")
+    if pkg:
+        cur.execute("""select min(subprogram_id), max(case when position = 0 and argument_name is null
+                                                           then 1 else 0 end)
+                         from user_arguments where package_name = upper(:k) and object_name = upper(:p)""",
+                    k=pkg, p=sub)
+        sp_id, is_fn = cur.fetchone()
+        if sp_id is None:
+            raise LookupError(f"procedure {name} not found")
+        kind = "FUNCTION" if is_fn else "PROCEDURE"
+        cur.execute("""select argument_name, in_out, data_type, position from user_arguments
+                        where package_name = upper(:k) and object_name = upper(:p)
+                          and subprogram_id = :i and data_level = 0 and data_type is not null
+                        order by position""", k=pkg, p=sub, i=sp_id)
+        owner_obj = pkg
+    else:
+        cur.execute("select object_type from user_objects where object_name = upper(:p) "
+                    "and object_type in ('PROCEDURE','FUNCTION')", p=name)
+        row = cur.fetchone()
+        if not row:
+            raise LookupError(f"procedure {name} not found")
+        kind = row[0]
+        cur.execute("""select argument_name, in_out, data_type, position from user_arguments
+                        where object_name = upper(:p) and package_name is null and data_level = 0
+                        order by position""", p=name)
+        owner_obj = name
     args, ret = [], None
     for an, mode, dt, pos in cur:
         if pos == 0 and an is None:
             ret = dt
         else:
             args.append(Argument(name=an.lower(), mode=mode, data_type=dt))
-    table_names, seq_names = dependency_closure(conn, name)
+    table_names, seq_names = dependency_closure(conn, owner_obj)
     tables = {t.lower(): table_info(conn, t) for t in table_names}
     seqs = [s.lower() for s in seq_names]
-    cur.execute("select text from user_source where name = upper(:p) and line = 1", p=name)
+    cur.execute("select text from user_source where name = upper(:p) and line = 1 "
+                "order by decode(type, 'PACKAGE BODY', 0, 1)", p=owner_obj)
     first = (cur.fetchone() or [""])[0]
     return ProcInfo(signature=Signature(name=name.lower(), kind=kind, args=args, return_type=ret),
                     tables=tables, sequences=seqs, wrapped=" wrapped" in first.lower())

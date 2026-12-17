@@ -62,3 +62,25 @@ def test_patch_and_restore(clone):
     clone.restore_baseline()
     base = next(r for r in clone.snapshot(["clientes"])["clientes"] if r["id"] == 1)
     assert base["segmento"] == "PERSONA"
+
+
+def test_packaged_routine_catalog_and_session_state(clone):
+    p = clone.proc("pkg_caja.retirar")
+    assert p.wrapped and p.signature.kind == "PROCEDURE"
+    assert set(p.tables) == {"cuentas", "retiros"}
+    steps = [({"p_cuenta_id": D(102), "p_monto": D(1000)}, datetime(2026, 2, 2, 10, k)) for k in range(3)]
+    obs = clone.call_session(p, steps, {"seq_retiros": 100}, "test", restore=True,
+                             patch=[{"table": "cuentas", "key": {"id": D(102)}, "set": {"saldo_favor": D(100000)}}])
+    assert [o.step for o in obs] == [0, 1, 2] and len({o.session for o in obs}) == 1
+    # the third call in the session carries a fee (package state), the first does not
+    fees = [o.diff["retiros"]["ins"][0]["cargo"] for o in obs]
+    assert fees[0] == 0 and fees[2] > 0
+
+
+def test_forensic_assessment(tmp_path, clone):
+    from dbreaker.assess import assess
+    rows = assess(tmp_path, ["pr_aplicar_pago", "pkg_caja.retirar"], n=15, log=lambda *_: None)
+    by = {r.name: r for r in rows}
+    assert by["pr_aplicar_pago"].wrapped and by["pr_aplicar_pago"].paths >= 2
+    assert by["pkg_caja.retirar"].packaged and by["pkg_caja.retirar"].tier in ("amber", "red")
+    assert (tmp_path / "ASSESSMENT.md").exists()

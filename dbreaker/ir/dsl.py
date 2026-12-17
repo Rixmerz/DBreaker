@@ -23,9 +23,9 @@ from .helpers import HELPERS
 
 DB_METHODS = {
     "select_one", "select_all", "count", "sum", "insert", "update", "delete",
-    "nextval", "sysdate", "col", "autonomous_insert",
+    "nextval", "sysdate", "col", "autonomous_insert", "session_get", "session_set",
 }
-DB_STATEMENTS = {"insert", "update", "delete", "autonomous_insert"}
+DB_STATEMENTS = {"insert", "update", "delete", "autonomous_insert", "session_set"}
 FUNCS = {k for k in HELPERS if not k.startswith("_")} - {"Decimal", "range"}
 MAX_RANGE = 1000
 

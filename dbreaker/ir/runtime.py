@@ -104,7 +104,7 @@ def parse_where(where: dict | None) -> list[tuple[str, str, Any]]:
 
 class InMemoryDB:
     def __init__(self, tables: dict[str, Table], state: dict[str, list[dict]],
-                 clock: datetime, seq_start: dict[str, int]):
+                 clock: datetime, seq_start: dict[str, int], session: dict | None = None):
         self.tables = {k.lower(): v for k, v in tables.items()}
         self.before = {t: [dict(r) for r in state.get(t, [])] for t in self.tables}
         self.data = copy.deepcopy(self.before)
@@ -112,6 +112,9 @@ class InMemoryDB:
         self.seq = {k.lower(): int(v) for k, v in seq_start.items()}
         self.reads: list[tuple[str, str]] = []
         self.autonomous: list[tuple[str, dict]] = []
+        # Package state of the database session: shared by the calls of one session and
+        # NOT transactional (it survives errors), like package globals in Oracle.
+        self.session = session if session is not None else {}
 
     # ---------------------------------------------------------------- reads
     def _table(self, name: str) -> Table:
@@ -258,6 +261,16 @@ class InMemoryDB:
         v = self.seq[s]
         self.seq[s] += 1
         return Decimal(v)
+
+    def session_get(self, name: str, default=None):
+        """Read a package (session) variable; ``default`` if it was never set."""
+        return self.session.get(name.lower(), default)
+
+    def session_set(self, name: str, value) -> None:
+        """Write a package (session) variable."""
+        if isinstance(value, (Row, Col)):
+            raise IRError("session variables hold scalar values only")
+        self.session[name.lower()] = norm(value) if not isinstance(value, bool) else value
 
     def sysdate(self) -> datetime:
         return self.clock

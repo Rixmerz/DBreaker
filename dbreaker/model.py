@@ -157,6 +157,9 @@ class Observation:
     diff: Diff
     trace: list[SqlEvent] = field(default_factory=list)
     note: str = ""
+    # Calls made in the same database session (package state carries over between steps).
+    session: str | None = None
+    step: int = 0
 
     @property
     def path(self) -> str:
@@ -179,7 +182,7 @@ class Observation:
             "error": self.error, "pre_state": encode(self.pre_state),
             "diff": encode(self.diff),
             "trace": [{**asdict(e), "binds": encode(e.binds)} for e in self.trace],
-            "note": self.note,
+            "note": self.note, "session": self.session, "step": self.step,
         }
 
     @staticmethod
@@ -189,7 +192,7 @@ class Observation:
             seq_start=d["seq_start"], inputs=decode(d["inputs"]), outputs=decode(d["outputs"]),
             error=d["error"], pre_state=decode(d["pre_state"]), diff=decode(d["diff"]),
             trace=[SqlEvent(**{**e, "binds": decode(e["binds"])}) for e in d["trace"]],
-            note=d.get("note", ""),
+            note=d.get("note", ""), session=d.get("session"), step=d.get("step", 0),
         )
 
     def summary(self) -> str:

@@ -198,11 +198,15 @@ class OracleClone:
 
     def call(self, proc: ProcInfo, inputs: dict, clock: datetime, seq_start: dict[str, int],
              origin: str, *, restore: bool = False, patch: list[dict] | None = None,
-             note: str = "") -> Observation:
+             note: str = "", session: str | None = None, step: int = 0) -> Observation:
+        """One traced call. Without ``session`` (or at step 0) the package state is reset,
+        so the observation behaves as if made on a fresh database session."""
         if restore:
             self.restore_baseline()
         if patch:
             self.apply_patch(patch)
+        if session is None or step == 0:
+            self.reset_session_state()
         self.set_clock(clock)
         self.set_sequences(seq_start)
         deps = list(proc.tables)
@@ -227,4 +231,23 @@ class OracleClone:
             seq_start=dict(seq_start), inputs={k: norm(v) for k, v in inputs.items()},
             outputs=outputs, error=error, pre_state={t: before[t] for t in needed},
             diff=diff_tables(proc.tables, before, after), trace=events, note=note,
+            session=session, step=step,
         )
+
+    def reset_session_state(self) -> None:
+        """Discard package state (globals) as a brand-new session would."""
+        self.cur.execute("begin dbms_session.reset_package; end;")
+        # reset_package also clears session-level settings we depend on.
+        self.cur.execute("alter session set session_cached_cursors = 0")
+
+    def call_session(self, proc: ProcInfo, steps: list[tuple[dict, datetime]], seq_start: dict[str, int],
+                     origin: str, *, restore: bool = False, patch: list[dict] | None = None,
+                     note: str = "", seq_step: int = 100) -> list[Observation]:
+        """A sequence of calls in the same session (package state carries over)."""
+        sid = uuid.uuid4().hex[:8]
+        out = []
+        for i, (inputs, clock) in enumerate(steps):
+            seqs = {k: v + i * seq_step for k, v in seq_start.items()}
+            out.append(self.call(proc, inputs, clock, seqs, origin, restore=restore and i == 0,
+                                 patch=patch if i == 0 else None, note=note, session=sid, step=i))
+        return out

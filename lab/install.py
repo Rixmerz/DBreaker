@@ -59,7 +59,8 @@ def main(reset: bool) -> None:
     with connect() as c:
         cur = c.cursor()
         for marker, files in (("CLIENTES", ("01_schema.sql", "02_seed.sql")),
-                              ("TRANSFERENCIAS", ("03_schema_v2.sql", "04_seed_v2.sql"))):
+                              ("TRANSFERENCIAS", ("03_schema_v2.sql", "04_seed_v2.sql")),
+                              ("RETIROS", ("05_schema_v3.sql",))):
             cur.execute("select count(*) from user_tables where table_name = :t", t=marker)
             if cur.fetchone()[0] == 0:
                 for f in files:
@@ -67,7 +68,8 @@ def main(reset: bool) -> None:
                         cur.execute(st)
                 c.commit()
         # Order: obfuscated procedures first, triggers (cannot be wrapped) last.
-        sources = sorted((HERE / "blackbox").glob("*.sql")) + sorted((HERE / "blackbox_v2").glob("*.sql"))
+        sources = [f for d in ("blackbox", "blackbox_v2", "blackbox_v3")
+                   for f in sorted((HERE / d).glob("*.sql"))]  # package specs sort before bodies
         sources.sort(key=lambda p: p.stem.startswith("trg_"))
         for src in sources:
             ddl = src.read_text().strip().rstrip("/").strip()
@@ -79,7 +81,8 @@ def main(reset: bool) -> None:
                 cur.callproc("dbms_ddl.create_wrapped", [ddl])
                 print(f"installed (obfuscated): {src.stem}")
         cur.execute("select object_name, status from user_objects "
-                    "where object_type in ('PROCEDURE','FUNCTION','TRIGGER') order by 1")
+                    "where object_type in ('PROCEDURE','FUNCTION','TRIGGER','PACKAGE','PACKAGE BODY') "
+                    "order by 1")
         for name, status in cur:
             print(f"  {name:24s} {status}")
             if status != "VALID":
