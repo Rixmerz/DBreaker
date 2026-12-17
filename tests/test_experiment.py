@@ -20,3 +20,16 @@ def test_agent_handler_explains_training_and_holdout(proc):
     for kind in ("traffic", "probes", "holdout"):
         rep = verify(h, info, ws.store(proc, kind).load())
         assert rep.ok, (kind, [m.explain() for m in rep.mismatches[:2]])
+
+
+EFFORT = [(lv, p) for lv in ("low", "medium", "high") for p in ("pr_transferir", "pr_reversar_transferencia")]
+
+
+@pytest.mark.parametrize("level,proc", EFFORT)
+def test_effort_handlers_explain_their_corpus_and_holdout(level, proc):
+    ws = Workspace(RUNS.parent / f"runs_eff_{level}")
+    h = parse(ws.handler_path(proc).read_text())
+    info = ws.proc(proc)
+    for kind in ("traffic", "probes", "holdout"):
+        rep = verify(h, info, ws.store(proc, kind).load())
+        assert rep.ok, (level, kind, [m.explain() for m in rep.mismatches[:2]])

@@ -119,7 +119,7 @@ def cmd_probe(a, ws):
     clock = datetime.fromisoformat(a.clock) if a.clock else datetime(2026, 1, 15, 12, 0, 0)
     store = ws.store(a.proc, "probes")
     n = len(store.load())
-    seqs = {s: 500_000 + 1000 * n for s in proc.sequences}
+    seqs = {s: 500_000 + 1000 * n + 50_000_000 * i for i, s in enumerate(proc.sequences)}
     clone = OracleClone()
     try:
         o = clone.call(proc, inputs, clock, seqs, "probe", restore=True, patch=patch, note=a.note or "")

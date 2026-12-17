@@ -1,0 +1,15 @@
+{
+  "proc": "pr_reversar_transferencia",
+  "handler_size": 250,
+  "training_total": 70,
+  "training_passed": 70,
+  "holdout_total": 118,
+  "holdout_ir_passed": 118,
+  "holdout_pg_passed": 118,
+  "holdout_paths": 3,
+  "new_paths": 1,
+  "seed": 9,
+  "failures": [],
+  "seconds": 8.9,
+  "verdict": "EQUIVALENTE"
+}

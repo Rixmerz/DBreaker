@@ -1,0 +1,15 @@
+{
+  "proc": "pr_transferir",
+  "handler_size": 383,
+  "training_total": 299,
+  "training_passed": 299,
+  "holdout_total": 199,
+  "holdout_ir_passed": 199,
+  "holdout_pg_passed": 199,
+  "holdout_paths": 7,
+  "new_paths": 0,
+  "seed": 777,
+  "failures": [],
+  "seconds": 15.8,
+  "verdict": "EQUIVALENTE"
+}

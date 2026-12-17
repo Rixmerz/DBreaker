@@ -56,7 +56,8 @@ def run_holdout(clone: OracleClone, ws: Workspace, proc_name: str, n: int, seed:
     out = []
     seq_base = 900_000
     for p in gen.generate(n):
-        seqs = {s: seq_base for s in proc.sequences}
+        # Inicios distintos por secuencia: así se distingue qué secuencia alimenta cada columna.
+        seqs = {s: seq_base + 50_000 * i for i, s in enumerate(proc.sequences)}
         seq_base += 1000
         try:
             o = clone.call(proc, p.inputs, p.clock, seqs, "holdout", restore=True, patch=p.patch, note=p.note)

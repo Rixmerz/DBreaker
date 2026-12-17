@@ -61,6 +61,68 @@ conociendo la fuente. Reproducen el 100% del tráfico en el IR y en PostgreSQL, 
 con un error sutil (sin el redondeo de la tasa) queda rechazado por el tráfico (120/148).
 
 
+## Laboratorio v2 y nivel de esfuerzo de Opus
+
+El laboratorio v2 agrega dos procedimientos con los "problemas difíciles" del plan:
+
+- `pr_transferir` usa comisiones por tramo y segmento con mínimo y máximo, y un límite
+  diario. Calcula la fecha valor con un corte a las 14:00, saltando fines de semana y
+  feriados. Además, un trigger (que delega en código ofuscado) escribe la auditoría.
+- `pr_reversar_transferencia` registra en una bitácora con `PRAGMA AUTONOMOUS_TRANSACTION`.
+  Esa escritura sobrevive aunque la llamada termine en error.
+
+Para medir qué nivel de esfuerzo conviene, se lanzaron tres agentes Opus a ciegas en
+paralelo. Cada uno tenía su propio clon Oracle y recibió el mismo corpus y el mismo encargo.
+Los tres se certificaron con las mismas 200 sondas holdout por procedimiento. Cada
+secuencia arranca en un valor distinto, para distinguir qué secuencia alimenta cada columna.
+
+| Esfuerzo | Veredicto | Holdout IR / PL/pgSQL | Sondas propias | Llamadas a herramientas | Tokens | Tiempo | Tamaño (transferir / reversar) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| low | EQUIVALENTE ×2 | 199/199 y 198/198 | 36 | 21 | ~143 mil | ~3,1 min | 409 / 240 |
+| medium | EQUIVALENTE ×2 | 199/199 y 198/198 | 77 | 36 | ~175 mil | ~5,3 min | 416 / 247 |
+| high | EQUIVALENTE ×2 | 199/199 y 198/198 | 67 | 43 | ~192 mil | ~6,3 min | 383 / 240 |
+
+Lectura: con estas herramientas, **`low` basta y es el más barato**. Usó ~25% menos tokens
+y tardó la mitad que `high`. Como el verificador rechaza cualquier error, el esfuerzo es un
+control de costo, no de corrección. Conviene empezar en `low` y subir solo si `check` no
+converge o `certify` falla. `high` produjo el programa más corto y además detectó una
+debilidad del propio certificador: las secuencias arrancaban todas en el mismo valor. Esa
+debilidad ya está corregida. Advertencia: hay una sola corrida por nivel, así que no hay
+significancia estadística, y procedimientos más difíciles podrían separar los niveles.
+
+## Versiones de Oracle
+
+| Versión | Laboratorio v1 (4 procs) | v2 (trigger + autónoma) | Handlers del agente inferidos en 26ai |
+| --- | --- | --- | --- |
+| 26ai Free 23.26 | EQUIVALENTE | EQUIVALENTE | — (origen) |
+| 21c XE | EQUIVALENTE | EQUIVALENTE | 100% del tráfico y holdout |
+| 18c XE | EQUIVALENTE | EQUIVALENTE | 100% del tráfico y holdout |
+
+El comportamiento inferido en una versión es portable a las otras. Para versiones sin
+`V$DIAG_TRACE_FILE_CONTENTS` (anteriores a 12.2) o sin `ALTER SEQUENCE ... RESTART`
+(anteriores a 18c), el clon cambia solo a otra vía:
+
+- lee la traza vía BFILE (requiere `CREATE ANY DIRECTORY`);
+- reinicia secuencias moviéndolas con `INCREMENT BY`.
+
+Ambas vías se probaron forzándolas en 18c (`DBK_TRACE_READER=bfile`,
+`DBK_SEQ_RESET=increment`). 11g requiere el modo thick de python-oracledb (Instant
+Client) y no se probó.
+
+## Fase 1: verificador en sombra para migraciones de terceros
+
+`python -m dbreaker shadow <proc> codigo.sql` instala PL/pgSQL escrito por cualquiera
+(ora2pg, SCT, un LLM o una persona) y lo compara contra todo lo observado del Oracle
+original. El reporte se agrupa por **región de comportamiento**, es decir, por camino de
+traza y resultado. Para cada región indica si está lista para el corte o no, con
+contraejemplos. Con `examples/pr_aplicar_pago.ora2pg_style.sql`, una traducción literal
+con trampas típicas, el verificador marca dos regiones como no listas:
+
+- la región de éxito, porque falta el redondeo implícito de `%TYPE`;
+- la de -20001, porque `||` con NULL anula el mensaje en PostgreSQL.
+
+Las otras dos regiones quedan listas.
+
 ## Arquitectura
 
 ```
@@ -121,6 +183,9 @@ python -m dbreaker report
 Variables: `DBK_ORACLE_DSN`, `DBK_ORACLE_USER`, `DBK_ORACLE_PASSWORD`,
 `DBK_ORACLE_SYS_PASSWORD`, `DBK_PG_DSN`, `DBK_WORKDIR`, `DBK_MODEL`.
 
+Laboratorio v2: `python -m dbreaker capture --suite v2`.
+Verificación de terceros: `python -m dbreaker shadow PROC codigo.sql`.
+
 Tests: `pytest` (los de PostgreSQL y Oracle se saltan si no están disponibles).
 
 ## Límites conocidos
@@ -130,8 +195,9 @@ Tests: `pytest` (los de PostgreSQL y Oracle se saltan si no están disponibles).
 - `FIXED_DATE` congela `SYSDATE` pero no `SYSTIMESTAMP`.
 - La precisión de divisiones no exactas se iguala a 38 dígitos significativos; Oracle
   internamente puede usar hasta 40.
-- No se modelan aún: estado de paquete, transacciones autónomas, efectos fuera de la base
-  (`UTL_HTTP`, `UTL_FILE`), triggers en cascada, claves foráneas en el destino.
+- Ya se modelan triggers en cascada y transacciones autónomas (estas se emulan con `dblink`
+  en PostgreSQL). No se modelan aún: estado de paquete entre llamadas de una sesión,
+  efectos fuera de la base (`UTL_HTTP`, `UTL_FILE`) y claves foráneas en el destino.
 - El estado previo se captura completo para las tablas leídas: válido para el
   laboratorio; en tablas grandes habría que capturar solo las filas que la traza toca.
 - El aislamiento del experimento ciego es por protocolo (ver abajo), no por un sandbox.
