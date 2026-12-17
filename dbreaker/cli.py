@@ -7,6 +7,7 @@
   python -m dbreaker check     PROC handler.py      ¿explica todas las observaciones?
   python -m dbreaker infer     PROC                 bucle CEGIS con LLM vía API
   python -m dbreaker certify   PROC [handler.py]    holdout: Oracle vs IR vs PL/pgSQL
+  python -m dbreaker shadow    PROC codigo.sql      Fase 1: verifica PL/pgSQL de terceros
   python -m dbreaker report                         resumen de certificados
 """
 from __future__ import annotations
@@ -174,6 +175,16 @@ def cmd_certify(a, ws):
     return 0 if c.verdict == "EQUIVALENTE" else 1
 
 
+def cmd_shadow(a, ws):
+    from .shadow import verify_external
+    rep = verify_external(ws, a.proc, a.sql, schema=a.schema)
+    print(f"{a.proc}: {rep.verdict} — {rep.passed}/{rep.total} observaciones")
+    for r in sorted(rep.regions, key=lambda r: (r.ready, -r.total)):
+        print(f"  {'listo   ' if r.ready else 'NO listo'} {r.path} {r.outcome:12s} {r.passed}/{r.total}")
+    print(f"reporte: {ws.dir(a.proc) / 'SHADOW_REPORT.md'}")
+    return 0 if rep.passed == rep.total else 1
+
+
 def cmd_report(a, ws):
     rows = []
     for d in sorted(Path(ws.root).iterdir()):
@@ -230,6 +241,10 @@ def main(argv=None) -> int:
     s.add_argument("handler", nargs="?")
     s.add_argument("-n", type=int, default=150)
     s.add_argument("--seed", type=int)
+    s = sub.add_parser("shadow", help="certifica PL/pgSQL de terceros contra lo observado")
+    s.add_argument("proc")
+    s.add_argument("sql")
+    s.add_argument("--schema", default="mig")
     sub.add_parser("report")
     a = ap.parse_args(argv)
     ws = Workspace(a.workdir)

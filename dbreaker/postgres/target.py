@@ -1,6 +1,8 @@
 """PostgreSQL como destino: instala el código generado y lo ejecuta en sombra."""
 from __future__ import annotations
 
+import re
+
 import psycopg
 
 from ..config import settings
@@ -46,6 +48,9 @@ class PostgresTarget:
         hint = d.message_hint or ""
         if d.sqlstate == "P0001" and hint.startswith("ora:"):
             return {"code": int(hint[4:]), "message": d.message_primary or ""}
+        m = re.match(r"ORA-(\d{5}): ?(.*)", d.message_primary or "", re.S)
+        if d.sqlstate == "P0001" and m:  # convención habitual: RAISE EXCEPTION 'ORA-20001: ...'
+            return {"code": -int(m.group(1)), "message": m.group(2)}
         code = SQLSTATE_TO_ORA.get(d.sqlstate or "", -99999)
         return {"code": code, "message": f"[{d.sqlstate}] {d.message_primary}"}
 

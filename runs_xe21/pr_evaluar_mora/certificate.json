@@ -1,0 +1,15 @@
+{
+  "proc": "pr_evaluar_mora",
+  "handler_size": 139,
+  "training_total": 74,
+  "training_passed": 74,
+  "holdout_total": 94,
+  "holdout_ir_passed": 94,
+  "holdout_pg_passed": 94,
+  "holdout_paths": 2,
+  "new_paths": 0,
+  "seed": 7,
+  "failures": [],
+  "seconds": 8.6,
+  "verdict": "EQUIVALENTE"
+}

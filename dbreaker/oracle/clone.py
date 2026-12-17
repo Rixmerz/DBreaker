@@ -33,6 +33,11 @@ class OracleClone:
         # Sin caché de cursores: PL/SQL re-parsea cada sentencia y cada archivo
         # de traza (uno por llamada) queda autocontenido con su PARSING IN CURSOR.
         self.cur.execute("alter session set session_cached_cursors = 0")
+        # Capacidades según versión: se degradan solas si la vía preferida no existe.
+        self.version = self.conn.version
+        self.trace_mode = os.environ.get("DBK_TRACE_READER", "view")   # view | bfile
+        self.seq_mode = os.environ.get("DBK_SEQ_RESET", "restart")     # restart | increment
+        self._trace_dir: str | None = None
         self.tables = catalog.all_tables(self.conn)
         self._tinfo: dict[str, Table] = {}
         self._seq_cursor: dict[str, int] = {}
@@ -106,7 +111,29 @@ class OracleClone:
 
     def set_sequences(self, seq_start: dict[str, int]) -> None:
         for s, v in seq_start.items():
-            self.cur.execute(f"alter sequence {s} restart start with {int(v)}")
+            if self.seq_mode == "restart":
+                try:
+                    self.cur.execute(f"alter sequence {s} restart start with {int(v)}")
+                    continue
+                except oracledb.DatabaseError:
+                    self.seq_mode = "increment"  # versiones < 18c
+            self._seq_increment_reset(s, int(v))
+
+    def _seq_increment_reset(self, seq: str, target: int) -> None:
+        """Reinicio portable (cualquier versión): mover la secuencia con INCREMENT BY.
+
+        Deja la secuencia de modo que el próximo NEXTVAL devuelva `target`."""
+        self.cur.execute(f"select {seq}.nextval from dual")
+        cur_val = int(self.cur.fetchone()[0])
+        delta = (target - 1) - cur_val
+        if delta != 0:
+            self.cur.execute(f"select min_value from user_sequences where sequence_name = upper(:s)", s=seq)
+            min_value = int(self.cur.fetchone()[0])
+            if target - 1 < min_value:
+                self.cur.execute(f"alter sequence {seq} minvalue {target - 1}")
+            self.cur.execute(f"alter sequence {seq} increment by {delta}")
+            self.cur.execute(f"select {seq}.nextval from dual")
+            self.cur.execute(f"alter sequence {seq} increment by 1")
 
     # ----------------------------------------------------------------- traza
     def _trace_on(self, tag: str) -> None:
@@ -117,9 +144,35 @@ class OracleClone:
         self.cur.execute("alter session set events '10046 trace name context off'")
         self.cur.execute("select value from v$diag_info where name = 'Default Trace File'")
         path = self.cur.fetchone()[0]
-        self.cur.execute("select payload from v$diag_trace_file_contents "
-                         "where trace_filename = :f order by line_number", f=os.path.basename(path))
-        return "".join(r[0] or "" for r in self.cur)
+        if self.trace_mode == "view":
+            try:
+                self.cur.execute("select payload from v$diag_trace_file_contents "
+                                 "where trace_filename = :f order by line_number", f=os.path.basename(path))
+                return "".join(r[0] or "" for r in self.cur)
+            except oracledb.DatabaseError:
+                self.trace_mode = "bfile"  # versiones < 12.2
+        return self._read_trace_bfile(path)
+
+    def _read_trace_bfile(self, path: str) -> str:
+        """Lectura portable del archivo de traza con BFILE (requiere CREATE ANY DIRECTORY)."""
+        directory = os.path.dirname(path)
+        if self._trace_dir != directory:
+            self.cur.execute(f"create or replace directory dbk_trace as '{directory}'")
+            self._trace_dir = directory
+        out = self.cur.var(oracledb.DB_TYPE_CLOB)
+        self.cur.execute("""
+            declare
+              b bfile := bfilename('DBK_TRACE', :f);
+              c clob; d integer := 1; s integer := 1; l integer := 0; w integer;
+            begin
+              dbms_lob.createtemporary(c, true);
+              dbms_lob.fileopen(b);
+              dbms_lob.loadclobfromfile(c, b, dbms_lob.lobmaxsize, d, s, 0, l, w);
+              dbms_lob.fileclose(b);
+              :out := c;
+            end;""", f=os.path.basename(path), out=out)
+        lob = out.getvalue()
+        return lob.read() if lob is not None else ""
 
     # ----------------------------------------------------------------- llamada
     def _invoke(self, proc: ProcInfo, inputs: dict):

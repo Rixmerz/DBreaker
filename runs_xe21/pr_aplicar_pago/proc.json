@@ -1,0 +1,142 @@
+{
+  "signature": {
+    "name": "pr_aplicar_pago",
+    "kind": "PROCEDURE",
+    "args": [
+      {
+        "name": "p_cuenta_id",
+        "mode": "IN",
+        "data_type": "NUMBER"
+      },
+      {
+        "name": "p_monto",
+        "mode": "IN",
+        "data_type": "NUMBER"
+      },
+      {
+        "name": "p_saldo_final",
+        "mode": "OUT",
+        "data_type": "NUMBER"
+      }
+    ],
+    "return_type": null
+  },
+  "tables": {
+    "cuentas": {
+      "name": "cuentas",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "cliente_id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "tipo",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 10,
+          "nullable": false
+        },
+        {
+          "name": "estado",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 10,
+          "nullable": false
+        },
+        {
+          "name": "saldo_deuda",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "saldo_favor",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "fecha_ultimo_pago",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": true
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    },
+    "movimientos": {
+      "name": "movimientos",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 12,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "cuenta_id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "tipo",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 12,
+          "nullable": false
+        },
+        {
+          "name": "monto",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "fecha",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    }
+  },
+  "sequences": [
+    "seq_movimientos"
+  ],
+  "wrapped": true
+}

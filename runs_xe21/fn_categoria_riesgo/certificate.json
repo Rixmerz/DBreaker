@@ -1,0 +1,15 @@
+{
+  "proc": "fn_categoria_riesgo",
+  "handler_size": 112,
+  "training_total": 222,
+  "training_passed": 222,
+  "holdout_total": 99,
+  "holdout_ir_passed": 99,
+  "holdout_pg_passed": 99,
+  "holdout_paths": 2,
+  "new_paths": 0,
+  "seed": 7,
+  "failures": [],
+  "seconds": 3.0,
+  "verdict": "EQUIVALENTE"
+}

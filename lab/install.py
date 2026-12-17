@@ -28,6 +28,7 @@ GRANTS = [
     "grant execute on dbms_ddl to {u}",
     "grant select on v_$diag_trace_file_contents to {u}",
     "grant select on v_$diag_info to {u}",
+    "grant create any directory to {u}",  # lectura de trazas por BFILE (versiones < 12.2)
 ]
 
 
