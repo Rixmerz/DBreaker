@@ -1,0 +1,105 @@
+from datetime import datetime
+from decimal import Decimal as D
+
+import pytest
+
+from dbreaker.infer.verifier import compare, run, verify
+from dbreaker.ir import DSLError, parse
+from dbreaker.ir.helpers import add_months, last_day, rnd, to_char
+from conftest import make_obs
+
+TOY = '''
+def handler(db, p_grupo, p_factor):
+    if p_factor is None:
+        fail(-20001, "factor nulo")
+    total = 0
+    n = 0
+    for it in db.select_all("items", where={"grupo": p_grupo}, order_by=["-precio"]):
+        total += it.precio * p_factor
+        n += 1
+        db.update("items", where={"id": it.id}, values={"precio": db.col("precio") * p_factor})
+    if n == 0:
+        fail(-20002, f"grupo {p_grupo} vacio")
+    db.insert("log", {"id": db.nextval("seq_log"), "item_id": n, "texto": "n=" + to_char(n),
+                      "fecha": trunc_date(db.sysdate())})
+    return {"p_total": rnd(total, 2), "p_msg": "ok" if total > 5 else "bajo"}
+'''
+
+
+def test_helpers_follow_oracle_semantics():
+    assert rnd(D("2.5")) == 3 and rnd(D("-2.5")) == -3 and rnd(D("0.28125"), 4) == D("0.2813")
+    assert to_char(D("0.50")) == ".5" and to_char(D("100.00")) == "100" and to_char(D("-0.25")) == "-.25"
+    assert last_day(datetime(2028, 2, 3, 7)) == datetime(2028, 2, 29, 7)
+    assert add_months(datetime(2026, 1, 31), 1) == datetime(2026, 2, 28)
+    assert add_months(datetime(2026, 2, 28), 1) == datetime(2026, 3, 31)  # fin de mes -> fin de mes
+
+
+def test_dsl_rejects_outside_subset():
+    for bad in ["import os\ndef handler(db): pass",
+                "def handler(db):\n    while True: pass",
+                "def handler(db):\n    open('x')",
+                "def handler(db):\n    db.execute('drop table x')",
+                "def handler(x): pass",
+                "def handler(db):\n    x = [1, 2]"]:
+        with pytest.raises(DSLError):
+            parse(bad)
+
+
+def test_literals_are_exact_decimals():
+    h = parse("def handler(db):\n    return {'p_total': 0.1 + 0.2}")
+    assert run(h, _proc_min(), make_obs(_proc_min(), {}, {})).outputs["p_total"] == D("0.3")
+
+
+def _proc_min():
+    from dbreaker.model import ProcInfo, Signature
+    return ProcInfo(Signature("x", "PROCEDURE", []), {}, [], True)
+
+
+def test_runtime_effects_storage_rounding_and_diff(toy_proc, toy_state):
+    h = parse(TOY)
+    o = make_obs(toy_proc, toy_state, {"p_grupo": "A", "p_factor": D("1.005")})
+    got = run(h, toy_proc, o)
+    assert got.error is None
+    assert got.outputs == {"p_total": D("10.80"), "p_msg": "ok"}
+    upd = dict((k[0], v) for k, v in got.diff["items"]["upd"])
+    assert upd[D(1)]["precio"] == D("10.55")  # NUMBER(10,2) redondea al almacenar
+    assert got.diff["log"]["ins"][0]["id"] == 100
+    assert got.diff["log"]["ins"][0]["fecha"] == datetime(2026, 1, 31)
+
+
+def test_error_rolls_back_and_compare(toy_proc, toy_state):
+    h = parse(TOY)
+    o = make_obs(toy_proc, toy_state, {"p_grupo": "Z", "p_factor": D(1)},
+                 error={"code": -20002, "message": "grupo Z vacio"})
+    got = run(h, toy_proc, o)
+    assert got.diff == {} and got.error["code"] == -20002
+    assert compare(o, got) == []
+    o2 = make_obs(toy_proc, toy_state, {"p_grupo": "Z", "p_factor": D(1)},
+                  error={"code": -20002, "message": "otro texto"})
+    assert compare(o2, got)  # el mensaje cuenta en errores de aplicación
+
+
+def test_constraints(toy_proc, toy_state):
+    h = parse("def handler(db, p_grupo, p_factor):\n"
+              "    db.insert('items', {'id': 1, 'grupo': 'A', 'precio': 1})\n")
+    assert run(h, toy_proc, make_obs(toy_proc, toy_state, {})).error["code"] == -1
+    h = parse("def handler(db, p_grupo, p_factor):\n"
+              "    db.insert('items', {'id': 9, 'grupo': 'DEMASIADO', 'precio': 1})\n")
+    assert run(h, toy_proc, make_obs(toy_proc, toy_state, {})).error["code"] == -12899
+    h = parse("def handler(db, p_grupo, p_factor):\n    db.insert('items', {'id': 9, 'grupo': 'A'})\n")
+    assert run(h, toy_proc, make_obs(toy_proc, toy_state, {})).error["code"] == -1400
+
+
+def test_null_semantics_in_where(toy_proc, toy_state):
+    h = parse("def handler(db, p_grupo, p_factor):\n"
+              "    return {'p_total': db.count('items', where={'vence__lt': db.sysdate()}),\n"
+              "            'p_msg': to_char(db.count('items', where={'vence__isnull': True}))}\n")
+    got = run(h, toy_proc, make_obs(toy_proc, toy_state, {}, clock=datetime(2026, 2, 15)))
+    assert got.outputs == {"p_total": D(1), "p_msg": "1"}
+
+
+def test_crash_is_a_counterexample(toy_proc, toy_state):
+    h = parse("def handler(db, p_grupo, p_factor):\n    return {'p_total': p_factor + 1}\n")
+    o = make_obs(toy_proc, toy_state, {"p_factor": None}, outputs={"p_total": None})
+    rep = verify(h, toy_proc, [o])
+    assert not rep.ok and "TypeError" in rep.mismatches[0].reasons[0]

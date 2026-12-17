@@ -1,0 +1,15 @@
+{
+  "proc": "pr_aplicar_pago",
+  "handler_size": 147,
+  "training_total": 235,
+  "training_passed": 235,
+  "holdout_total": 142,
+  "holdout_ir_passed": 142,
+  "holdout_pg_passed": 142,
+  "holdout_paths": 4,
+  "new_paths": 0,
+  "seed": 20261217,
+  "failures": [],
+  "seconds": 7.9,
+  "verdict": "EQUIVALENTE"
+}

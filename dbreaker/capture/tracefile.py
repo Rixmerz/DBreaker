@@ -1,0 +1,142 @@
+"""Parser de trazas SQL 10046 (nivel 4/12: binds y waits).
+
+Extrae, en orden, cada ejecución de SQL recursivo atribuible al código del
+usuario (dep >= 1 y uid != 0), con sus binds, filas procesadas y error.
+Ese es el comportamiento interno observable de un procedimiento ofuscado:
+el wrapping oculta el PL/SQL, pero no el SQL que el motor ejecuta.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
+
+from ..model import SqlEvent
+
+RE_PARSING = re.compile(r"^PARSING IN CURSOR #(\d+) len=(\d+) dep=(\d+) uid=(\d+) oct=(\d+)")
+RE_CALL = re.compile(r"^(EXEC|FETCH|PARSE|CLOSE) #(\d+):(.*)$")
+RE_BINDS = re.compile(r"^BINDS #(\d+):")
+RE_BIND = re.compile(r"^ Bind#(\d+)")
+RE_ERROR = re.compile(r"^ERROR #(\d+):err=(\d+)")
+RE_KV = re.compile(r"(\w+)=([^,]*)")
+
+# SQL que el optimizador/diccionario lanza bajo el uid del usuario: no es lógica de negocio.
+INTERNAL_MARKERS = ("/* OPT_DYN_SAMP */", "/* DS_SVC */", "/* SQL Analyze", "/* QOSD */")
+
+OCT = {2: "INSERT", 3: "SELECT", 6: "UPDATE", 7: "DELETE", 189: "MERGE", 47: "PLSQL"}
+
+
+@dataclass
+class _Cursor:
+    dep: int
+    uid: int
+    oct: int
+    sql: str
+    binds: list = field(default_factory=list)
+    current: SqlEvent | None = None
+
+
+def _bind_value(dty: str | None, raw: str | None):
+    if raw is None:
+        return None
+    if raw.startswith('"') and raw.endswith('"'):
+        raw = raw[1:-1]
+    if dty == "02":  # NUMBER
+        try:
+            return Decimal(raw)
+        except InvalidOperation:
+            return raw
+    if dty in ("12", "180"):  # DATE / TIMESTAMP: "M/D/YYYY H:M:S"
+        for fmt in ("%m/%d/%Y %H:%M:%S", "%m/%d/%Y %H:%M:%S.%f"):
+            try:
+                return datetime.strptime(raw.strip(), fmt).replace(microsecond=0)
+            except ValueError:
+                pass
+        return raw
+    return raw
+
+
+def parse_trace(text: str, keep_sys: bool = False) -> list[SqlEvent]:
+    cursors: dict[str, _Cursor] = {}
+    events: list[SqlEvent] = []
+    lines = text.splitlines()
+    i = 0
+    n = len(lines)
+    while i < n:
+        line = lines[i]
+        m = RE_PARSING.match(line)
+        if m:
+            cid, _, dep, uid, oct_ = m.groups()
+            sql_lines = []
+            i += 1
+            while i < n and lines[i] != "END OF STMT":
+                sql_lines.append(lines[i])
+                i += 1
+            cursors[cid] = _Cursor(int(dep), int(uid), int(oct_), " ".join(s.strip() for s in sql_lines).strip())
+            i += 1
+            continue
+        m = RE_BINDS.match(line)
+        if m:
+            cid = m.group(1)
+            binds: list = []
+            i += 1
+            dty = None
+            raw = None
+            in_bind = False
+            while i < n and (lines[i].startswith(" ") or lines[i] == ""):
+                bl = lines[i]
+                if RE_BIND.match(bl):
+                    if in_bind:
+                        binds.append(_bind_value(dty, raw))
+                    in_bind, dty, raw = True, None, None
+                elif "oacdty=" in bl:
+                    dty = bl.split("oacdty=")[1].split()[0]
+                elif bl.strip().startswith("value="):
+                    raw = bl.strip()[len("value="):]
+                i += 1
+            if in_bind:
+                binds.append(_bind_value(dty, raw))
+            if cid in cursors:
+                cursors[cid].binds = binds
+            continue
+        m = RE_CALL.match(line)
+        if m:
+            kind, cid, rest = m.groups()
+            cur = cursors.get(cid)
+            if cur is not None:
+                kv = dict(RE_KV.findall(rest))
+                relevant = cur.dep >= 1 and (keep_sys or (
+                    cur.uid != 0 and not any(mk in cur.sql for mk in INTERNAL_MARKERS)))
+                if kind == "EXEC" and relevant:
+                    ev = SqlEvent(dep=cur.dep, op=OCT.get(cur.oct, f"OCT{cur.oct}"), sql=cur.sql,
+                                  binds=list(cur.binds), rows=int(kv.get("r", 0)))
+                    events.append(ev)
+                    cur.current = ev
+                elif kind == "FETCH" and relevant and cur.current is not None:
+                    if cur.current.op == "SELECT":
+                        cur.current.rows += int(kv.get("r", 0))
+                elif kind == "CLOSE":
+                    cur.current = None
+            i += 1
+            continue
+        m = RE_ERROR.match(line)
+        if m:
+            cur = cursors.get(m.group(1))
+            if cur is not None and cur.current is not None:
+                cur.current.error = -int(m.group(2))
+            i += 1
+            continue
+        i += 1
+    return events
+
+
+def tables_touched(events: list[SqlEvent]) -> dict[str, set[str]]:
+    """{tabla: {ops}} según el SQL observado (para decidir qué estado capturar)."""
+    out: dict[str, set[str]] = {}
+    for e in events:
+        s = e.sql.upper()
+        for kw in (r"\bFROM\s+(\w+)", r"\bUPDATE\s+(\w+)", r"\bINTO\s+(\w+)", r"\bJOIN\s+(\w+)"):
+            for t in re.findall(kw, s):
+                out.setdefault(t.lower(), set()).add(e.op)
+    return out

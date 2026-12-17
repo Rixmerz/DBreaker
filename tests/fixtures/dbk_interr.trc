@@ -1,0 +1,120 @@
+Trace file /opt/oracle/diag/rdbms/free/FREE/trace/FREE_ora_269_dbk_interr.trc
+Oracle AI Database 26ai Free Release 23.26.4.0.0 - Develop, Learn, and Run for Free
+Version 23.26.4.0.0
+Build label:    RDBMS_23.26.4.0.0DBRU_LINUX.X64_261007.1
+ORACLE_HOME:    /opt/oracle/product/26ai/dbhomeFree
+System name:	Linux
+Node name:	vm
+Release:	6.18.44-fc-v2771
+Version:	#1 SMP PREEMPT_DYNAMIC @0
+Machine:	x86_64
+VM name:	KVM CPUID feature flags: 0x01007efb
+CLID:	P
+Instance name: FREE
+Instance number: 1
+Database name: FREE 
+Database unique name: FREE 
+Database id: 1521642644
+Database role: PRIMARY
+Redo thread mounted by this instance: 1
+Oracle binary inode: 	690042
+Oracle process number: 87
+Unix process pid:       269
+             NID:       4026532266
+             created:   2026-12-17T03:08:27.-102428988+00:00
+             image:     oracle@vm
+
+
+*** 2026-12-17T03:08:28.944802+00:00 (FREEPDB1(3))
+*** SESSION ID:(212.55259) 2026-12-17T03:08:28.944808+00:00
+*** CLIENT ID:() 2026-12-17T03:08:28.944812+00:00
+*** SERVICE NAME:(freepdb1) 2026-12-17T03:08:28.944815+00:00
+*** MODULE NAME:(/home/user/DBreaker/.venv/bin/python) 2026-12-17T03:08:28.944819+00:00
+*** ACTION NAME:() 2026-12-17T03:08:28.944823+00:00
+*** CLIENT DRIVER:(python-oracledb thn : 26.2.0) 2026-12-17T03:08:28.944826+00:00
+*** CONTAINER ID:(3) 2026-12-17T03:08:28.944830+00:00
+*** CLIENT IP:(127.0.0.1) 2026-12-17T03:08:28.944833+00:00
+*** CONNECTION ID:(Nb9uXHNOqCoGAKt+of4+pw==) 2026-12-17T03:08:28.944838+00:00
+ 
+
+*** TRACE CONTINUED FROM FILE /opt/oracle/diag/rdbms/free/FREE/trace/FREE_ora_269_dbk_fn.trc ***
+
+WAIT #140459605662160: nam='SQL*Net message to client' ela=7 driver id=1952673792 #bytes=55 p3=0 obj#=4294967295 tim=760864844
+WAIT #140459605662160: nam='SQL*Net message from client' ela=204 driver id=1952673792 #bytes=1 p3=0 obj#=4294967295 tim=760865346
+CLOSE #140459605662160:c=4,e=4,dep=0,type=3,tim=760865370
+=====================
+PARSING IN CURSOR #140459603470344 len=38 dep=0 uid=137 oct=47 lid=137 tim=760865771 hv=3476108263 ad='20673fa88' sqlid='01fbt7b7m2cz7'
+begin pr_calcular_interes(:1,:2); end;
+END OF STMT
+PARSE #140459603470344:c=161,e=379,p=0,cr=0,cu=0,mis=1,r=0,dep=0,og=1,plh=0,tim=760865770
+BINDS #140459603470344:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000000 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4d005658  bln=22  avl=04  flg=05
+  value=99999
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1400000 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4d005670  bln=22  avl=00  flg=01
+BINDS #140459606461432:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4cc63358  bln=22  avl=04  flg=05
+  value=73743
+EXEC #140459606461432:c=1556,e=428,p=0,cr=0,cu=0,mis=0,r=0,dep=1,og=4,plh=4006480256,tim=760868076
+FETCH #140459606461432:c=366,e=366,p=0,cr=14,cu=0,mis=0,r=0,dep=1,og=4,plh=4006480256,tim=760868547
+CLOSE #140459606461432:c=1,e=1,dep=1,type=3,tim=760868586
+BINDS #140459606452744:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4cc63358  bln=22  avl=04  flg=05
+  value=73743
+EXEC #140459606452744:c=54,e=54,p=0,cr=0,cu=0,mis=0,r=0,dep=1,og=4,plh=2013599597,tim=760868827
+FETCH #140459606452744:c=17,e=17,p=0,cr=1,cu=0,mis=0,r=0,dep=1,og=4,plh=2013599597,tim=760868853
+CLOSE #140459606452744:c=0,e=1,dep=1,type=3,tim=760868866
+=====================
+PARSING IN CURSOR #140459603530320 len=37 dep=1 uid=137 oct=3 lid=137 tim=760869998 hv=3328087659 ad='206c8e360' sqlid='g8vkg1335x5mb'
+SELECT * FROM CUENTAS WHERE ID = :B1 
+END OF STMT
+PARSE #140459603530320:c=107,e=1073,p=0,cr=0,cu=0,mis=1,r=0,dep=1,og=1,plh=0,tim=760869997
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4cc72f30  bln=22  avl=04  flg=05
+  value=73731
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4cc72f48  bln=22  avl=02  flg=01
+  value=3
+EXEC #140459607404360:c=0,e=83,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=3,plh=2239883476,tim=760871044
+FETCH #140459607404360:c=0,e=14,p=0,cr=2,cu=0,mis=0,r=0,dep=2,og=3,plh=2239883476,tim=760871066
+CLOSE #140459607404360:c=0,e=0,dep=2,type=3,tim=760871080
+BINDS #140459603530320:
+
+ Bind#0
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=03 fl2=1206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4cc73f68  bln=22  avl=04  flg=05
+  value=99999
+EXEC #140459603530320:c=1535,e=2342,p=0,cr=2,cu=0,mis=0,r=0,dep=1,og=1,plh=2103485612,tim=760872558
+FETCH #140459603530320:c=10,e=10,p=0,cr=1,cu=0,mis=0,r=0,dep=1,og=1,plh=2103485612,tim=760872587
+STAT #140459603530320 id=1 cnt=0 pid=0 pos=1 obj=73731 op='TABLE ACCESS BY INDEX ROWID CUENTAS (cr=1 pr=0 pw=0 str=1 time=10 dr=0 dw=0 us cost=1 size=75 card=1)'
+STAT #140459603530320 id=2 cnt=0 pid=1 pos=1 obj=73732 op='INDEX UNIQUE SCAN SYS_C008931 (cr=1 pr=0 pw=0 str=1 time=8 dr=0 dw=0 us cost=1 size=0 card=1)'
+CLOSE #140459603530320:c=1,e=1,dep=1,type=3,tim=760872684
+EXEC #140459603470344:c=4124,e=6926,p=0,cr=18,cu=0,mis=1,r=0,dep=0,og=1,plh=0,tim=760872725
+ERROR #140459603470344:err=1403 tim=760872734
+WAIT #140459603470344: nam='SQL*Net break/reset to client' ela=14 driver id=1952673792 break?=1 p3=0 obj#=4294967295 tim=760872840
+WAIT #140459603470344: nam='SQL*Net break/reset to client' ela=243 driver id=1952673792 break?=0 p3=0 obj#=4294967295 tim=760873101
+WAIT #140459603470344: nam='SQL*Net message from client' ela=356 driver id=1952673792 #bytes=1 p3=0 obj#=4294967295 tim=760873500
+CLOSE #140459603470344:c=13,e=13,dep=0,type=0,tim=760873549
+PARSE #140459605726936:c=4,e=4,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=0,plh=0,tim=760873581
+EXEC #140459605726936:c=170,e=171,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=0,plh=0,tim=760873762

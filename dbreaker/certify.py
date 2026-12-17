@@ -1,0 +1,111 @@
+"""Certificación: sondas nuevas (holdout) contra el original, el IR y PL/pgSQL.
+
+Las sondas se generan en el momento de certificar, con una semilla nueva, de
+modo que el motor de inferencia no pudo haberlas visto. Cada sonda se ejecuta
+en el Oracle original (clon restaurado + mutación), y su observación se
+reproduce en el IR y en el código PL/pgSQL generado. El veredicto exige
+coincidencia total de error, outputs y diff de estado final.
+"""
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import asdict, dataclass, field
+
+import oracledb
+
+from .explore.probes import ProbeGenerator
+from .generate.plpgsql import transpile
+from .infer.verifier import compare, run as run_ir, verify
+from .ir import Handler
+from .model import Observation
+from .oracle.clone import OracleClone
+from .postgres.target import PostgresTarget
+from .workspace import Workspace
+
+
+@dataclass
+class Certificate:
+    proc: str
+    handler_size: int
+    training_total: int
+    training_passed: int
+    holdout_total: int
+    holdout_ir_passed: int
+    holdout_pg_passed: int
+    holdout_paths: int
+    new_paths: int
+    seed: int
+    failures: list[str] = field(default_factory=list)
+    seconds: float = 0.0
+
+    @property
+    def verdict(self) -> str:
+        ok = (self.training_passed == self.training_total
+              and self.holdout_ir_passed == self.holdout_total
+              and self.holdout_pg_passed == self.holdout_total)
+        return "EQUIVALENTE" if ok else "NO EQUIVALENTE"
+
+
+def run_holdout(clone: OracleClone, ws: Workspace, proc_name: str, n: int, seed: int,
+                log=print) -> list[Observation]:
+    proc = ws.proc(proc_name)
+    clone.restore_baseline()
+    baseline = clone.snapshot(list(proc.tables))
+    gen = ProbeGenerator(proc, ws.store(proc_name, "traffic").load(), baseline, seed)
+    out = []
+    seq_base = 900_000
+    for p in gen.generate(n):
+        seqs = {s: seq_base for s in proc.sequences}
+        seq_base += 1000
+        try:
+            o = clone.call(proc, p.inputs, p.clock, seqs, "holdout", restore=True, patch=p.patch, note=p.note)
+        except oracledb.DatabaseError as e:  # la mutación violó una restricción: sonda inválida
+            clone.conn.rollback()
+            log(f"  sonda descartada ({p.note}): {e.args[0].message.splitlines()[0]}")
+            continue
+        out.append(o)
+    clone.restore_baseline()
+    return out
+
+
+def certify(ws: Workspace, proc_name: str, handler: Handler, n: int = 150, seed: int | None = None,
+            log=print) -> Certificate:
+    t0 = time.time()
+    seed = seed if seed is not None else int(time.time())
+    proc = ws.proc(proc_name)
+    training = ws.training(proc_name)
+    rep = verify(handler, proc, training)
+    clone = OracleClone()
+    try:
+        holdout = run_holdout(clone, ws, proc_name, n, seed, log)
+    finally:
+        clone.close()
+    ws.store(proc_name, "holdout").write(holdout)
+    code = transpile(handler, proc)
+    (ws.dir(proc_name) / f"{proc_name}.sql").write_text(code + "\n")
+    pg = PostgresTarget()
+    try:
+        pg.install(proc, code)
+        ir_ok = pg_ok = 0
+        failures = []
+        for o in holdout:
+            r_ir = compare(o, run_ir(handler, proc, o))
+            r_pg = compare(o, pg.run(proc, o))
+            ir_ok += not r_ir
+            pg_ok += not r_pg
+            if r_ir or r_pg:
+                failures.append(o.summary() + "\n    IR: " + ("; ".join(r_ir) or "ok")
+                                + "\n    PG: " + ("; ".join(r_pg) or "ok"))
+    finally:
+        pg.close()
+    train_paths = {o.path for o in training}
+    cert = Certificate(
+        proc=proc_name, handler_size=handler.size, training_total=rep.total, training_passed=rep.passed,
+        holdout_total=len(holdout), holdout_ir_passed=ir_ok, holdout_pg_passed=pg_ok,
+        holdout_paths=len({o.path for o in holdout}),
+        new_paths=len({o.path for o in holdout} - train_paths), seed=seed, failures=failures[:20],
+        seconds=round(time.time() - t0, 1))
+    (ws.dir(proc_name) / "certificate.json").write_text(
+        json.dumps({**asdict(cert), "verdict": cert.verdict}, indent=2, ensure_ascii=False))
+    return cert

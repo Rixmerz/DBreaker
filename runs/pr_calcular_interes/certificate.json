@@ -1,0 +1,15 @@
+{
+  "proc": "pr_calcular_interes",
+  "handler_size": 173,
+  "training_total": 157,
+  "training_passed": 157,
+  "holdout_total": 139,
+  "holdout_ir_passed": 139,
+  "holdout_pg_passed": 139,
+  "holdout_paths": 5,
+  "new_paths": 0,
+  "seed": 20261217,
+  "failures": [],
+  "seconds": 8.2,
+  "verdict": "EQUIVALENTE"
+}

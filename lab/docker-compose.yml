@@ -1,0 +1,22 @@
+# Laboratorio: Oracle Free (sistema legacy, caja negra) + PostgreSQL (destino).
+# docker compose -f lab/docker-compose.yml up -d
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim-faststart
+    environment:
+      ORACLE_PASSWORD: dbreaker
+    ports:
+      - "1521:1521"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: dbreaker
+      POSTGRES_PASSWORD: dbreaker
+      POSTGRES_DB: dbreaker
+    ports:
+      - "5432:5432"

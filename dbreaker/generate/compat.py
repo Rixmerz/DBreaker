@@ -1,0 +1,68 @@
+"""Capa de compatibilidad en PostgreSQL: semántica Oracle que el IR asume."""
+
+COMPAT_SQL = r"""
+CREATE SCHEMA IF NOT EXISTS compat;
+
+-- SYSDATE controlable: el verificador fija dbreaker.fixed_date (igual que FIXED_DATE en Oracle).
+CREATE OR REPLACE FUNCTION compat.sysdate() RETURNS timestamp(0) LANGUAGE sql STABLE AS $$
+  SELECT COALESCE(NULLIF(current_setting('dbreaker.fixed_date', true), '')::timestamp(0),
+                  localtimestamp(0))
+$$;
+
+CREATE OR REPLACE FUNCTION compat.last_day(d timestamp) RETURNS timestamp LANGUAGE sql IMMUTABLE AS $$
+  SELECT ((date_trunc('month', d) + interval '1 month' - interval '1 day')::date + d::time)::timestamp
+$$;
+
+CREATE OR REPLACE FUNCTION compat.add_days(d timestamp, n numeric) RETURNS timestamp
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT d + (n * 86400)::float8 * interval '1 second'
+$$;
+
+CREATE OR REPLACE FUNCTION compat.add_months(d timestamp, n numeric) RETURNS timestamp
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE
+    WHEN d::date = (date_trunc('month', d) + interval '1 month' - interval '1 day')::date
+      THEN ((date_trunc('month', d) + (trunc(n)::int + 1) * interval '1 month'
+             - interval '1 day')::date + d::time)::timestamp
+    ELSE d + trunc(n)::int * interval '1 month'
+  END
+$$;
+
+-- División NUMBER de Oracle: 38 dígitos significativos (PostgreSQL da ~16 decimales).
+CREATE OR REPLACE FUNCTION compat.div(a numeric, b numeric) RETURNS numeric
+LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE q numeric;
+BEGIN
+  IF a IS NULL OR b IS NULL THEN RETURN NULL; END IF;
+  IF b = 0 THEN
+    RAISE EXCEPTION USING MESSAGE = 'divisor is equal to zero', ERRCODE = 'P0001', HINT = 'ora:-1476';
+  END IF;
+  q := round(a, 80) / b;
+  IF q = 0 THEN RETURN 0; END IF;
+  RETURN trim_scale(round(q, 37 - floor(log(abs(q)))::int));
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION compat.days_between(a timestamp, b timestamp) RETURNS numeric
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT compat.div(EXTRACT(EPOCH FROM (a - b))::numeric, 86400)
+$$;
+
+-- Conversión implícita NUMBER -> VARCHAR2 de Oracle: '.5', '100', '-.25'.
+CREATE OR REPLACE FUNCTION compat.to_char(x numeric) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN x IS NULL THEN NULL
+              WHEN x = 0 THEN '0'
+              ELSE regexp_replace(trim_scale(x)::text, '^(-?)0\.', '\1.') END
+$$;
+CREATE OR REPLACE FUNCTION compat.to_char(x text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+  SELECT x
+$$;
+
+-- RAISE_APPLICATION_ERROR: el código Oracle viaja en HINT.
+CREATE OR REPLACE FUNCTION compat.raise_app_error(code numeric, msg text) RETURNS void
+LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION USING MESSAGE = COALESCE(msg, ''), ERRCODE = 'P0001', HINT = 'ora:' || code::int;
+END;
+$$;
+"""

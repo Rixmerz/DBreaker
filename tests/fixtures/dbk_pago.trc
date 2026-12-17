@@ -1,0 +1,2368 @@
+Trace file /opt/oracle/diag/rdbms/free/FREE/trace/FREE_ora_269_dbk_pago.trc
+Oracle AI Database 26ai Free Release 23.26.4.0.0 - Develop, Learn, and Run for Free
+Version 23.26.4.0.0
+Build label:    RDBMS_23.26.4.0.0DBRU_LINUX.X64_261007.1
+ORACLE_HOME:    /opt/oracle/product/26ai/dbhomeFree
+System name:	Linux
+Node name:	vm
+Release:	6.18.44-fc-v2771
+Version:	#1 SMP PREEMPT_DYNAMIC @0
+Machine:	x86_64
+VM name:	KVM CPUID feature flags: 0x01007efb
+CLID:	P
+Instance name: FREE
+Instance number: 1
+Database name: FREE 
+Database unique name: FREE 
+Database id: 1521642644
+Database role: PRIMARY
+Redo thread mounted by this instance: 1
+Oracle binary inode: 	690042
+Oracle process number: 87
+Unix process pid:       269
+             NID:       4026532266
+             created:   2026-12-17T03:08:27.-102428988+00:00
+             image:     oracle@vm
+
+
+*** 2026-12-17T03:08:28.739058+00:00 (FREEPDB1(3))
+*** SESSION ID:(212.55259) 2026-12-17T03:08:28.739067+00:00
+*** CLIENT ID:() 2026-12-17T03:08:28.739071+00:00
+*** SERVICE NAME:(freepdb1) 2026-12-17T03:08:28.739075+00:00
+*** MODULE NAME:(/home/user/DBreaker/.venv/bin/python) 2026-12-17T03:08:28.739079+00:00
+*** ACTION NAME:() 2026-12-17T03:08:28.739082+00:00
+*** CLIENT DRIVER:(python-oracledb thn : 26.2.0) 2026-12-17T03:08:28.739096+00:00
+*** CONTAINER ID:(3) 2026-12-17T03:08:28.739100+00:00
+*** CLIENT IP:(127.0.0.1) 2026-12-17T03:08:28.739104+00:00
+*** CONNECTION ID:(Nb9uXHNOqCoGAKt+of4+pw==) 2026-12-17T03:08:28.739108+00:00
+ 
+WAIT #140459605662160: nam='SQL*Net message to client' ela=2 driver id=1952673792 #bytes=54 p3=0 obj#=4294967295 tim=760659024
+WAIT #140459605662160: nam='SQL*Net message from client' ela=752 driver id=1952673792 #bytes=1 p3=0 obj#=4294967295 tim=760660261
+CLOSE #140459605662160:c=5,e=6,dep=0,type=1,tim=760660366
+=====================
+PARSING IN CURSOR #140459607381880 len=37 dep=0 uid=137 oct=47 lid=137 tim=760660839 hv=438804210 ad='206be0840' sqlid='2dhghvsd2g7rk'
+begin pr_aplicar_pago(:1,:2,:3); end;
+END OF STMT
+PARSE #140459607381880:c=425,e=425,p=0,cr=0,cu=0,mis=1,r=0,dep=0,og=1,plh=0,tim=760660838
+BINDS #140459607381880:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000000 frm=00 csi=00 siz=72 off=0
+  kxsbbbfp=7fbf4d00d710  bln=22  avl=03  flg=05
+  value=101
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000000 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4d00d728  bln=22  avl=04  flg=01
+  value=1500.5
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1400000 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4d00d740  bln=22  avl=00  flg=01
+=====================
+PARSING IN CURSOR #140459606461432 len=76 dep=1 uid=0 oct=3 lid=0 tim=760662107 hv=1052578227 ad='20b8f2230' sqlid='04kug40zbu4dm'
+select policy#, action# from aud_object_opt$ where object# = :1 and type = 2
+END OF STMT
+BINDS #140459606461432:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d0096b0  bln=22  avl=04  flg=05
+  value=73742
+EXEC #140459606461432:c=0,e=48,p=0,cr=0,cu=0,mis=0,r=0,dep=1,og=4,plh=4006480256,tim=760662140
+FETCH #140459606461432:c=0,e=74,p=0,cr=14,cu=0,mis=0,r=0,dep=1,og=4,plh=4006480256,tim=760662223
+CLOSE #140459606461432:c=0,e=1,dep=1,type=3,tim=760662237
+=====================
+PARSING IN CURSOR #140459606452744 len=86 dep=1 uid=0 oct=3 lid=0 tim=760662251 hv=706081451 ad='20b8d4ef0' sqlid='dkpbcdcp1bwpb'
+select policy#, action#, intcol# from sys.aud_objcol_opt$           where object# = :1
+END OF STMT
+BINDS #140459606452744:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d0096b0  bln=22  avl=04  flg=05
+  value=73742
+EXEC #140459606452744:c=0,e=29,p=0,cr=0,cu=0,mis=0,r=0,dep=1,og=4,plh=2013599597,tim=760662274
+FETCH #140459606452744:c=0,e=5,p=0,cr=1,cu=0,mis=0,r=0,dep=1,og=4,plh=2013599597,tim=760662284
+CLOSE #140459606452744:c=0,e=0,dep=1,type=3,tim=760662290
+=====================
+PARSING IN CURSOR #140459607356120 len=78 dep=1 uid=137 oct=3 lid=137 tim=760662587 hv=2403154269 ad='2065c30e8' sqlid='dvda9327mufax'
+SELECT SALDO_DEUDA, SALDO_FAVOR, ESTADO FROM CUENTAS WHERE ID = :B1 FOR UPDATE
+END OF STMT
+PARSE #140459607356120:c=0,e=199,p=0,cr=0,cu=0,mis=1,r=0,dep=1,og=1,plh=0,tim=760662586
+=====================
+PARSING IN CURSOR #140459607404360 len=236 dep=2 uid=0 oct=3 lid=0 tim=760663123 hv=4126578894 ad='20b92c3b0' sqlid='0sbbcuruzd66f'
+select /*+ rule */ bucket_cnt, row_cnt, cache_cnt, null_cnt, timestamp#, sample_size, minimum, maximum, distcnt, lowval, hival, density, col#, spare1, spare2, avgcln, minimum_enc, maximum_enc from hist_head$ where obj#=:1 and intcol#=:2
+END OF STMT
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4d006268  bln=22  avl=04  flg=05
+  value=73731
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4d006280  bln=22  avl=02  flg=01
+  value=4
+EXEC #140459607404360:c=0,e=71,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=3,plh=2239883476,tim=760663177
+FETCH #140459607404360:c=0,e=16,p=0,cr=2,cu=0,mis=0,r=0,dep=2,og=3,plh=2239883476,tim=760663200
+CLOSE #140459607404360:c=0,e=1,dep=2,type=3,tim=760663214
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4d006268  bln=22  avl=04  flg=05
+  value=73731
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4d006280  bln=22  avl=02  flg=01
+  value=5
+EXEC #140459607404360:c=0,e=28,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=3,plh=2239883476,tim=760663257
+FETCH #140459607404360:c=0,e=2,p=0,cr=2,cu=0,mis=0,r=0,dep=2,og=3,plh=2239883476,tim=760663262
+CLOSE #140459607404360:c=0,e=0,dep=2,type=3,tim=760663269
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4d006268  bln=22  avl=04  flg=05
+  value=73731
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4d006280  bln=22  avl=02  flg=01
+  value=6
+EXEC #140459607404360:c=0,e=24,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=3,plh=2239883476,tim=760663301
+FETCH #140459607404360:c=0,e=1,p=0,cr=2,cu=0,mis=0,r=0,dep=2,og=3,plh=2239883476,tim=760663305
+CLOSE #140459607404360:c=0,e=0,dep=2,type=3,tim=760663310
+=====================
+PARSING IN CURSOR #140459607348904 len=124 dep=2 uid=0 oct=3 lid=0 tim=760663979 hv=4179850718 ad='2068ee398' sqlid='10gywwmwk6xfy'
+select /* QOSD */ /*+ index(eh)*/ objn, sub_id, fixed_cost, text, col_list, flags, ctime from exp_head$ eh where exp_id = :1
+END OF STMT
+PARSE #140459607348904:c=0,e=375,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=0,tim=760663978
+BINDS #140459607348904:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d004a10  bln=22  avl=11  flg=05
+  value=17034171255013024146
+EXEC #140459607348904:c=830,e=830,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=1426583507,tim=760664920
+FETCH #140459607348904:c=11,e=11,p=0,cr=1,cu=0,mis=0,r=0,dep=2,og=4,plh=1426583507,tim=760664939
+STAT #140459607348904 id=1 cnt=0 pid=0 pos=1 obj=872 op='TABLE ACCESS BY INDEX ROWID EXP_HEAD$ (cr=1 pr=0 pw=0 str=1 time=15 dr=0 dw=0 us cost=1 size=4078 card=1)'
+STAT #140459607348904 id=2 cnt=0 pid=1 pos=1 obj=73046 op='INDEX UNIQUE SCAN I_EXP_HEAD$ (cr=1 pr=0 pw=0 str=1 time=11 dr=0 dw=0 us cost=0 size=0 card=1)'
+CLOSE #140459607348904:c=1,e=1,dep=2,type=3,tim=760665003
+=====================
+PARSING IN CURSOR #140459607261920 len=142 dep=3 uid=0 oct=3 lid=0 tim=760665270 hv=37137644 ad='209de0268' sqlid='5tpf45n13db7c'
+select annotation_name, annotation_value, annotation_type, intcol_id from annotations_usage$ where obj#=:1 order by intcol_id, annotation_name
+END OF STMT
+BINDS #140459607261920:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d003820  bln=22  avl=03  flg=05
+  value=872
+EXEC #140459607261920:c=0,e=124,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=4004164974,tim=760665378
+FETCH #140459607261920:c=0,e=6,p=0,cr=1,cu=0,mis=0,r=0,dep=3,og=4,plh=4004164974,tim=760665396
+CLOSE #140459607261920:c=0,e=1,dep=3,type=3,tim=760665407
+=====================
+PARSING IN CURSOR #140459607222800 len=102 dep=3 uid=0 oct=3 lid=0 tim=760665430 hv=20392940 ad='20b829460' sqlid='cw1mnps0mfazc'
+select /*+ rule */ con#,obj#,rcon#,enabled,nvl(defer,0),spare2,spare3,refact from cdef$ where robj#=:1
+END OF STMT
+BINDS #140459607222800:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d003820  bln=22  avl=03  flg=05
+  value=872
+EXEC #140459607222800:c=0,e=38,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=1224215794,tim=760665457
+FETCH #140459607222800:c=0,e=3,p=0,cr=1,cu=0,mis=0,r=0,dep=3,og=3,plh=1224215794,tim=760665464
+CLOSE #140459607222800:c=0,e=0,dep=3,type=3,tim=760665472
+=====================
+PARSING IN CURSOR #140459607213888 len=160 dep=3 uid=0 oct=3 lid=0 tim=760665497 hv=2880999359 ad='20b946c60' sqlid='gx4mv66pvj3xz'
+select con#,type#,condlength,intcols,robj#,rcon#,match#,refact,nvl(enabled,0),rowid,cols,nvl(defer,0),mtime,nvl(spare1,0),spare2,spare3 from cdef$ where obj#=:1
+END OF STMT
+BINDS #140459607213888:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d003820  bln=22  avl=03  flg=05
+  value=872
+EXEC #140459607213888:c=0,e=38,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=2570921597,tim=760665521
+FETCH #140459607213888:c=0,e=18,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=4,plh=2570921597,tim=760665542
+=====================
+PARSING IN CURSOR #140459607197872 len=70 dep=3 uid=0 oct=3 lid=0 tim=760665561 hv=3849548163 ad='20b8232a0' sqlid='53saa2zkr6wc3'
+select intcol#,nvl(pos#,0),col#,nvl(spare1,0) from ccol$ where con#=:1
+END OF STMT
+BINDS #140459607197872:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d002800  bln=22  avl=03  flg=05
+  value=947
+EXEC #140459607197872:c=0,e=33,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=3038981986,tim=760665585
+FETCH #140459607197872:c=0,e=17,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=4,plh=3038981986,tim=760665606
+FETCH #140459607197872:c=0,e=1,p=0,cr=1,cu=0,mis=0,r=0,dep=3,og=4,plh=3038981986,tim=760665612
+CLOSE #140459607197872:c=0,e=0,dep=3,type=3,tim=760665618
+FETCH #140459607213888:c=0,e=2,p=0,cr=1,cu=0,mis=0,r=1,dep=3,og=4,plh=2570921597,tim=760665630
+BINDS #140459607197872:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d002800  bln=22  avl=03  flg=05
+  value=948
+EXEC #140459607197872:c=0,e=17,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=3038981986,tim=760665652
+FETCH #140459607197872:c=0,e=3,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=4,plh=3038981986,tim=760665659
+FETCH #140459607197872:c=0,e=1,p=0,cr=1,cu=0,mis=0,r=0,dep=3,og=4,plh=3038981986,tim=760665664
+CLOSE #140459607197872:c=0,e=0,dep=3,type=3,tim=760665668
+FETCH #140459607213888:c=0,e=1,p=0,cr=1,cu=0,mis=0,r=1,dep=3,og=4,plh=2570921597,tim=760665680
+BINDS #140459607197872:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d002800  bln=22  avl=03  flg=05
+  value=949
+EXEC #140459607197872:c=0,e=14,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=3038981986,tim=760665700
+FETCH #140459607197872:c=0,e=1,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=4,plh=3038981986,tim=760665705
+FETCH #140459607197872:c=0,e=0,p=0,cr=1,cu=0,mis=0,r=0,dep=3,og=4,plh=3038981986,tim=760665710
+CLOSE #140459607197872:c=0,e=1,dep=3,type=3,tim=760665715
+FETCH #140459607213888:c=0,e=2,p=0,cr=1,cu=0,mis=0,r=1,dep=3,og=4,plh=2570921597,tim=760665726
+BINDS #140459607197872:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d002800  bln=22  avl=03  flg=05
+  value=950
+EXEC #140459607197872:c=0,e=15,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=3038981986,tim=760665745
+FETCH #140459607197872:c=0,e=1,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=4,plh=3038981986,tim=760665755
+FETCH #140459607197872:c=0,e=1,p=0,cr=1,cu=0,mis=0,r=0,dep=3,og=4,plh=3038981986,tim=760665762
+CLOSE #140459607197872:c=0,e=0,dep=3,type=3,tim=760665766
+FETCH #140459607213888:c=0,e=1,p=0,cr=1,cu=0,mis=0,r=1,dep=3,og=4,plh=2570921597,tim=760665776
+BINDS #140459607197872:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d002800  bln=22  avl=03  flg=05
+  value=951
+EXEC #140459607197872:c=0,e=15,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=3038981986,tim=760665796
+FETCH #140459607197872:c=0,e=1,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=4,plh=3038981986,tim=760665801
+FETCH #140459607197872:c=0,e=0,p=0,cr=1,cu=0,mis=0,r=0,dep=3,og=4,plh=3038981986,tim=760665806
+CLOSE #140459607197872:c=0,e=0,dep=3,type=3,tim=760665811
+FETCH #140459607213888:c=0,e=1,p=0,cr=1,cu=0,mis=0,r=1,dep=3,og=4,plh=2570921597,tim=760665823
+BINDS #140459607197872:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d002800  bln=22  avl=03  flg=05
+  value=952
+EXEC #140459607197872:c=0,e=14,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=3038981986,tim=760665842
+FETCH #140459607197872:c=0,e=1,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=4,plh=3038981986,tim=760665847
+FETCH #140459607197872:c=0,e=1,p=0,cr=1,cu=0,mis=0,r=0,dep=3,og=4,plh=3038981986,tim=760665852
+CLOSE #140459607197872:c=0,e=0,dep=3,type=3,tim=760665856
+FETCH #140459607213888:c=0,e=1,p=0,cr=1,cu=0,mis=0,r=0,dep=3,og=4,plh=2570921597,tim=760665864
+CLOSE #140459607213888:c=0,e=0,dep=3,type=3,tim=760665869
+=====================
+PARSING IN CURSOR #140459607174000 len=316 dep=3 uid=0 oct=3 lid=0 tim=760666065 hv=2851274006 ad='20b895740' sqlid='6h3cwmunz5z8q'
+select col#, grantee#, privilege#,max(mod(nvl(option$,0),2)), max(bitand(nvl(option$,0), 8) /8), max(bitand(nvl(option$,0), 16) /16), max(bitand(nvl(option$,0),64) /64), max(bitand(nvl(option$,0), 128) /128) from objauth$ where obj#=:1 and col# is not null group by privilege#, col#, grantee# order by col#, grantee#
+END OF STMT
+BINDS #140459607174000:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d003820  bln=22  avl=03  flg=05
+  value=872
+EXEC #140459607174000:c=0,e=48,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=2968095032,tim=760666105
+FETCH #140459607174000:c=0,e=17,p=0,cr=2,cu=0,mis=0,r=0,dep=3,og=4,plh=2968095032,tim=760666127
+CLOSE #140459607174000:c=0,e=1,dep=3,type=3,tim=760666134
+=====================
+PARSING IN CURSOR #140459607163440 len=298 dep=3 uid=0 oct=3 lid=0 tim=760666146 hv=3498487326 ad='20b88ea30' sqlid='a4n4ayr88dbhy'
+select grantee#,privilege#,nvl(col#,0),max(mod(nvl(option$,0),2)),max(bitand(nvl(option$,0), 8) /8), max(bitand(nvl(option$,0), 16) /16), max(bitand(nvl(option$,0),64) /64), max(bitand(nvl(option$,0), 128) /128) from objauth$ where obj#=:1 group by grantee#,privilege#,nvl(col#,0) order by grantee#
+END OF STMT
+BINDS #140459607163440:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d003820  bln=22  avl=03  flg=05
+  value=872
+EXEC #140459607163440:c=0,e=37,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=2968095032,tim=760666178
+FETCH #140459607163440:c=0,e=2,p=0,cr=2,cu=0,mis=0,r=0,dep=3,og=4,plh=2968095032,tim=760666184
+CLOSE #140459607163440:c=0,e=0,dep=3,type=3,tim=760666189
+=====================
+PARSING IN CURSOR #140459607342200 len=137 dep=2 uid=0 oct=2 lid=0 tim=760666221 hv=309576400 ad='20454a468' sqlid='dbvj6jc977hqh'
+insert /* QOSD */ into exp_head$ (exp_id, objn, sub_id, fixed_cost, text, col_list, flags, ctime) values (:1, :2, :3, :4, :5, :6, :7, :8)
+END OF STMT
+PARSE #140459607342200:c=22,e=1161,p=0,cr=39,cu=0,mis=1,r=0,dep=2,og=4,plh=0,tim=760666221
+BINDS #140459607342200:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=96 off=0
+  kxsbbbfp=7fbf4ce98740  bln=22  avl=11  flg=05
+  value=17034171255013024146
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce98758  bln=22  avl=04  flg=01
+  value=73731
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4ce98770  bln=22  avl=01  flg=01
+  value=0
+ Bind#3
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4ce98788  bln=22  avl=09  flg=01
+  value=.0000000357125782039724
+ Bind#4
+  oacdty=01 mxl=32(05) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=204536a08  bln=32  avl=05  flg=09
+  value=""ID""
+ Bind#5
+  oacdty=01 mxl=32(02) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=204536a20  bln=32  avl=02  flg=09
+  value="1"
+ Bind#6
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce98708  bln=22  avl=02  flg=05
+  value=8
+ Bind#7
+  oacdty=12 mxl=07(07) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=8 off=0
+  kxsbbbfp=2045369f0  bln=07  avl=07  flg=09
+  value="12/17/2026 3:8:28"
+WAIT #140459607342200: nam='asynch descriptor resize' ela=11 outstanding #aio=0 current aio limit=0 new aio limit=128 obj#=872 tim=760666956
+WAIT #140459607342200: nam='Allocate DGA memory from OS' ela=16 Bytes=65536 where=1 p3=0 obj#=872 tim=760667041
+WAIT #140459607342200: nam='Disk file operations I/O' ela=142 FileOperation=2 fileno=22 filetype=2 obj#=872 tim=760667090
+WAIT #140459607342200: nam='db file sequential read' ela=23 file#=22 block#=18450 blocks=1 obj#=872 tim=760667132
+WAIT #140459607342200: nam='db file sequential read' ela=5 file#=22 block#=18449 blocks=1 obj#=872 tim=760667216
+WAIT #140459607342200: nam='db file sequential read' ela=4 file#=22 block#=18448 blocks=1 obj#=872 tim=760667235
+EXEC #140459607342200:c=0,e=1271,p=3,cr=6,cu=25,mis=1,r=1,dep=2,og=4,plh=0,tim=760667515
+STAT #140459607342200 id=1 cnt=0 pid=0 pos=1 obj=872 op='LOAD TABLE CONVENTIONAL  EXP_HEAD$ (cr=6 pr=3 pw=0 str=1 time=682 dr=0 dw=0 us)'
+CLOSE #140459607342200:c=0,e=1,dep=2,type=3,tim=760667566
+BINDS #140459607356120:
+
+ Bind#0
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=03 fl2=1206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d0072a0  bln=22  avl=03  flg=05
+  value=101
+EXEC #140459607356120:c=6894,e=5459,p=3,cr=54,cu=28,mis=1,r=0,dep=1,og=1,plh=343617520,tim=760668088
+FETCH #140459607356120:c=5,e=5,p=0,cr=0,cu=0,mis=0,r=1,dep=1,og=1,plh=343617520,tim=760668112
+STAT #140459607356120 id=1 cnt=1 pid=0 pos=1 obj=0 op='FOR UPDATE  (cr=2 pr=0 pw=0 str=1 time=145 dr=0 dw=0 us)'
+STAT #140459607356120 id=2 cnt=1 pid=1 pos=1 obj=73731 op='TABLE ACCESS BY INDEX ROWID CUENTAS (cr=2 pr=0 pw=0 str=1 time=27 dr=0 dw=0 us cost=1 size=46 card=1)'
+STAT #140459607356120 id=3 cnt=1 pid=2 pos=1 obj=73732 op='INDEX UNIQUE SCAN SYS_C008931 (cr=1 pr=0 pw=0 str=1 time=11 dr=0 dw=0 us cost=1 size=0 card=1)'
+CLOSE #140459607356120:c=0,e=0,dep=1,type=3,tim=760668207
+=====================
+PARSING IN CURSOR #140459607323416 len=124 dep=1 uid=137 oct=6 lid=137 tim=760668436 hv=2356577697 ad='2065bbcd8' sqlid='csj422a67d1d1'
+UPDATE CUENTAS SET SALDO_DEUDA = :B4 , SALDO_FAVOR = :B3 , ESTADO = :B2 , FECHA_ULTIMO_PAGO = TRUNC(SYSDATE) WHERE ID = :B1 
+END OF STMT
+PARSE #140459607323416:c=204,e=204,p=0,cr=0,cu=0,mis=1,r=0,dep=1,og=1,plh=0,tim=760668436
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4d002368  bln=22  avl=04  flg=05
+  value=73731
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4d002380  bln=22  avl=02  flg=01
+  value=7
+EXEC #140459607404360:c=52,e=52,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=3,plh=2239883476,tim=760668939
+FETCH #140459607404360:c=8,e=9,p=0,cr=2,cu=0,mis=0,r=0,dep=2,og=3,plh=2239883476,tim=760668954
+CLOSE #140459607404360:c=0,e=0,dep=2,type=3,tim=760668976
+BINDS #140459607348904:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d002380  bln=22  avl=11  flg=05
+  value=15619070405051842318
+EXEC #140459607348904:c=0,e=45,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=4,plh=1426583507,tim=760669440
+FETCH #140459607348904:c=0,e=10,p=0,cr=1,cu=0,mis=0,r=0,dep=2,og=4,plh=1426583507,tim=760669457
+CLOSE #140459607348904:c=0,e=1,dep=2,type=3,tim=760669474
+BINDS #140459607342200:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=96 off=0
+  kxsbbbfp=7fbf4ce437d8  bln=22  avl=11  flg=05
+  value=15619070405051842318
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce437f0  bln=22  avl=04  flg=01
+  value=73731
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4ce43808  bln=22  avl=01  flg=01
+  value=0
+ Bind#3
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4ce43820  bln=22  avl=09  flg=01
+  value=.0000000357125782039724
+ Bind#4
+  oacdty=01 mxl=32(09) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=203fe2040  bln=32  avl=09  flg=09
+  value=""ESTADO""
+ Bind#5
+  oacdty=01 mxl=32(02) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=203fe2060  bln=32  avl=02  flg=09
+  value="4"
+ Bind#6
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce437a0  bln=22  avl=02  flg=05
+  value=8
+ Bind#7
+  oacdty=12 mxl=07(07) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=8 off=0
+  kxsbbbfp=203fe2028  bln=07  avl=07  flg=09
+  value="12/17/2026 3:8:28"
+EXEC #140459607342200:c=0,e=159,p=0,cr=0,cu=4,mis=0,r=1,dep=2,og=4,plh=0,tim=760669670
+CLOSE #140459607342200:c=0,e=0,dep=2,type=3,tim=760669679
+BINDS #140459607348904:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d002380  bln=22  avl=11  flg=05
+  value=10296634698031206587
+EXEC #140459607348904:c=0,e=23,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=4,plh=1426583507,tim=760669813
+FETCH #140459607348904:c=0,e=3,p=0,cr=1,cu=0,mis=0,r=0,dep=2,og=4,plh=1426583507,tim=760669820
+CLOSE #140459607348904:c=0,e=0,dep=2,type=3,tim=760669826
+BINDS #140459607342200:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=96 off=0
+  kxsbbbfp=7fbf4ce437d8  bln=22  avl=11  flg=05
+  value=10296634698031206587
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce437f0  bln=22  avl=04  flg=01
+  value=73731
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4ce43808  bln=22  avl=01  flg=01
+  value=0
+ Bind#3
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4ce43820  bln=22  avl=09  flg=01
+  value=.0000000357125782039724
+ Bind#4
+  oacdty=01 mxl=32(14) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=203fc6080  bln=32  avl=14  flg=09
+  value=""SALDO_DEUDA""
+ Bind#5
+  oacdty=01 mxl=32(02) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=203fc60a0  bln=32  avl=02  flg=09
+  value="5"
+ Bind#6
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce437a0  bln=22  avl=02  flg=05
+  value=8
+ Bind#7
+  oacdty=12 mxl=07(07) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=8 off=0
+  kxsbbbfp=203fc6068  bln=07  avl=07  flg=09
+  value="12/17/2026 3:8:28"
+WAIT #140459607342200: nam='Disk file operations I/O' ela=43 FileOperation=2 fileno=23 filetype=2 obj#=4294967295 tim=760669988
+EXEC #140459607342200:c=0,e=188,p=0,cr=0,cu=5,mis=0,r=1,dep=2,og=4,plh=0,tim=760670029
+CLOSE #140459607342200:c=0,e=0,dep=2,type=3,tim=760670038
+BINDS #140459607348904:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d002380  bln=22  avl=11  flg=05
+  value=11657340177810162831
+EXEC #140459607348904:c=0,e=19,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=4,plh=1426583507,tim=760670085
+FETCH #140459607348904:c=0,e=1,p=0,cr=1,cu=0,mis=0,r=0,dep=2,og=4,plh=1426583507,tim=760670090
+CLOSE #140459607348904:c=0,e=0,dep=2,type=3,tim=760670114
+BINDS #140459607342200:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=96 off=0
+  kxsbbbfp=7fbf4ce437d8  bln=22  avl=11  flg=05
+  value=11657340177810162831
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce437f0  bln=22  avl=04  flg=01
+  value=73731
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4ce43808  bln=22  avl=01  flg=01
+  value=0
+ Bind#3
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4ce43820  bln=22  avl=09  flg=01
+  value=.0000000357125782039724
+ Bind#4
+  oacdty=01 mxl=32(14) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=203fcc590  bln=32  avl=14  flg=09
+  value=""SALDO_FAVOR""
+ Bind#5
+  oacdty=01 mxl=32(02) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=203fcc5b0  bln=32  avl=02  flg=09
+  value="6"
+ Bind#6
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce437a0  bln=22  avl=02  flg=05
+  value=8
+ Bind#7
+  oacdty=12 mxl=07(07) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=8 off=0
+  kxsbbbfp=203fcc578  bln=07  avl=07  flg=09
+  value="12/17/2026 3:8:28"
+=====================
+PARSING IN CURSOR #140459607202000 len=226 dep=3 uid=0 oct=3 lid=0 tim=760670469 hv=1011610568 ad='20b96ad50' sqlid='9tgj4g8y4rwy8'
+select type#,blocks,extents,minexts,maxexts,extsize,extpct,user#,iniexts,NVL(lists,65535),NVL(groups,65535),cachehint,hwmincr, NVL(spare1,0),NVL(scanhint,0),NVL(bitmapranges,0) from seg$ where ts#=:1 and file#=:2 and block#=:3
+END OF STMT
+BINDS #140459607202000:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=72 off=0
+  kxsbbbfp=7fbf4d002350  bln=22  avl=02  flg=05
+  value=2
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4d002368  bln=22  avl=03  flg=01
+  value=1024
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4d002380  bln=22  avl=02  flg=01
+  value=80
+EXEC #140459607202000:c=0,e=104,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=3755742892,tim=760670525
+FETCH #140459607202000:c=0,e=33,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=4,plh=3755742892,tim=760670565
+STAT #140459607202000 id=1 cnt=1 pid=0 pos=1 obj=14 op='TABLE ACCESS CLUSTER SEG$ (cr=3 pr=0 pw=0 str=1 time=32 dr=0 dw=0 us cost=2 size=65 card=1)'
+STAT #140459607202000 id=2 cnt=1 pid=1 pos=1 obj=9 op='INDEX UNIQUE SCAN I_FILE#_BLOCK# (cr=2 pr=0 pw=0 str=1 time=14 dr=0 dw=0 us cost=1 size=0 card=1)'
+CLOSE #140459607202000:c=0,e=36,dep=3,type=3,tim=760670611
+EXEC #140459607342200:c=0,e=600,p=0,cr=4,cu=12,mis=0,r=1,dep=2,og=4,plh=0,tim=760670736
+CLOSE #140459607342200:c=0,e=0,dep=2,type=3,tim=760670747
+BINDS #140459607348904:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4d002380  bln=22  avl=11  flg=05
+  value=16470887101195041467
+EXEC #140459607348904:c=0,e=24,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=4,plh=1426583507,tim=760670825
+FETCH #140459607348904:c=0,e=2,p=0,cr=1,cu=0,mis=0,r=0,dep=2,og=4,plh=1426583507,tim=760670831
+CLOSE #140459607348904:c=0,e=0,dep=2,type=3,tim=760670847
+BINDS #140459607342200:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=96 off=0
+  kxsbbbfp=7fbf4ce437d8  bln=22  avl=11  flg=05
+  value=16470887101195041467
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce437f0  bln=22  avl=04  flg=01
+  value=73731
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4ce43808  bln=22  avl=01  flg=01
+  value=0
+ Bind#3
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4ce43820  bln=22  avl=09  flg=01
+  value=.0000000357125782039724
+ Bind#4
+  oacdty=01 mxl=32(20) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=203fc9900  bln=32  avl=20  flg=09
+  value=""FECHA_ULTIMO_PAGO""
+ Bind#5
+  oacdty=01 mxl=32(02) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=203fc9928  bln=32  avl=02  flg=09
+  value="7"
+ Bind#6
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce437a0  bln=22  avl=02  flg=05
+  value=8
+ Bind#7
+  oacdty=12 mxl=07(07) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=8 off=0
+  kxsbbbfp=203fc98e8  bln=07  avl=07  flg=09
+  value="12/17/2026 3:8:28"
+EXEC #140459607342200:c=0,e=100,p=0,cr=0,cu=4,mis=0,r=1,dep=2,og=4,plh=0,tim=760670974
+CLOSE #140459607342200:c=0,e=0,dep=2,type=3,tim=760670980
+BINDS #140459607323416:
+
+ Bind#0
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=13 fl2=206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce53978  bln=22  avl=06  flg=09
+  value=3430499.5
+ Bind#1
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=13 fl2=206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce539a8  bln=22  avl=01  flg=09
+  value=0
+ Bind#2
+  oacdty=01 mxl=32(10) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=13 fl2=206001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=7fbf4ce539e8  bln=32  avl=06  flg=09
+  value="AL_DIA"
+ Bind#3
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=13 fl2=206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce53770  bln=22  avl=03  flg=09
+  value=101
+EXEC #140459607323416:c=512,e=2932,p=0,cr=11,cu=30,mis=1,r=1,dep=1,og=1,plh=278114598,tim=760671396
+STAT #140459607323416 id=1 cnt=0 pid=0 pos=1 obj=73731 op='UPDATE  CUENTAS (cr=1 pr=0 pw=0 str=1 time=108 dr=0 dw=0 us)'
+STAT #140459607323416 id=2 cnt=1 pid=1 pos=1 obj=73732 op='INDEX UNIQUE SCAN SYS_C008931 (cr=1 pr=0 pw=0 str=1 time=5 dr=0 dw=0 us cost=1 size=55 card=1)'
+CLOSE #140459607323416:c=0,e=0,dep=1,type=3,tim=760671457
+=====================
+PARSING IN CURSOR #140459607353032 len=121 dep=1 uid=137 oct=2 lid=137 tim=760671760 hv=2430081517 ad='2065c4f78' sqlid='84uq7uq8dh6gd'
+INSERT INTO MOVIMIENTOS (ID, CUENTA_ID, TIPO, MONTO, FECHA) VALUES (SEQ_MOVIMIENTOS.NEXTVAL, :B2 , 'PAGO', :B1 , SYSDATE)
+END OF STMT
+PARSE #140459607353032:c=0,e=283,p=0,cr=0,cu=0,mis=1,r=0,dep=1,og=1,plh=0,tim=760671760
+=====================
+PARSING IN CURSOR #140459605783568 len=319 dep=2 uid=0 oct=3 lid=0 tim=760672281 hv=3984687825 ad='20b736a68' sqlid='0yn07bvqs30qj'
+select pctfree_stg, pctused_stg, size_stg,initial_stg, next_stg, minext_stg, maxext_stg, maxsiz_stg, lobret_stg,mintim_stg, pctinc_stg, initra_stg, maxtra_stg, optimal_stg, maxins_stg,frlins_stg, flags_stg, bfp_stg, enc_stg, cmpflag_stg, cmplvl_stg,imcflag_stg, ccflag_stg, flags2_stg from deferred_stg$  where obj# =:1
+END OF STMT
+PARSE #140459605783568:c=3114,e=436,p=0,cr=0,cu=2,mis=1,r=0,dep=2,og=4,plh=0,tim=760672281
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=2
+EXEC #140459607404360:c=69,e=70,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760672782
+FETCH #140459607404360:c=24,e=24,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760672813
+CLOSE #140459607404360:c=3,e=2,dep=3,type=3,tim=760672824
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=3
+EXEC #140459607404360:c=28,e=28,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760672868
+FETCH #140459607404360:c=3,e=3,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760672875
+CLOSE #140459607404360:c=0,e=0,dep=3,type=3,tim=760672880
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=4
+EXEC #140459607404360:c=22,e=22,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760672912
+FETCH #140459607404360:c=2,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760672918
+CLOSE #140459607404360:c=0,e=0,dep=3,type=3,tim=760672923
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=5
+EXEC #140459607404360:c=22,e=22,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760672956
+FETCH #140459607404360:c=3,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760672961
+CLOSE #140459607404360:c=1,e=1,dep=3,type=3,tim=760672970
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=6
+EXEC #140459607404360:c=23,e=22,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673001
+FETCH #140459607404360:c=2,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673007
+CLOSE #140459607404360:c=0,e=0,dep=3,type=3,tim=760673011
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=7
+EXEC #140459607404360:c=22,e=22,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673042
+FETCH #140459607404360:c=2,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673047
+CLOSE #140459607404360:c=1,e=1,dep=3,type=3,tim=760673052
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=8
+EXEC #140459607404360:c=22,e=22,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673084
+FETCH #140459607404360:c=3,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673089
+CLOSE #140459607404360:c=0,e=0,dep=3,type=3,tim=760673094
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=9
+EXEC #140459607404360:c=24,e=24,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673126
+FETCH #140459607404360:c=3,e=3,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673132
+CLOSE #140459607404360:c=1,e=1,dep=3,type=3,tim=760673137
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=10
+EXEC #140459607404360:c=22,e=22,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673169
+FETCH #140459607404360:c=2,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673174
+CLOSE #140459607404360:c=0,e=0,dep=3,type=3,tim=760673178
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=11
+EXEC #140459607404360:c=22,e=22,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673208
+FETCH #140459607404360:c=2,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673214
+CLOSE #140459607404360:c=0,e=0,dep=3,type=3,tim=760673218
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=12
+EXEC #140459607404360:c=23,e=23,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673254
+FETCH #140459607404360:c=0,e=3,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673261
+CLOSE #140459607404360:c=0,e=0,dep=3,type=3,tim=760673266
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=13
+EXEC #140459607404360:c=0,e=22,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673296
+FETCH #140459607404360:c=0,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673301
+CLOSE #140459607404360:c=0,e=1,dep=3,type=3,tim=760673306
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=14
+EXEC #140459607404360:c=0,e=30,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673404
+FETCH #140459607404360:c=0,e=3,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673412
+CLOSE #140459607404360:c=0,e=1,dep=3,type=3,tim=760673422
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=15
+EXEC #140459607404360:c=0,e=24,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673464
+FETCH #140459607404360:c=0,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673469
+CLOSE #140459607404360:c=0,e=1,dep=3,type=3,tim=760673477
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=16
+EXEC #140459607404360:c=0,e=21,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673510
+FETCH #140459607404360:c=0,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673516
+CLOSE #140459607404360:c=0,e=0,dep=3,type=3,tim=760673520
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=17
+EXEC #140459607404360:c=0,e=21,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673551
+FETCH #140459607404360:c=0,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673557
+CLOSE #140459607404360:c=0,e=1,dep=3,type=3,tim=760673562
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=18
+EXEC #140459607404360:c=0,e=22,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673592
+FETCH #140459607404360:c=0,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673598
+CLOSE #140459607404360:c=0,e=1,dep=3,type=3,tim=760673603
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=19
+EXEC #140459607404360:c=0,e=22,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673634
+FETCH #140459607404360:c=0,e=3,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673640
+CLOSE #140459607404360:c=0,e=0,dep=3,type=3,tim=760673644
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=20
+EXEC #140459607404360:c=0,e=22,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673676
+FETCH #140459607404360:c=0,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673681
+CLOSE #140459607404360:c=0,e=0,dep=3,type=3,tim=760673685
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=21
+EXEC #140459607404360:c=0,e=22,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673717
+FETCH #140459607404360:c=0,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673722
+CLOSE #140459607404360:c=0,e=1,dep=3,type=3,tim=760673727
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=22
+EXEC #140459607404360:c=0,e=24,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673760
+FETCH #140459607404360:c=0,e=1,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673765
+CLOSE #140459607404360:c=0,e=0,dep=3,type=3,tim=760673770
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=23
+EXEC #140459607404360:c=0,e=23,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673804
+FETCH #140459607404360:c=0,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673809
+CLOSE #140459607404360:c=0,e=1,dep=3,type=3,tim=760673814
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=24
+EXEC #140459607404360:c=0,e=22,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673846
+FETCH #140459607404360:c=0,e=2,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673851
+CLOSE #140459607404360:c=0,e=0,dep=3,type=3,tim=760673855
+BINDS #140459607404360:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce85d30  bln=22  avl=02  flg=05
+  value=81
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce85d48  bln=22  avl=02  flg=01
+  value=25
+EXEC #140459607404360:c=0,e=22,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=2239883476,tim=760673886
+FETCH #140459607404360:c=0,e=9,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=2239883476,tim=760673898
+CLOSE #140459607404360:c=0,e=0,dep=3,type=3,tim=760673902
+BINDS #140459605783568:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce85928  bln=22  avl=04  flg=05
+  value=73735
+EXEC #140459605783568:c=881,e=1949,p=0,cr=72,cu=0,mis=1,r=0,dep=2,og=4,plh=866645418,tim=760674322
+FETCH #140459605783568:c=0,e=64,p=0,cr=3,cu=0,mis=0,r=1,dep=2,og=4,plh=866645418,tim=760674453
+STAT #140459605783568 id=1 cnt=1 pid=0 pos=1 obj=81 op='TABLE ACCESS BY INDEX ROWID DEFERRED_STG$ (cr=3 pr=0 pw=0 str=1 time=63 dr=0 dw=0 us cost=2 size=31 card=1)'
+STAT #140459605783568 id=2 cnt=1 pid=1 pos=1 obj=82 op='INDEX UNIQUE SCAN I_DEFERRED_STG1 (cr=2 pr=0 pw=0 str=1 time=49 dr=0 dw=0 us cost=1 size=0 card=1)'
+CLOSE #140459605783568:c=0,e=2,dep=2,type=3,tim=760674509
+BINDS #140459605783568:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce85928  bln=22  avl=04  flg=05
+  value=73736
+EXEC #140459605783568:c=0,e=26,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=4,plh=866645418,tim=760674562
+FETCH #140459605783568:c=0,e=4,p=0,cr=3,cu=0,mis=0,r=1,dep=2,og=4,plh=866645418,tim=760674570
+CLOSE #140459605783568:c=0,e=0,dep=2,type=3,tim=760674576
+=====================
+PARSING IN CURSOR #140459605773808 len=890 dep=2 uid=0 oct=3 lid=0 tim=760675293 hv=1459773085 ad='20b3ab9c8' sqlid='45m20xjbh4rnx'
+select decode(u.type#, 2, u.ext_username, u.name), o.name,        t.update$, t.insert$, t.delete$, t.enabled,        decode(bitand(t.property, 8192),8192, 1, 0),        decode(bitand(t.property, 65536), 65536, 1, 0),       decode(bitand(t.property, 131072), 131072, 1, 0),       (select o.name from obj$ o          where o.obj# = u.spare2 and o.type# =57),        decode(bitand(t.property, 524288), 524288, 1, 0),        decode(bitand(t.property, 4096),4096, 1, 0),        t.type#,        decode(bitand(t.property, 33554432), 33554432, 1, 0),        decode(bitand(t.property, 67108864), 67108864, 1, 0)  from sys.obj$ o, sys.user$ u, sys.trigger$ t, sys.obj$ bo where t.baseobject=bo.obj# and bo.name = :1 and bo.spare3 = :2  and bo.type# = :3 and bo.namespace = 1  and t.obj#=o.obj# and o.owner#=u.user#  and o.type# = 12 and bitand(property,16)=0 and bitand(property,8)=0  order by o.obj#
+END OF STMT
+PARSE #140459605773808:c=0,e=392,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=0,tim=760675293
+BINDS #140459605773808:
+
+ Bind#0
+  oacdty=01 mxl=32(11) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=80 off=0
+  kxsbbbfp=7fbf4ce83698  bln=32  avl=11  flg=05
+  value="MOVIMIENTOS"
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=32
+  kxsbbbfp=7fbf4ce836b8  bln=22  avl=03  flg=01
+  value=137
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=56
+  kxsbbbfp=7fbf4ce836d0  bln=22  avl=02  flg=01
+  value=2
+EXEC #140459605773808:c=3837,e=4124,p=0,cr=2,cu=0,mis=1,r=0,dep=2,og=4,plh=727816792,tim=760679499
+FETCH #140459605773808:c=126,e=126,p=0,cr=18,cu=0,mis=0,r=0,dep=2,og=4,plh=727816792,tim=760679635
+STAT #140459605773808 id=1 cnt=0 pid=0 pos=1 obj=18 op='TABLE ACCESS BY INDEX ROWID BATCHED OBJ$ (cr=0 pr=0 pw=0 str=0 time=0 dr=0 dw=0 us cost=3 size=30 card=1)'
+STAT #140459605773808 id=2 cnt=0 pid=1 pos=1 obj=36 op='INDEX RANGE SCAN I_OBJ1 (cr=0 pr=0 pw=0 str=0 time=0 dr=0 dw=0 us cost=2 size=0 card=1)'
+STAT #140459605773808 id=3 cnt=0 pid=0 pos=2 obj=0 op='NESTED LOOPS  (cr=18 pr=0 pw=0 str=1 time=134 dr=0 dw=0 us cost=6 size=236 card=1)'
+STAT #140459605773808 id=4 cnt=0 pid=3 pos=1 obj=0 op='NESTED LOOPS  (cr=18 pr=0 pw=0 str=1 time=133 dr=0 dw=0 us cost=5 size=100 card=1)'
+STAT #140459605773808 id=5 cnt=0 pid=4 pos=1 obj=0 op='NESTED LOOPS  (cr=18 pr=0 pw=0 str=1 time=132 dr=0 dw=0 us cost=3 size=67 card=1)'
+STAT #140459605773808 id=6 cnt=15 pid=5 pos=1 obj=394 op='TABLE ACCESS BY INDEX ROWID TRIGGER$ (cr=5 pr=0 pw=0 str=1 time=53 dr=0 dw=0 us cost=2 size=30 card=1)'
+STAT #140459605773808 id=7 cnt=23 pid=6 pos=1 obj=397 op='INDEX FULL SCAN I_TRIGGER2 (cr=1 pr=0 pw=0 str=1 time=17 dr=0 dw=0 us cost=1 size=0 card=7)'
+STAT #140459605773808 id=8 cnt=0 pid=5 pos=2 obj=40 op='INDEX RANGE SCAN I_OBJ5 (cr=13 pr=0 pw=0 str=15 time=50 dr=0 dw=0 us cost=1 size=37 card=1)'
+STAT #140459605773808 id=9 cnt=0 pid=4 pos=2 obj=18 op='TABLE ACCESS BY INDEX ROWID OBJ$ (cr=0 pr=0 pw=0 str=0 time=0 dr=0 dw=0 us cost=2 size=33 card=1)'
+STAT #140459605773808 id=10 cnt=0 pid=9 pos=1 obj=36 op='INDEX RANGE SCAN I_OBJ1 (cr=0 pr=0 pw=0 str=0 time=0 dr=0 dw=0 us cost=1 size=0 card=1)'
+STAT #140459605773808 id=11 cnt=0 pid=3 pos=2 obj=22 op='TABLE ACCESS CLUSTER USER$ (cr=0 pr=0 pw=0 str=0 time=0 dr=0 dw=0 us cost=1 size=136 card=1)'
+STAT #140459605773808 id=12 cnt=0 pid=11 pos=1 obj=11 op='INDEX UNIQUE SCAN I_USER# (cr=0 pr=0 pw=0 str=0 time=0 dr=0 dw=0 us cost=0 size=0 card=1)'
+CLOSE #140459605773808:c=0,e=7,dep=2,type=0,tim=760679923
+=====================
+PARSING IN CURSOR #140459605773808 len=62 dep=2 uid=0 oct=3 lid=0 tim=760680246 hv=2353036567 ad='20b3a2798' sqlid='1mj5mwu640z8r'
+select obj# from directive$ where base_objn = :1 order by obj#
+END OF STMT
+PARSE #140459605773808:c=3098,e=298,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=0,tim=760680245
+=====================
+PARSING IN CURSOR #140459605769216 len=40 dep=3 uid=0 oct=3 lid=0 tim=760680732 hv=2821867121 ad='20b3c4c98' sqlid='47r1y8yn34jmj'
+select default$ from col$ where rowid=:1
+END OF STMT
+PARSE #140459605769216:c=344,e=344,p=0,cr=0,cu=0,mis=1,r=0,dep=3,og=4,plh=0,tim=760680731
+BINDS #140459605769216:
+
+ Bind#0
+  oacdty=11 mxl=16(16) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=16 off=0
+  kxsbbbfp=7fbf4ce83390  bln=16  avl=16  flg=05
+  value=000000A5.0008.0000
+EXEC #140459605769216:c=172,e=681,p=0,cr=0,cu=0,mis=1,r=0,dep=3,og=4,plh=2191121161,tim=760681463
+FETCH #140459605769216:c=0,e=57,p=0,cr=2,cu=0,mis=0,r=1,dep=3,og=4,plh=2191121161,tim=760681528
+STAT #140459605769216 id=1 cnt=1 pid=0 pos=1 obj=21 op='TABLE ACCESS BY USER ROWID COL$ (cr=1 pr=0 pw=0 str=1 time=51 dr=0 dw=0 us cost=1 size=15 card=1)'
+CLOSE #140459605769216:c=0,e=34,dep=3,type=3,tim=760681580
+BINDS #140459605783568:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce83388  bln=22  avl=03  flg=05
+  value=349
+EXEC #140459605783568:c=0,e=36,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=866645418,tim=760681666
+FETCH #140459605783568:c=0,e=24,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=4,plh=866645418,tim=760681695
+CLOSE #140459605783568:c=0,e=0,dep=3,type=3,tim=760681705
+BINDS #140459605783568:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce83388  bln=22  avl=03  flg=05
+  value=350
+EXEC #140459605783568:c=0,e=17,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=866645418,tim=760681730
+FETCH #140459605783568:c=0,e=3,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=4,plh=866645418,tim=760681737
+CLOSE #140459605783568:c=0,e=1,dep=3,type=3,tim=760681743
+BINDS #140459605773808:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce82b48  bln=22  avl=04  flg=05
+  value=73735
+EXEC #140459605773808:c=680,e=2353,p=0,cr=8,cu=0,mis=1,r=0,dep=2,og=4,plh=3758055931,tim=760682627
+FETCH #140459605773808:c=0,e=2,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=4,plh=3758055931,tim=760682638
+STAT #140459605773808 id=1 cnt=0 pid=0 pos=1 obj=348 op='TABLE ACCESS BY INDEX ROWID DIRECTIVE$ (cr=0 pr=0 pw=0 str=1 time=3 dr=0 dw=0 us cost=0 size=26 card=1)'
+STAT #140459605773808 id=2 cnt=0 pid=1 pos=1 obj=354 op='INDEX FULL SCAN I_DIRECTIVE2 (cr=0 pr=0 pw=0 str=0 time=0 dr=0 dw=0 us cost=0 size=0 card=1)'
+CLOSE #140459605773808:c=0,e=3,dep=2,type=0,tim=760682689
+BINDS #140459606461432:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce80f28  bln=22  avl=03  flg=05
+  value=854
+EXEC #140459606461432:c=0,e=65,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=4006480256,tim=760683494
+FETCH #140459606461432:c=0,e=52,p=0,cr=14,cu=0,mis=0,r=0,dep=3,og=4,plh=4006480256,tim=760683554
+STAT #140459606461432 id=1 cnt=0 pid=0 pos=1 obj=672 op='TABLE ACCESS FULL AUD_OBJECT_OPT$ (cr=14 pr=0 pw=0 str=1 time=54 dr=0 dw=0 us cost=2 size=114 card=1)'
+CLOSE #140459606461432:c=0,e=1,dep=3,type=3,tim=760683581
+BINDS #140459606452744:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce80f28  bln=22  avl=03  flg=05
+  value=854
+EXEC #140459606452744:c=0,e=34,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=2013599597,tim=760683620
+FETCH #140459606452744:c=0,e=5,p=0,cr=1,cu=0,mis=0,r=0,dep=3,og=4,plh=2013599597,tim=760683630
+STAT #140459606452744 id=1 cnt=0 pid=0 pos=1 obj=673 op='TABLE ACCESS FULL AUD_OBJCOL_OPT$ (cr=1 pr=0 pw=0 str=1 time=6 dr=0 dw=0 us cost=2 size=91 card=1)'
+CLOSE #140459606452744:c=0,e=1,dep=3,type=3,tim=760683648
+=====================
+PARSING IN CURSOR #140459606568496 len=868 dep=3 uid=0 oct=3 lid=0 tim=760683695 hv=3633507567 ad='20b9318a0' sqlid='121ffmrc95v7g'
+select i.obj#,i.ts#,i.file#,i.block#,i.intcols,i.type#,i.flags,i.property,i.pctfree$,i.initrans,i.maxtrans,i.blevel,i.leafcnt,i.distkey,i.lblkkey,i.dblkkey,i.clufac,i.cols,i.analyzetime,i.samplesize,i.dataobj#,nvl(i.degree,1),nvl(i.instances,1),i.rowcnt,mod(i.pctthres$,256),i.indmethod#,i.trunccnt,nvl(c.unicols,0),nvl(c.deferrable#+c.valid#,0),nvl(i.spare1,i.intcols),i.spare4,i.spare2,i.spare6,decode(i.pctthres$,null,null,mod(trunc(i.pctthres$/256),256)),nvl(i.evaledition#,1),nvl(i.unusablebefore#,0),nvl(i.unusablebeginning#,0), ist.cachedblk,ist.cachehit,ist.logicalread from ind$ i, ind_stats$ ist, (select enabled, min(intcols) unicols,min(to_number(bitand(defer,1))) deferrable#,min(to_number(bitand(defer,4))) valid# from cdef$ where obj#=:1 and enabled > 1 group by enabled) c where i.obj#=c.enabled(+) and i.obj# = ist.obj#(+) and i.bo#=:1 order by i.obj#
+END OF STMT
+BINDS #140459606568496:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce80f28  bln=22  avl=03  flg=05
+  value=854
+ Bind#1
+  No oacdef for this bind.
+EXEC #140459606568496:c=0,e=114,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=2007068531,tim=760683778
+WAIT #140459606568496: nam='Allocate UGA memory from OS' ela=45 Bytes=131072 where=2 p3=0 obj#=4294967295 tim=760683956
+FETCH #140459606568496:c=3080,e=351,p=0,cr=7,cu=0,mis=0,r=1,dep=3,og=4,plh=2007068531,tim=760684134
+=====================
+PARSING IN CURSOR #140459607256176 len=86 dep=3 uid=0 oct=3 lid=0 tim=760684172 hv=2426120986 ad='20b983500' sqlid='0gwaa0289rasu'
+select /*+ rule */ pos#,intcol#,col#,spare1,bo#,spare2,spare3 from icol$ where obj#=:1
+END OF STMT
+BINDS #140459607256176:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce63b28  bln=22  avl=03  flg=05
+  value=855
+EXEC #140459607256176:c=45,e=45,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=3,plh=299250003,tim=760684204
+FETCH #140459607256176:c=28,e=29,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=3,plh=299250003,tim=760684238
+FETCH #140459607256176:c=2,e=2,p=0,cr=1,cu=0,mis=0,r=0,dep=3,og=3,plh=299250003,tim=760684249
+CLOSE #140459607256176:c=1,e=1,dep=3,type=3,tim=760684258
+FETCH #140459606568496:c=3,e=3,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=2007068531,tim=760684266
+CLOSE #140459606568496:c=0,e=0,dep=3,type=3,tim=760684282
+=====================
+PARSING IN CURSOR #140459607097808 len=679 dep=3 uid=0 oct=3 lid=0 tim=760684308 hv=1161870150 ad='20b97e140' sqlid='ajyuz252n1fu6'
+select name,intcol#,segcol#,type#,length,nvl(precision#,0),decode(type#,2,nvl(scale,-127/*MAXSB1MINAL*/),178,scale,179,scale,180,scale,181,scale,182,scale,183,scale,231,scale,119,nvl(scale,0),127,nvl(scale,0),0),null$,fixedstorage,nvl(deflength,0),default$,rowid,col#,property, nvl(charsetid,0),nvl(charsetform,0),spare1,spare2,nvl(spare3,0), nvl(evaledition#,1),nvl(unusablebefore#,0),nvl(unusablebeginning#,0), case when (type# in (1,8,9,96,112)) then nvl(collid, 16382) else (case when (type# in (119)) then  nvl(collid, 0) else 0 end ) end case, nvl(collintcol#,0), nvl(acdrrescol#, 0), nvl(spare7, 0), nvl(spare9, 0), nvl(spare10, 0) from col$ where obj#=:1 order by intcol#
+END OF STMT
+BINDS #140459607097808:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce80568  bln=22  avl=03  flg=05
+  value=854
+EXEC #140459607097808:c=95,e=94,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=3765558045,tim=760684389
+FETCH #140459607097808:c=38,e=38,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=4,plh=3765558045,tim=760684433
+FETCH #140459607097808:c=1,e=2,p=0,cr=0,cu=0,mis=0,r=1,dep=3,og=4,plh=3765558045,tim=760684450
+FETCH #140459607097808:c=2,e=2,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=3765558045,tim=760684459
+CLOSE #140459607097808:c=1,e=0,dep=3,type=3,tim=760684465
+BINDS #140459607202000:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=72 off=0
+  kxsbbbfp=7fbf4ce80538  bln=22  avl=02  flg=05
+  value=1
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce80550  bln=22  avl=03  flg=01
+  value=1024
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4ce80568  bln=22  avl=04  flg=01
+  value=44794
+EXEC #140459607202000:c=42,e=41,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=3755742892,tim=760684575
+FETCH #140459607202000:c=17,e=17,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=4,plh=3755742892,tim=760684597
+CLOSE #140459607202000:c=4,e=5,dep=3,type=3,tim=760684607
+=====================
+PARSING IN CURSOR #140459605773200 len=89 dep=2 uid=0 oct=3 lid=0 tim=760684746 hv=3901160166 ad='20971f460' sqlid='d7zvk9bn8dyr6'
+select /* QOSD */ /*+ index(do) */ dir_cnt from opt_directive_own$ do where dir_own# = :1
+END OF STMT
+PARSE #140459605773200:c=3691,e=1864,p=0,cr=47,cu=0,mis=1,r=0,dep=2,og=4,plh=0,tim=760684746
+BINDS #140459605773200:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce80568  bln=22  avl=11  flg=05
+  value=13784573647450360308
+EXEC #140459605773200:c=353,e=835,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=3646447030,tim=760685608
+FETCH #140459605773200:c=0,e=11,p=0,cr=1,cu=0,mis=0,r=0,dep=2,og=4,plh=3646447030,tim=760685627
+STAT #140459605773200 id=1 cnt=0 pid=0 pos=1 obj=854 op='TABLE ACCESS BY INDEX ROWID OPT_DIRECTIVE_OWN$ (cr=1 pr=0 pw=0 str=1 time=17 dr=0 dw=0 us cost=0 size=26 card=1)'
+STAT #140459605773200 id=2 cnt=0 pid=1 pos=1 obj=855 op='INDEX UNIQUE SCAN I_OPT_DIRECTIVE_OWN# (cr=1 pr=0 pw=0 str=1 time=11 dr=0 dw=0 us cost=0 size=0 card=1)'
+CLOSE #140459605773200:c=0,e=1,dep=2,type=3,tim=760685672
+BINDS #140459606461432:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce80568  bln=22  avl=04  flg=05
+  value=73739
+EXEC #140459606461432:c=0,e=32,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=4,plh=4006480256,tim=760685946
+FETCH #140459606461432:c=0,e=61,p=0,cr=14,cu=0,mis=0,r=0,dep=2,og=4,plh=4006480256,tim=760686013
+CLOSE #140459606461432:c=0,e=0,dep=2,type=3,tim=760686023
+BINDS #140459606452744:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce80568  bln=22  avl=04  flg=05
+  value=73739
+EXEC #140459606452744:c=0,e=20,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=4,plh=2013599597,tim=760686052
+FETCH #140459606452744:c=0,e=6,p=0,cr=1,cu=0,mis=0,r=0,dep=2,og=4,plh=2013599597,tim=760686062
+CLOSE #140459606452744:c=0,e=0,dep=2,type=3,tim=760686067
+BINDS #140459605783568:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce7f548  bln=22  avl=04  flg=05
+  value=73735
+EXEC #140459605783568:c=0,e=26,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=4,plh=866645418,tim=760686186
+FETCH #140459605783568:c=0,e=11,p=0,cr=3,cu=0,mis=0,r=1,dep=2,og=4,plh=866645418,tim=760686201
+CLOSE #140459605783568:c=0,e=0,dep=2,type=3,tim=760686208
+=====================
+PARSING IN CURSOR #140459605748080 len=41 dep=2 uid=0 oct=7 lid=0 tim=760686744 hv=766663521 ad='20bb60c20' sqlid='9rzjf5cqv4qv1'
+delete from deferred_stg$ where obj# = :1
+END OF STMT
+PARSE #140459605748080:c=0,e=526,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=0,tim=760686743
+BINDS #140459607202000:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=72 off=0
+  kxsbbbfp=7fbf4ce7e908  bln=22  avl=01  flg=05
+  value=0
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce7e920  bln=22  avl=03  flg=01
+  value=1024
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4ce7e938  bln=22  avl=03  flg=01
+  value=1024
+EXEC #140459607202000:c=0,e=59,p=0,cr=0,cu=0,mis=0,r=0,dep=3,og=4,plh=3755742892,tim=760687173
+FETCH #140459607202000:c=0,e=23,p=0,cr=3,cu=0,mis=0,r=1,dep=3,og=4,plh=3755742892,tim=760687203
+CLOSE #140459607202000:c=0,e=5,dep=3,type=3,tim=760687217
+BINDS #140459605748080:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce34e18  bln=22  avl=04  flg=05
+  value=73735
+EXEC #140459605748080:c=0,e=1065,p=0,cr=6,cu=4,mis=1,r=1,dep=2,og=4,plh=2714355898,tim=760687860
+STAT #140459605748080 id=1 cnt=0 pid=0 pos=1 obj=81 op='DELETE  DEFERRED_STG$ (cr=2 pr=0 pw=0 str=1 time=171 dr=0 dw=0 us)'
+STAT #140459605748080 id=2 cnt=1 pid=1 pos=1 obj=82 op='INDEX UNIQUE SCAN I_DEFERRED_STG1 (cr=2 pr=0 pw=0 str=1 time=7 dr=0 dw=0 us cost=1 size=5 card=1)'
+CLOSE #140459605748080:c=0,e=1,dep=2,type=3,tim=760687911
+WAIT #140459607353032: nam='Disk file operations I/O' ela=71 FileOperation=2 fileno=24 filetype=2 obj#=4294967295 tim=760688145
+BINDS #140459607202000:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=72 off=0
+  kxsbbbfp=7fbf4ce7e908  bln=22  avl=02  flg=05
+  value=6
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce7e920  bln=22  avl=02  flg=01
+  value=24
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4ce7e938  bln=22  avl=02  flg=01
+  value=58
+EXEC #140459607202000:c=67,e=67,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=4,plh=3755742892,tim=760688304
+FETCH #140459607202000:c=51,e=51,p=0,cr=2,cu=0,mis=0,r=0,dep=2,og=4,plh=3755742892,tim=760688361
+CLOSE #140459607202000:c=0,e=0,dep=2,type=3,tim=760688377
+=====================
+PARSING IN CURSOR #140459605744544 len=259 dep=2 uid=0 oct=2 lid=0 tim=760689065 hv=1814305607 ad='2095777d0' sqlid='g7mt7ptq286u7'
+insert into seg$ (file#,block#,type#,ts#,blocks,extents,minexts,maxexts,extsize,extpct,user#,iniexts,lists,groups,cachehint,hwmincr, spare1, scanhint, bitmapranges) values (:1,:2,:3,:4,:5,:6,:7,:8,:9,:10,:11,:12,:13,:14,:15,:16,DECODE(:17,0,NULL,:17),:18,:19)
+END OF STMT
+PARSE #140459605744544:c=537,e=538,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=0,tim=760689064
+BINDS #140459605744544:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=408 off=0
+  kxsbbbfp=7fbf4ce9b618  bln=22  avl=02  flg=05
+  value=24
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce9b630  bln=22  avl=02  flg=01
+  value=58
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4ce9b648  bln=22  avl=02  flg=01
+  value=3
+ Bind#3
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4ce9b660  bln=22  avl=02  flg=01
+  value=6
+ Bind#4
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=96
+  kxsbbbfp=7fbf4ce9b678  bln=22  avl=02  flg=01
+  value=8
+ Bind#5
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=120
+  kxsbbbfp=7fbf4ce9b690  bln=22  avl=02  flg=01
+  value=1
+ Bind#6
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=144
+  kxsbbbfp=7fbf4ce9b6a8  bln=22  avl=02  flg=01
+  value=1
+ Bind#7
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=168
+  kxsbbbfp=7fbf4ce9b6c0  bln=22  avl=06  flg=01
+  value=2147483645
+ Bind#8
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=192
+  kxsbbbfp=7fbf4ce9b6d8  bln=22  avl=03  flg=01
+  value=128
+ Bind#9
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=216
+  kxsbbbfp=7fbf4ce9b6f0  bln=22  avl=01  flg=01
+  value=0
+ Bind#10
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=240
+  kxsbbbfp=7fbf4ce9b708  bln=22  avl=03  flg=01
+  value=137
+ Bind#11
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=264
+  kxsbbbfp=7fbf4ce9b720  bln=22  avl=02  flg=01
+  value=8
+ Bind#12
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=288
+  kxsbbbfp=7fbf4ce9b738  bln=22  avl=01  flg=01
+  value=0
+ Bind#13
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=312
+  kxsbbbfp=7fbf4ce9b750  bln=22  avl=01  flg=01
+  value=0
+ Bind#14
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=336
+  kxsbbbfp=7fbf4ce9b768  bln=22  avl=01  flg=01
+  value=0
+ Bind#15
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=360
+  kxsbbbfp=7fbf4ce9b780  bln=22  avl=04  flg=01
+  value=73735
+ Bind#16
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=384
+  kxsbbbfp=7fbf4ce9b798  bln=22  avl=05  flg=01
+  value=4325761
+ Bind#17
+  No oacdef for this bind.
+ Bind#18
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce9b5c8  bln=22  avl=01  flg=05
+  value=0
+ Bind#19
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce9b5e0  bln=22  avl=06  flg=01
+  value=2147483645
+EXEC #140459605744544:c=109,e=842,p=0,cr=3,cu=7,mis=1,r=1,dep=2,og=4,plh=0,tim=760689947
+STAT #140459605744544 id=1 cnt=0 pid=0 pos=1 obj=14 op='LOAD TABLE CONVENTIONAL  SEG$ (cr=3 pr=0 pw=0 str=1 time=188 dr=0 dw=0 us)'
+CLOSE #140459605744544:c=0,e=1,dep=2,type=3,tim=760689986
+=====================
+PARSING IN CURSOR #140459606106176 len=41 dep=2 uid=0 oct=3 lid=0 tim=760690444 hv=4138818835 ad='201481ea0' sqlid='95nx0kvvb2r8m'
+select indmethod# from ind$ where obj#=:1
+END OF STMT
+PARSE #140459606106176:c=0,e=323,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=0,tim=760690444
+BINDS #140459606106176:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ced57c8  bln=22  avl=04  flg=05
+  value=73736
+EXEC #140459606106176:c=0,e=571,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=3312860272,tim=760691045
+FETCH #140459606106176:c=0,e=31,p=0,cr=3,cu=0,mis=0,r=1,dep=2,og=4,plh=3312860272,tim=760691083
+STAT #140459606106176 id=1 cnt=1 pid=0 pos=1 obj=19 op='TABLE ACCESS BY INDEX ROWID IND$ (cr=3 pr=0 pw=0 str=1 time=32 dr=0 dw=0 us cost=2 size=7 card=1)'
+STAT #140459606106176 id=2 cnt=1 pid=1 pos=1 obj=41 op='INDEX UNIQUE SCAN I_IND1 (cr=2 pr=0 pw=0 str=1 time=18 dr=0 dw=0 us cost=1 size=0 card=1)'
+CLOSE #140459606106176:c=0,e=4,dep=2,type=0,tim=760691133
+BINDS #140459605783568:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ced6b78  bln=22  avl=04  flg=05
+  value=73736
+EXEC #140459605783568:c=0,e=26,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=4,plh=866645418,tim=760691199
+FETCH #140459605783568:c=0,e=23,p=0,cr=3,cu=0,mis=0,r=1,dep=2,og=4,plh=866645418,tim=760691226
+CLOSE #140459605783568:c=0,e=1,dep=2,type=3,tim=760691234
+BINDS #140459605748080:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce2f790  bln=22  avl=04  flg=05
+  value=73736
+EXEC #140459605748080:c=0,e=169,p=0,cr=2,cu=3,mis=0,r=1,dep=2,og=4,plh=2714355898,tim=760691408
+CLOSE #140459605748080:c=0,e=1,dep=2,type=3,tim=760691421
+BINDS #140459607202000:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=72 off=0
+  kxsbbbfp=7fbf4ced6b48  bln=22  avl=02  flg=05
+  value=6
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ced6b60  bln=22  avl=02  flg=01
+  value=24
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4ced6b78  bln=22  avl=02  flg=01
+  value=66
+EXEC #140459607202000:c=0,e=53,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=4,plh=3755742892,tim=760691582
+FETCH #140459607202000:c=0,e=4,p=0,cr=2,cu=0,mis=0,r=0,dep=2,og=4,plh=3755742892,tim=760691590
+CLOSE #140459607202000:c=0,e=0,dep=2,type=3,tim=760691597
+BINDS #140459605744544:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=408 off=0
+  kxsbbbfp=7fbf4ce2f4a8  bln=22  avl=02  flg=05
+  value=24
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce2f4c0  bln=22  avl=02  flg=01
+  value=66
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4ce2f4d8  bln=22  avl=02  flg=01
+  value=3
+ Bind#3
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4ce2f4f0  bln=22  avl=02  flg=01
+  value=6
+ Bind#4
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=96
+  kxsbbbfp=7fbf4ce2f508  bln=22  avl=02  flg=01
+  value=8
+ Bind#5
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=120
+  kxsbbbfp=7fbf4ce2f520  bln=22  avl=02  flg=01
+  value=1
+ Bind#6
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=144
+  kxsbbbfp=7fbf4ce2f538  bln=22  avl=02  flg=01
+  value=1
+ Bind#7
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=168
+  kxsbbbfp=7fbf4ce2f550  bln=22  avl=06  flg=01
+  value=2147483645
+ Bind#8
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=192
+  kxsbbbfp=7fbf4ce2f568  bln=22  avl=03  flg=01
+  value=128
+ Bind#9
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=216
+  kxsbbbfp=7fbf4ce2f580  bln=22  avl=01  flg=01
+  value=0
+ Bind#10
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=240
+  kxsbbbfp=7fbf4ce2f598  bln=22  avl=03  flg=01
+  value=137
+ Bind#11
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=264
+  kxsbbbfp=7fbf4ce2f5b0  bln=22  avl=02  flg=01
+  value=8
+ Bind#12
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=288
+  kxsbbbfp=7fbf4ce2f5c8  bln=22  avl=01  flg=01
+  value=0
+ Bind#13
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=312
+  kxsbbbfp=7fbf4ce2f5e0  bln=22  avl=01  flg=01
+  value=0
+ Bind#14
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=336
+  kxsbbbfp=7fbf4ce2f5f8  bln=22  avl=01  flg=01
+  value=0
+ Bind#15
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=360
+  kxsbbbfp=7fbf4ce2f610  bln=22  avl=04  flg=01
+  value=73736
+ Bind#16
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=384
+  kxsbbbfp=7fbf4ce2f628  bln=22  avl=05  flg=01
+  value=4325761
+ Bind#17
+  No oacdef for this bind.
+ Bind#18
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce2f458  bln=22  avl=01  flg=05
+  value=0
+ Bind#19
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce2f470  bln=22  avl=06  flg=01
+  value=2147483645
+EXEC #140459605744544:c=0,e=286,p=0,cr=3,cu=6,mis=0,r=1,dep=2,og=4,plh=0,tim=760691955
+CLOSE #140459605744544:c=0,e=0,dep=2,type=3,tim=760691964
+=====================
+PARSING IN CURSOR #140459606104792 len=40 dep=2 uid=0 oct=7 lid=0 tim=760692411 hv=2579434614 ad='20b427c08' sqlid='gsfnqdfcvy33q'
+delete from superobj$ where subobj# = :1
+END OF STMT
+PARSE #140459606104792:c=200,e=200,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=0,tim=760692411
+BINDS #140459606104792:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4f3ffc08  bln=22  avl=04  flg=05
+  value=73735
+EXEC #140459606104792:c=630,e=630,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=2453887050,tim=760693077
+STAT #140459606104792 id=1 cnt=0 pid=0 pos=1 obj=102 op='DELETE  SUPEROBJ$ (cr=0 pr=0 pw=0 str=1 time=4 dr=0 dw=0 us)'
+STAT #140459606104792 id=2 cnt=0 pid=1 pos=1 obj=103 op='INDEX UNIQUE SCAN I_SUPEROBJ1 (cr=0 pr=0 pw=0 str=1 time=3 dr=0 dw=0 us cost=0 size=26 card=1)'
+CLOSE #140459606104792:c=2,e=2,dep=2,type=0,tim=760693124
+=====================
+PARSING IN CURSOR #140459606104632 len=70 dep=2 uid=0 oct=3 lid=0 tim=760693537 hv=1673784005 ad='201d13648' sqlid='amrg3r9jw7uq5'
+select  /*+ index(ts) */ spare1 from sys.tab_stats$ ts where obj# = :1
+END OF STMT
+PARSE #140459606104632:c=0,e=372,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=0,tim=760693537
+BINDS #140459606104632:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ced4c40  bln=22  avl=04  flg=05
+  value=73735
+EXEC #140459606104632:c=0,e=561,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=2144485289,tim=760694139
+FETCH #140459606104632:c=0,e=10,p=0,cr=1,cu=0,mis=0,r=0,dep=2,og=4,plh=2144485289,tim=760694165
+STAT #140459606104632 id=1 cnt=0 pid=0 pos=1 obj=73 op='TABLE ACCESS BY INDEX ROWID TAB_STATS$ (cr=1 pr=0 pw=0 str=1 time=12 dr=0 dw=0 us cost=0 size=26 card=1)'
+STAT #140459606104632 id=2 cnt=0 pid=1 pos=1 obj=74 op='INDEX UNIQUE SCAN I_TAB_STATS$_OBJ# (cr=1 pr=0 pw=0 str=1 time=9 dr=0 dw=0 us cost=0 size=0 card=1)'
+CLOSE #140459606104632:c=0,e=1,dep=2,type=3,tim=760694212
+=====================
+PARSING IN CURSOR #140459606098184 len=36 dep=2 uid=0 oct=7 lid=0 tim=760694616 hv=1175925690 ad='20b41fac8' sqlid='3kywng531fcxu'
+delete from tab_stats$ where obj#=:1
+END OF STMT
+PARSE #140459606098184:c=0,e=391,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=0,tim=760694615
+BINDS #140459606098184:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4f3ffc08  bln=22  avl=04  flg=05
+  value=73735
+EXEC #140459606098184:c=0,e=591,p=0,cr=2,cu=0,mis=1,r=0,dep=2,og=4,plh=2667651180,tim=760695242
+STAT #140459606098184 id=1 cnt=0 pid=0 pos=1 obj=73 op='DELETE  TAB_STATS$ (cr=1 pr=0 pw=0 str=1 time=8 dr=0 dw=0 us)'
+STAT #140459606098184 id=2 cnt=0 pid=1 pos=1 obj=74 op='INDEX UNIQUE SCAN I_TAB_STATS$_OBJ# (cr=1 pr=0 pw=0 str=1 time=7 dr=0 dw=0 us cost=0 size=13 card=1)'
+CLOSE #140459606098184:c=0,e=3,dep=2,type=0,tim=760695288
+=====================
+PARSING IN CURSOR #140459606097576 len=651 dep=2 uid=0 oct=6 lid=0 tim=760696141 hv=3986038051 ad='20b41a4d8' sqlid='a1pawjmqtc793'
+update tab$ set ts#=:2,file#=:3,block#=:4,bobj#=decode(:5,0,null,:5),tab#=decode(:6,0,null,:6),intcols=:7,kernelcols=:8,clucols=decode(:9,0,null,:9),audit$=:10,flags=:11,pctfree$=:12,pctused$=:13,initrans=:14,maxtrans=:15,rowcnt=:16,blkcnt=:17,empcnt=:18,avgspc=:19,chncnt=:20,avgrln=:21,analyzetime=:22,samplesize=:23,cols=:24,property=:25,degree=decode(:26,1,null,:26),instances=decode(:27,1,null,:27),dataobj#=:28,avgspc_flb=:29,flbcnt=:30,trigflag=:31,spare1=:32,spare2=decode(:33,0,null,:33),spare4=:34,spare6=:35,spare7=:36,acdrflags=decode(:37,0,null,:37),acdrtsobj#=decode(:38,0,null,:38),acdrdefaulttime=:39,acdrrowtsintcol#=:40 where obj#=:1
+END OF STMT
+PARSE #140459606097576:c=3059,e=838,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=0,tim=760696141
+BINDS #140459606097576:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=96 off=0
+  kxsbbbfp=7fbf4cf18d40  bln=22  avl=02  flg=05
+  value=6
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4cf18d58  bln=22  avl=02  flg=01
+  value=24
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4cf18d70  bln=22  avl=02  flg=01
+  value=58
+ Bind#3
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4cf18d88  bln=22  avl=01  flg=01
+  value=0
+ Bind#4
+  No oacdef for this bind.
+ Bind#5
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4cf18d08  bln=22  avl=01  flg=05
+  value=0
+ Bind#6
+  No oacdef for this bind.
+ Bind#7
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=72 off=0
+  kxsbbbfp=7fbf4cf18ca0  bln=22  avl=02  flg=05
+  value=5
+ Bind#8
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4cf18cb8  bln=22  avl=02  flg=01
+  value=5
+ Bind#9
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4cf18cd0  bln=22  avl=01  flg=01
+  value=0
+ Bind#10
+  No oacdef for this bind.
+ Bind#11
+  oacdty=01 mxl=128(38) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=128 off=0
+  kxsbbbfp=20160641c  bln=128  avl=38  flg=09
+  value="--------------------------------------"
+ Bind#12
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=264 off=0
+  kxsbbbfp=7fbf4cf18b78  bln=22  avl=06  flg=05
+  value=1073741825
+ Bind#13
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4cf18b90  bln=22  avl=02  flg=01
+  value=10
+ Bind#14
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4cf18ba8  bln=22  avl=02  flg=01
+  value=40
+ Bind#15
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4cf18bc0  bln=22  avl=02  flg=01
+  value=1
+ Bind#16
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=96
+  kxsbbbfp=7fbf4cf18bd8  bln=22  avl=03  flg=01
+  value=255
+ Bind#17
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=120
+  kxsbbbfp=7fbf4cf18bf0  bln=22  avl=00  flg=01
+ Bind#18
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=144
+  kxsbbbfp=7fbf4cf18c08  bln=22  avl=00  flg=01
+ Bind#19
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=168
+  kxsbbbfp=7fbf4cf18c20  bln=22  avl=00  flg=01
+ Bind#20
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=192
+  kxsbbbfp=7fbf4cf18c38  bln=22  avl=00  flg=01
+ Bind#21
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=216
+  kxsbbbfp=7fbf4cf18c50  bln=22  avl=00  flg=01
+ Bind#22
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=240
+  kxsbbbfp=7fbf4cf18c68  bln=22  avl=00  flg=01
+ Bind#23
+  oacdty=12 mxl=07(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=8 off=0
+  kxsbbbfp=00000000  bln=07  avl=00  flg=09
+ Bind#24
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=96 off=0
+  kxsbbbfp=7fbf4cf18af8  bln=22  avl=00  flg=05
+ Bind#25
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4cf18b10  bln=22  avl=02  flg=01
+  value=5
+ Bind#26
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4cf18b28  bln=22  avl=06  flg=01
+  value=536870912
+ Bind#27
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4cf18b40  bln=22  avl=02  flg=01
+  value=1
+ Bind#28
+  No oacdef for this bind.
+ Bind#29
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4cf18ac0  bln=22  avl=02  flg=05
+  value=1
+ Bind#30
+  No oacdef for this bind.
+ Bind#31
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=144 off=0
+  kxsbbbfp=7fbf4cf18a10  bln=22  avl=04  flg=05
+  value=73735
+ Bind#32
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4cf18a28  bln=22  avl=00  flg=01
+ Bind#33
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4cf18a40  bln=22  avl=00  flg=01
+ Bind#34
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4cf18a58  bln=22  avl=01  flg=01
+  value=0
+ Bind#35
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=96
+  kxsbbbfp=7fbf4cf18a70  bln=22  avl=03  flg=01
+  value=476
+ Bind#36
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=120
+  kxsbbbfp=7fbf4cf18a88  bln=22  avl=01  flg=01
+  value=0
+ Bind#37
+  No oacdef for this bind.
+ Bind#38
+  oacdty=01 mxl=32(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=00000000  bln=32  avl=00  flg=09
+ Bind#39
+  oacdty=12 mxl=07(07) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=8 off=0
+  kxsbbbfp=2016065b6  bln=07  avl=07  flg=09
+  value="12/17/2026 3:8:18"
+ Bind#40
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4cf189c0  bln=22  avl=00  flg=05
+ Bind#41
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4cf189d8  bln=22  avl=01  flg=01
+  value=0
+ Bind#42
+  No oacdef for this bind.
+ Bind#43
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4cf18988  bln=22  avl=01  flg=05
+  value=0
+ Bind#44
+  No oacdef for this bind.
+ Bind#45
+  oacdty=180 mxl=11(00) mxlc=00 mal=00 scl=09 pre=00
+  oacflg=10 fl2=8000001 frm=00 csi=00 siz=16 off=0
+  kxsbbbfp=00000000  bln=11  avl=00  flg=09
+ Bind#46
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4cf18938  bln=22  avl=01  flg=05
+  value=0
+ Bind#47
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4cf18950  bln=22  avl=04  flg=01
+  value=73735
+EXEC #140459606097576:c=793,e=1790,p=0,cr=3,cu=1,mis=1,r=1,dep=2,og=4,plh=2918346288,tim=760698009
+STAT #140459606097576 id=1 cnt=0 pid=0 pos=1 obj=4 op='UPDATE  TAB$ (cr=3 pr=0 pw=0 str=1 time=112 dr=0 dw=0 us)'
+STAT #140459606097576 id=2 cnt=1 pid=1 pos=1 obj=4 op='TABLE ACCESS CLUSTER TAB$ (cr=3 pr=0 pw=0 str=1 time=41 dr=0 dw=0 us cost=2 size=137 card=1)'
+STAT #140459606097576 id=3 cnt=1 pid=2 pos=1 obj=3 op='INDEX UNIQUE SCAN I_OBJ# (cr=2 pr=0 pw=0 str=1 time=15 dr=0 dw=0 us cost=1 size=0 card=1)'
+CLOSE #140459606097576:c=0,e=1,dep=2,type=3,tim=760698072
+=====================
+PARSING IN CURSOR #140459606078320 len=36 dep=2 uid=0 oct=7 lid=0 tim=760698589 hv=1784203153 ad='201b4e168' sqlid='3axxxnjp5jjwj'
+delete from ind_stats$ where obj#=:1
+END OF STMT
+PARSE #140459606078320:c=0,e=491,p=0,cr=0,cu=2,mis=1,r=0,dep=2,og=4,plh=0,tim=760698588
+BINDS #140459606078320:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4f3ffc08  bln=22  avl=04  flg=05
+  value=73736
+EXEC #140459606078320:c=0,e=588,p=0,cr=2,cu=0,mis=1,r=0,dep=2,og=4,plh=1596536394,tim=760699221
+STAT #140459606078320 id=1 cnt=0 pid=0 pos=1 obj=75 op='DELETE  IND_STATS$ (cr=1 pr=0 pw=0 str=1 time=7 dr=0 dw=0 us)'
+STAT #140459606078320 id=2 cnt=0 pid=1 pos=1 obj=76 op='INDEX UNIQUE SCAN I_IND_STATS$_OBJ# (cr=1 pr=0 pw=0 str=1 time=7 dr=0 dw=0 us cost=0 size=13 card=1)'
+CLOSE #140459606078320:c=0,e=2,dep=2,type=0,tim=760699267
+=====================
+PARSING IN CURSOR #140459606077712 len=533 dep=2 uid=0 oct=6 lid=0 tim=760699872 hv=625199886 ad='201b48b78' sqlid='gg8cpx0kn7ksf'
+update ind$ set ts#=:2,file#=:3,block#=:4,intcols=:5,type#=:6,flags=:7,property=:8,pctfree$=:9,initrans=:10,maxtrans=:11,blevel=:12,leafcnt=:13,distkey=:14,lblkkey=:15,dblkkey=:16,clufac=:17,cols=:18,analyzetime=:19,samplesize=:20,dataobj#=:21,degree=decode(:22,1,null,:22),instances=decode(:23,1,null,:23),rowcnt=:24,pctthres$=:31*256+:25, indmethod#=:26, trunccnt=:27,evaledition#=decode(:33,1,null,:33),unusablebefore#=decode(:34,0,null,:34),unusablebeginning#=decode(:35,0,null,:35),spare4=:29,spare2=:30,spare6=:32 where obj#=:1
+END OF STMT
+PARSE #140459606077712:c=0,e=590,p=0,cr=0,cu=2,mis=1,r=0,dep=2,og=4,plh=0,tim=760699871
+BINDS #140459606077712:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=408 off=0
+  kxsbbbfp=7fbf4f3fe718  bln=22  avl=02  flg=05
+  value=6
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4f3fe730  bln=22  avl=02  flg=01
+  value=24
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4f3fe748  bln=22  avl=02  flg=01
+  value=66
+ Bind#3
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4f3fe760  bln=22  avl=02  flg=01
+  value=1
+ Bind#4
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=96
+  kxsbbbfp=7fbf4f3fe778  bln=22  avl=02  flg=01
+  value=1
+ Bind#5
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=120
+  kxsbbbfp=7fbf4f3fe790  bln=22  avl=01  flg=01
+  value=0
+ Bind#6
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=144
+  kxsbbbfp=7fbf4f3fe7a8  bln=22  avl=03  flg=01
+  value=4097
+ Bind#7
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=168
+  kxsbbbfp=7fbf4f3fe7c0  bln=22  avl=02  flg=01
+  value=10
+ Bind#8
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=192
+  kxsbbbfp=7fbf4f3fe7d8  bln=22  avl=02  flg=01
+  value=2
+ Bind#9
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=216
+  kxsbbbfp=7fbf4f3fe7f0  bln=22  avl=03  flg=01
+  value=255
+ Bind#10
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=240
+  kxsbbbfp=7fbf4f3fe808  bln=22  avl=00  flg=01
+ Bind#11
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=264
+  kxsbbbfp=7fbf4f3fe820  bln=22  avl=00  flg=01
+ Bind#12
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=288
+  kxsbbbfp=7fbf4f3fe838  bln=22  avl=00  flg=01
+ Bind#13
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=312
+  kxsbbbfp=7fbf4f3fe850  bln=22  avl=00  flg=01
+ Bind#14
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=336
+  kxsbbbfp=7fbf4f3fe868  bln=22  avl=00  flg=01
+ Bind#15
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=360
+  kxsbbbfp=7fbf4f3fe880  bln=22  avl=00  flg=01
+ Bind#16
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=384
+  kxsbbbfp=7fbf4f3fe898  bln=22  avl=02  flg=01
+  value=1
+ Bind#17
+  oacdty=12 mxl=07(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=8 off=0
+  kxsbbbfp=00000000  bln=07  avl=00  flg=09
+ Bind#18
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=72 off=0
+  kxsbbbfp=7fbf4f3fe6b0  bln=22  avl=00  flg=05
+ Bind#19
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4f3fe6c8  bln=22  avl=04  flg=01
+  value=73736
+ Bind#20
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4f3fe6e0  bln=22  avl=02  flg=01
+  value=1
+ Bind#21
+  No oacdef for this bind.
+ Bind#22
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4f3fe678  bln=22  avl=02  flg=05
+  value=1
+ Bind#23
+  No oacdef for this bind.
+ Bind#24
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=144 off=0
+  kxsbbbfp=7fbf4f3fe5c8  bln=22  avl=00  flg=05
+ Bind#25
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4f3fe5e0  bln=22  avl=00  flg=01
+ Bind#26
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4f3fe5f8  bln=22  avl=00  flg=01
+ Bind#27
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4f3fe610  bln=22  avl=01  flg=01
+  value=0
+ Bind#28
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=96
+  kxsbbbfp=7fbf4f3fe628  bln=22  avl=00  flg=01
+ Bind#29
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=120
+  kxsbbbfp=7fbf4f3fe640  bln=22  avl=01  flg=01
+  value=0
+ Bind#30
+  No oacdef for this bind.
+ Bind#31
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4f3fe590  bln=22  avl=01  flg=05
+  value=0
+ Bind#32
+  No oacdef for this bind.
+ Bind#33
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4f3fe558  bln=22  avl=01  flg=05
+  value=0
+ Bind#34
+  No oacdef for this bind.
+ Bind#35
+  oacdty=01 mxl=32(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=00000000  bln=32  avl=00  flg=09
+ Bind#36
+  oacdty=02 mxl=22(00) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4f3fe520  bln=22  avl=00  flg=05
+ Bind#37
+  oacdty=12 mxl=07(07) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=8 off=0
+  kxsbbbfp=20576ecbe  bln=07  avl=07  flg=09
+  value="12/17/2026 3:8:18"
+ Bind#38
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4f3fe4e8  bln=22  avl=04  flg=05
+  value=73736
+EXEC #140459606077712:c=3939,e=1487,p=0,cr=2,cu=1,mis=1,r=1,dep=2,og=4,plh=2580332476,tim=760701412
+STAT #140459606077712 id=1 cnt=0 pid=0 pos=1 obj=19 op='UPDATE  IND$ (cr=2 pr=0 pw=0 str=1 time=129 dr=0 dw=0 us)'
+STAT #140459606077712 id=2 cnt=1 pid=1 pos=1 obj=41 op='INDEX UNIQUE SCAN I_IND1 (cr=2 pr=0 pw=0 str=1 time=10 dr=0 dw=0 us cost=1 size=89 card=1)'
+CLOSE #140459606077712:c=0,e=1,dep=2,type=3,tim=760701473
+=====================
+PARSING IN CURSOR #140459606060256 len=314 dep=2 uid=0 oct=6 lid=0 tim=760702035 hv=3096556448 ad='201f3fe00' sqlid='0kkhhb2w93cx0'
+update seg$ set type#=:4,blocks=:5,extents=:6,minexts=:7,maxexts=:8,extsize=:9,extpct=:10,user#=:11,iniexts=:12,lists=decode(:13, 65535, NULL, :13),groups=decode(:14, 65535, NULL, :14), cachehint=:15, hwmincr=:16, spare1=DECODE(:17,0,NULL,:17),scanhint=:18, bitmapranges=:19 where ts#=:1 and file#=:2 and block#=:3
+END OF STMT
+PARSE #140459606060256:c=0,e=533,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=0,tim=760702035
+BINDS #140459606060256:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=240 off=0
+  kxsbbbfp=7fbf4f3ffb30  bln=22  avl=02  flg=05
+  value=5
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4f3ffb48  bln=22  avl=02  flg=01
+  value=8
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4f3ffb60  bln=22  avl=02  flg=01
+  value=1
+ Bind#3
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4f3ffb78  bln=22  avl=02  flg=01
+  value=1
+ Bind#4
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=96
+  kxsbbbfp=7fbf4f3ffb90  bln=22  avl=06  flg=01
+  value=2147483645
+ Bind#5
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=120
+  kxsbbbfp=7fbf4f3ffba8  bln=22  avl=03  flg=01
+  value=128
+ Bind#6
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=144
+  kxsbbbfp=7fbf4f3ffbc0  bln=22  avl=01  flg=01
+  value=0
+ Bind#7
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=168
+  kxsbbbfp=7fbf4f3ffbd8  bln=22  avl=03  flg=01
+  value=137
+ Bind#8
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=192
+  kxsbbbfp=7fbf4f3ffbf0  bln=22  avl=02  flg=01
+  value=8
+ Bind#9
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=216
+  kxsbbbfp=7fbf4f3ffc08  bln=22  avl=01  flg=01
+  value=0
+ Bind#10
+  No oacdef for this bind.
+ Bind#11
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4f3ffaf8  bln=22  avl=01  flg=05
+  value=0
+ Bind#12
+  No oacdef for this bind.
+ Bind#13
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=72 off=0
+  kxsbbbfp=7fbf4f3ffa90  bln=22  avl=01  flg=05
+  value=0
+ Bind#14
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4f3ffaa8  bln=22  avl=04  flg=01
+  value=73735
+ Bind#15
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4f3ffac0  bln=22  avl=05  flg=01
+  value=4325633
+ Bind#16
+  No oacdef for this bind.
+ Bind#17
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=120 off=0
+  kxsbbbfp=7fbf4f3ff9f8  bln=22  avl=01  flg=05
+  value=0
+ Bind#18
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4f3ffa10  bln=22  avl=06  flg=01
+  value=2147483645
+ Bind#19
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4f3ffa28  bln=22  avl=02  flg=01
+  value=6
+ Bind#20
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4f3ffa40  bln=22  avl=02  flg=01
+  value=24
+ Bind#21
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=96
+  kxsbbbfp=7fbf4f3ffa58  bln=22  avl=02  flg=01
+  value=58
+EXEC #140459606060256:c=0,e=1144,p=0,cr=3,cu=1,mis=1,r=1,dep=2,og=4,plh=2170058777,tim=760703215
+STAT #140459606060256 id=1 cnt=0 pid=0 pos=1 obj=14 op='UPDATE  SEG$ (cr=3 pr=0 pw=0 str=1 time=91 dr=0 dw=0 us)'
+STAT #140459606060256 id=2 cnt=1 pid=1 pos=1 obj=14 op='TABLE ACCESS CLUSTER SEG$ (cr=3 pr=0 pw=0 str=1 time=36 dr=0 dw=0 us cost=2 size=65 card=1)'
+STAT #140459606060256 id=3 cnt=1 pid=2 pos=1 obj=9 op='INDEX UNIQUE SCAN I_FILE#_BLOCK# (cr=2 pr=0 pw=0 str=1 time=9 dr=0 dw=0 us cost=1 size=0 card=1)'
+CLOSE #140459606060256:c=0,e=1,dep=2,type=3,tim=760703275
+BINDS #140459606060256:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=240 off=0
+  kxsbbbfp=7fbf4cea8c08  bln=22  avl=02  flg=05
+  value=6
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4cea8c20  bln=22  avl=02  flg=01
+  value=8
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4cea8c38  bln=22  avl=02  flg=01
+  value=1
+ Bind#3
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4cea8c50  bln=22  avl=02  flg=01
+  value=1
+ Bind#4
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=96
+  kxsbbbfp=7fbf4cea8c68  bln=22  avl=06  flg=01
+  value=2147483645
+ Bind#5
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=120
+  kxsbbbfp=7fbf4cea8c80  bln=22  avl=03  flg=01
+  value=128
+ Bind#6
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=144
+  kxsbbbfp=7fbf4cea8c98  bln=22  avl=01  flg=01
+  value=0
+ Bind#7
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=168
+  kxsbbbfp=7fbf4cea8cb0  bln=22  avl=03  flg=01
+  value=137
+ Bind#8
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=192
+  kxsbbbfp=7fbf4cea8cc8  bln=22  avl=02  flg=01
+  value=8
+ Bind#9
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=216
+  kxsbbbfp=7fbf4cea8ce0  bln=22  avl=01  flg=01
+  value=0
+ Bind#10
+  No oacdef for this bind.
+ Bind#11
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4cea8bb0  bln=22  avl=01  flg=05
+  value=0
+ Bind#12
+  No oacdef for this bind.
+ Bind#13
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=72 off=0
+  kxsbbbfp=7fbf4f3f2db0  bln=22  avl=01  flg=05
+  value=0
+ Bind#14
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4f3f2dc8  bln=22  avl=04  flg=01
+  value=73736
+ Bind#15
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4f3f2de0  bln=22  avl=05  flg=01
+  value=4325633
+ Bind#16
+  No oacdef for this bind.
+ Bind#17
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=120 off=0
+  kxsbbbfp=7fbf4f3f2d18  bln=22  avl=01  flg=05
+  value=0
+ Bind#18
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4f3f2d30  bln=22  avl=06  flg=01
+  value=2147483645
+ Bind#19
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7fbf4f3f2d48  bln=22  avl=02  flg=01
+  value=6
+ Bind#20
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=72
+  kxsbbbfp=7fbf4f3f2d60  bln=22  avl=02  flg=01
+  value=24
+ Bind#21
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=96
+  kxsbbbfp=7fbf4f3f2d78  bln=22  avl=02  flg=01
+  value=66
+EXEC #140459606060256:c=0,e=291,p=0,cr=3,cu=1,mis=0,r=1,dep=2,og=4,plh=2170058777,tim=760703581
+CLOSE #140459606060256:c=0,e=1,dep=2,type=3,tim=760703593
+BINDS #140459607353032:
+
+ Bind#0
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=13 fl2=206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce53770  bln=22  avl=03  flg=09
+  value=101
+ Bind#1
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=13 fl2=206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7fbf4ce537a0  bln=22  avl=04  flg=09
+  value=1500.5
+=====================
+PARSING IN CURSOR #140459605733360 len=129 dep=2 uid=0 oct=6 lid=0 tim=760704974 hv=2635489469 ad='209cadd18' sqlid='4m7m0t6fjcs5x'
+update seq$ set increment$=:2,minvalue=:3,maxvalue=:4,cycle#=:5,order$=:6,cache=:7,highwater=:8,audit$=:9,flags=:10 where obj#=:1
+END OF STMT
+PARSE #140459605733360:c=376,e=376,p=0,cr=0,cu=0,mis=1,r=0,dep=2,og=4,plh=0,tim=760704974
+BINDS #140459605733360:
+
+ Bind#0
+  oacdty=02 mxl=22(02) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=2016583df  bln=22  avl=02  flg=09
+  value=1
+ Bind#1
+  oacdty=02 mxl=22(02) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=2016583f1  bln=22  avl=02  flg=09
+  value=1
+ Bind#2
+  oacdty=02 mxl=22(15) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=201658403  bln=22  avl=15  flg=09
+  value=9999999999999999999999999999
+ Bind#3
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce29a50  bln=22  avl=01  flg=05
+  value=0
+ Bind#4
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce29a68  bln=22  avl=01  flg=01
+  value=0
+ Bind#5
+  oacdty=02 mxl=22(01) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=201658415  bln=22  avl=01  flg=09
+  value=0
+ Bind#6
+  oacdty=02 mxl=22(03) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=201658427  bln=22  avl=03  flg=09
+  value=1001
+ Bind#7
+  oacdty=01 mxl=32(32) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=201658439  bln=32  avl=32  flg=09
+  value="--------------------------------"
+ Bind#8
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7fbf4ce29a00  bln=22  avl=02  flg=05
+  value=8
+ Bind#9
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7fbf4ce29a18  bln=22  avl=04  flg=01
+  value=73739
+EXEC #140459605733360:c=68,e=1013,p=0,cr=1,cu=2,mis=1,r=1,dep=2,og=4,plh=1935744642,tim=760706025
+STAT #140459605733360 id=1 cnt=0 pid=0 pos=1 obj=105 op='UPDATE  SEQ$ (cr=1 pr=0 pw=0 str=1 time=77 dr=0 dw=0 us)'
+STAT #140459605733360 id=2 cnt=1 pid=1 pos=1 obj=110 op='INDEX UNIQUE SCAN I_SEQ1 (cr=1 pr=0 pw=0 str=1 time=18 dr=0 dw=0 us cost=0 size=70 card=1)'
+CLOSE #140459605733360:c=0,e=1,dep=2,type=3,tim=760706088
+EXEC #140459607353032:c=35805,e=34528,p=0,cr=223,cu=131,mis=1,r=1,dep=1,og=1,plh=490215598,tim=760706310
+STAT #140459607353032 id=1 cnt=0 pid=0 pos=1 obj=73735 op='LOAD TABLE CONVENTIONAL  MOVIMIENTOS (cr=6 pr=0 pw=0 str=1 time=1763 dr=0 dw=0 us)'
+STAT #140459607353032 id=2 cnt=1 pid=1 pos=1 obj=73739 op='SEQUENCE  SEQ_MOVIMIENTOS (cr=1 pr=0 pw=0 str=1 time=1576 dr=0 dw=0 us)'
+CLOSE #140459607353032:c=0,e=1,dep=1,type=3,tim=760706425
+EXEC #140459607381880:c=43950,e=45577,p=3,cr=303,cu=189,mis=1,r=1,dep=0,og=1,plh=0,tim=760706454
+WAIT #140459607381880: nam='log file sync' ela=730 buffer#=6636 sync scn=2292949 p3=0 obj#=4294967295 tim=760707226
+WAIT #140459607381880: nam='SQL*Net message to client' ela=3 driver id=1952673792 #bytes=80 p3=0 obj#=4294967295 tim=760707299
+WAIT #140459607381880: nam='SQL*Net message from client' ela=487 driver id=1952673792 #bytes=1 p3=0 obj#=4294967295 tim=760707793
+=====================
+PARSING IN CURSOR #140459605726936 len=55 dep=0 uid=137 oct=42 lid=137 tim=760707918 hv=2217940283 ad='0' sqlid='06nvwn223659v'
+alter session set events '10046 trace name context off'
+END OF STMT
+PARSE #140459605726936:c=96,e=96,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=0,plh=0,tim=760707918
+EXEC #140459605726936:c=213,e=212,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=0,plh=0,tim=760708155

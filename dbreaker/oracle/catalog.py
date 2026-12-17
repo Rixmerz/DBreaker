@@ -1,0 +1,87 @@
+"""Lo que el diccionario de datos deja ver de un procedimiento ofuscado.
+
+Firma (USER_ARGUMENTS), dependencias (USER_DEPENDENCIES) y metadatos de
+tablas: todo esto está disponible aunque el código fuente esté wrapped.
+"""
+from __future__ import annotations
+
+from ..model import Argument, Column, ProcInfo, Signature, Table
+
+
+def list_procs(conn) -> list[str]:
+    cur = conn.cursor()
+    cur.execute("select object_name from user_objects where object_type in ('PROCEDURE','FUNCTION') "
+                "order by object_name")
+    return [r[0].lower() for r in cur]
+
+
+def table_info(conn, name: str) -> Table:
+    cur = conn.cursor()
+    cur.execute("""select column_name, data_type, data_precision, data_scale, char_length, nullable
+                     from user_tab_columns where table_name = upper(:t) order by column_id""", t=name)
+    def i(x):
+        return None if x is None else int(x)
+    cols = [Column(name=c.lower(), data_type=dt, precision=i(p), scale=i(s),
+                   length=i(ln) if dt in ("VARCHAR2", "CHAR") else None, nullable=(nl == "Y"))
+            for c, dt, p, s, ln, nl in cur]
+    if not cols:
+        raise LookupError(f"tabla {name} no encontrada")
+    cur.execute("""select cc.column_name from user_constraints c
+                     join user_cons_columns cc on cc.constraint_name = c.constraint_name
+                    where c.table_name = upper(:t) and c.constraint_type = 'P'
+                    order by cc.position""", t=name)
+    pk = [r[0].lower() for r in cur]
+    return Table(name=name.lower(), columns=cols, pk=pk or [c.name for c in cols])
+
+
+def proc_info(conn, name: str) -> ProcInfo:
+    cur = conn.cursor()
+    cur.execute("select object_type from user_objects where object_name = upper(:p) "
+                "and object_type in ('PROCEDURE','FUNCTION')", p=name)
+    row = cur.fetchone()
+    if not row:
+        raise LookupError(f"procedimiento {name} no encontrado")
+    kind = row[0]
+    cur.execute("""select argument_name, in_out, data_type, position from user_arguments
+                    where object_name = upper(:p) and package_name is null and data_level = 0
+                    order by position""", p=name)
+    args, ret = [], None
+    for an, mode, dt, pos in cur:
+        if pos == 0 and an is None:
+            ret = dt
+        else:
+            args.append(Argument(name=an.lower(), mode=mode, data_type=dt))
+    cur.execute("""select referenced_name, referenced_type from user_dependencies
+                    where name = upper(:p) and referenced_owner = user
+                      and referenced_type in ('TABLE','SEQUENCE')
+                    order by referenced_type, referenced_name""", p=name)
+    deps = cur.fetchall()
+    tables = {t.lower(): table_info(conn, t) for t, ty in deps if ty == "TABLE"}
+    seqs = [s.lower() for s, ty in deps if ty == "SEQUENCE"]
+    cur.execute("select text from user_source where name = upper(:p) and line = 1", p=name)
+    first = (cur.fetchone() or [""])[0]
+    return ProcInfo(signature=Signature(name=name.lower(), kind=kind, args=args, return_type=ret),
+                    tables=tables, sequences=seqs, wrapped=" wrapped" in first.lower())
+
+
+def all_tables(conn) -> list[str]:
+    """Tablas del esquema en orden de dependencias (padres primero)."""
+    cur = conn.cursor()
+    cur.execute("select table_name from user_tables where table_name not like 'DBK$%' order by 1")
+    names = [r[0].lower() for r in cur]
+    cur.execute("""select lower(c.table_name), lower(p.table_name) from user_constraints c
+                     join user_constraints p on p.constraint_name = c.r_constraint_name
+                    where c.constraint_type = 'R'""")
+    parents: dict[str, set[str]] = {n: set() for n in names}
+    for child, parent in cur:
+        if child in parents and parent != child:
+            parents[child].add(parent)
+    order: list[str] = []
+    while parents:
+        ready = sorted(n for n, ps in parents.items() if not ps - set(order))
+        if not ready:
+            ready = sorted(parents)
+        for n in ready:
+            order.append(n)
+            parents.pop(n)
+    return order

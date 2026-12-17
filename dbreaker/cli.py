@@ -1,0 +1,234 @@
+"""CLI de DBreaker.
+
+  python -m dbreaker capture   [--procs ...]        tráfico de producción simulado -> corpus
+  python -m dbreaker dossier   PROC                 expediente para el motor de inferencia
+  python -m dbreaker show      PROC [--path P] [--id I] [--origin O] [-n N]
+  python -m dbreaker probe     PROC --set k=v ... [--clock ISO] [--patch JSON]
+  python -m dbreaker check     PROC handler.py      ¿explica todas las observaciones?
+  python -m dbreaker infer     PROC                 bucle CEGIS con LLM vía API
+  python -m dbreaker certify   PROC [handler.py]    holdout: Oracle vs IR vs PL/pgSQL
+  python -m dbreaker report                         resumen de certificados
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import datetime
+from decimal import Decimal
+from pathlib import Path
+
+from .config import settings
+from .workspace import Workspace
+
+LAB = Path(__file__).resolve().parents[1] / "lab"
+DEFAULT_PROCS = ["pr_aplicar_pago", "pr_calcular_interes", "pr_evaluar_mora", "fn_categoria_riesgo"]
+
+
+def _value(s: str):
+    if s.lower() in ("null", "none"):
+        return None
+    try:
+        return Decimal(s)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        return datetime.fromisoformat(s)
+    except ValueError:
+        return s
+
+
+def _json_value(v):
+    if isinstance(v, str):
+        try:
+            return datetime.fromisoformat(v) if len(v) >= 10 and v[4] == "-" else v
+        except ValueError:
+            return v
+    if isinstance(v, (int, float)):
+        return Decimal(str(v))
+    return v
+
+
+def cmd_capture(a, ws: Workspace):
+    sys.path.insert(0, str(LAB))
+    from workload import run_traffic  # noqa: PLC0415
+
+    from .oracle.clone import OracleClone
+    clone = OracleClone()
+    try:
+        if not clone.has_baseline():
+            clone.save_baseline()
+        obs = run_traffic(clone, a.procs)
+        for p in a.procs:
+            ws.save_proc(clone.proc(p))
+            mine = [o for o in obs if o.proc == p]
+            ws.store(p, "traffic").write(mine)
+            ws.store(p, "probes").write([])
+            print(f"{p}: {len(mine)} observaciones, {len({o.path for o in mine})} caminos")
+        clone.restore_baseline()
+    finally:
+        clone.close()
+
+
+def cmd_dossier(a, ws):
+    from .infer import dossier
+    text = dossier.build(ws.proc(a.proc), ws.training(a.proc), per_path=a.per_path, limit=a.limit)
+    out = ws.dir(a.proc) / "DOSSIER.md"
+    out.write_text(text)
+    print(text if a.print else f"escrito {out}")
+
+
+def cmd_show(a, ws):
+    from .infer.dossier import render_observation
+    proc = ws.proc(a.proc)
+    obs = ws.training(a.proc)
+    if a.path:
+        obs = [o for o in obs if o.path == a.path]
+    if a.id:
+        obs = [o for o in obs if o.id == a.id]
+    if a.origin:
+        obs = [o for o in obs if o.origin == a.origin]
+    for o in obs[a.skip:a.skip + a.n]:
+        print(render_observation(o, proc, max_events=a.events))
+        print()
+    print(f"({len(obs)} observaciones coinciden)")
+
+
+def cmd_probe(a, ws):
+    from .infer.dossier import render_observation
+    from .oracle.clone import OracleClone
+    proc = ws.proc(a.proc)
+    inputs = {a_.name: None for a_ in proc.signature.inputs}
+    for kv in a.set or []:
+        k, _, v = kv.partition("=")
+        if k not in inputs:
+            raise SystemExit(f"'{k}' no es un parámetro IN de {proc.signature.describe()}")
+        inputs[k] = _value(v)
+    patch = json.loads(a.patch) if a.patch else []
+    for p in patch:
+        for part in ("key", "set", "insert", "delete"):
+            if part in p:
+                p[part] = {k: _json_value(v) for k, v in p[part].items()}
+    clock = datetime.fromisoformat(a.clock) if a.clock else datetime(2026, 1, 15, 12, 0, 0)
+    store = ws.store(a.proc, "probes")
+    n = len(store.load())
+    seqs = {s: 500_000 + 1000 * n for s in proc.sequences}
+    clone = OracleClone()
+    try:
+        o = clone.call(proc, inputs, clock, seqs, "probe", restore=True, patch=patch, note=a.note or "")
+        clone.restore_baseline()
+    finally:
+        clone.close()
+    store.append([o])
+    print(render_observation(o, proc, max_events=a.events))
+
+
+def cmd_check(a, ws):
+    from .infer.loop import feedback_for
+    proc = ws.proc(a.proc)
+    obs = ws.training(a.proc)
+    src = Path(a.handler).read_text()
+    h, passed, fb = feedback_for(src, proc, obs, max_cex=a.cex)
+    print(fb)
+    if h is not None and passed == len(obs):
+        print(f"\nOK: tamaño del programa = {h.size} nodos")
+        if a.save:
+            ws.handler_path(a.proc).write_text(src)
+            print(f"guardado en {ws.handler_path(a.proc)}")
+        return 0
+    return 1
+
+
+def cmd_infer(a, ws):
+    from .infer.loop import AnthropicProposer, infer
+    proc = ws.proc(a.proc)
+    res = infer(proc, ws.training(a.proc), AnthropicProposer(a.model), max_iters=a.iters)
+    if res.ok:
+        ws.handler_path(a.proc).write_text(res.best.source)
+        print(f"OK tamaño={res.best.size}; guardado en {ws.handler_path(a.proc)}")
+        return 0
+    print("sin handler que explique todas las observaciones")
+    return 1
+
+
+def cmd_certify(a, ws):
+    from .certify import certify
+    from .ir import parse
+    path = Path(a.handler) if a.handler else ws.handler_path(a.proc)
+    h = parse(path.read_text())
+    c = certify(ws, a.proc, h, n=a.n, seed=a.seed)
+    print(f"{a.proc}: {c.verdict}")
+    print(f"  entrenamiento: {c.training_passed}/{c.training_total}")
+    print(f"  holdout IR:    {c.holdout_ir_passed}/{c.holdout_total}")
+    print(f"  holdout PG:    {c.holdout_pg_passed}/{c.holdout_total}  "
+          f"(caminos: {c.holdout_paths}, nuevos vs entrenamiento: {c.new_paths})")
+    print(f"  tamaño del programa: {c.handler_size} nodos; {c.seconds}s")
+    for f in c.failures[:5]:
+        print("  FALLA " + f)
+    return 0 if c.verdict == "EQUIVALENTE" else 1
+
+
+def cmd_report(a, ws):
+    rows = []
+    for d in sorted(Path(ws.root).iterdir()):
+        f = d / "certificate.json"
+        if f.exists():
+            rows.append(json.loads(f.read_text()))
+    print("| procedimiento | veredicto | entrenamiento | holdout IR | holdout PL/pgSQL | tamaño |")
+    print("| --- | --- | --- | --- | --- | --- |")
+    for r in rows:
+        print(f"| {r['proc']} | {r['verdict']} | {r['training_passed']}/{r['training_total']} | "
+              f"{r['holdout_ir_passed']}/{r['holdout_total']} | {r['holdout_pg_passed']}/{r['holdout_total']} | "
+              f"{r['handler_size']} |")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="dbreaker", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--workdir", default=settings.workdir)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("capture")
+    s.add_argument("--procs", nargs="+", default=DEFAULT_PROCS)
+    s = sub.add_parser("dossier")
+    s.add_argument("proc")
+    s.add_argument("--per-path", type=int, default=3)
+    s.add_argument("--limit", type=int, default=30)
+    s.add_argument("--print", action="store_true")
+    s = sub.add_parser("show")
+    s.add_argument("proc")
+    s.add_argument("--path")
+    s.add_argument("--id")
+    s.add_argument("--origin")
+    s.add_argument("-n", type=int, default=5)
+    s.add_argument("--skip", type=int, default=0)
+    s.add_argument("--events", type=int, default=14)
+    s = sub.add_parser("probe")
+    s.add_argument("proc")
+    s.add_argument("--set", action="append", help="parametro=valor (null para NULL)")
+    s.add_argument("--clock", help="SYSDATE ISO, p.ej. 2026-01-31T23:30:00")
+    s.add_argument("--patch", help='JSON: [{"table":"t","key":{"id":1},"set":{"col":v}}]')
+    s.add_argument("--note")
+    s.add_argument("--events", type=int, default=14)
+    s = sub.add_parser("check")
+    s.add_argument("proc")
+    s.add_argument("handler")
+    s.add_argument("--cex", type=int, default=4)
+    s.add_argument("--save", action="store_true")
+    s = sub.add_parser("infer")
+    s.add_argument("proc")
+    s.add_argument("--model", default=settings.model)
+    s.add_argument("--iters", type=int, default=8)
+    s = sub.add_parser("certify")
+    s.add_argument("proc")
+    s.add_argument("handler", nargs="?")
+    s.add_argument("-n", type=int, default=150)
+    s.add_argument("--seed", type=int)
+    sub.add_parser("report")
+    a = ap.parse_args(argv)
+    ws = Workspace(a.workdir)
+    fn = globals()[f"cmd_{a.cmd}"]
+    return fn(a, ws) or 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

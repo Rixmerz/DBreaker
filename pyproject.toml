@@ -1,0 +1,30 @@
+[project]
+name = "dbreaker"
+version = "0.1.0"
+description = "Migración de lógica legacy por comportamiento observado: reconstruir y certificar procedimientos PL/SQL ofuscados sin leer su fuente."
+requires-python = ">=3.11"
+dependencies = [
+  "oracledb>=2.0",
+  "psycopg[binary]>=3.1",
+]
+
+[project.optional-dependencies]
+llm = ["anthropic>=0.40"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+dbreaker = "dbreaker.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["dbreaker*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "pg: requiere PostgreSQL (DBK_PG_DSN)",
+  "oracle: requiere el laboratorio Oracle levantado",
+]
