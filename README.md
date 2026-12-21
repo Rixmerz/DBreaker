@@ -422,3 +422,7 @@ and the Oracle lab container.
 - Row-level capture for the PostgreSQL and SQL Server sources (Oracle has it).
 - Live shadow fed by real CDC instead of the captured prior state.
 - A router that also uses package/session state for stateful routines.
+
+## License
+
+DBreaker is licensed under the GNU Affero General Public License v3.0 only (AGPL-3.0-only). See [LICENSE](LICENSE).

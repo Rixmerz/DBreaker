@@ -3,6 +3,8 @@ name = "dbreaker"
 version = "0.1.0"
 description = "Legacy logic migration from observed behavior: reconstruct and certify obfuscated (wrapped) PL/SQL procedures without reading their source."
 requires-python = ">=3.11"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
 dependencies = [
   "oracledb>=2.0",
   "psycopg[binary]>=3.1",
