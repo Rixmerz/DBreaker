@@ -1,0 +1,227 @@
+{
+  "signature": {
+    "name": "pr_customer_statement",
+    "kind": "PROCEDURE",
+    "args": [
+      {
+        "name": "p_customer_id",
+        "mode": "IN",
+        "data_type": "INTEGER"
+      },
+      {
+        "name": "p_from",
+        "mode": "IN",
+        "data_type": "DATE"
+      },
+      {
+        "name": "p_summary",
+        "mode": "OUT",
+        "data_type": "VARCHAR2"
+      },
+      {
+        "name": "p_category",
+        "mode": "OUT",
+        "data_type": "VARCHAR2"
+      }
+    ],
+    "return_type": null
+  },
+  "tables": {
+    "customers": {
+      "name": "customers",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 100,
+          "nullable": false
+        },
+        {
+          "name": "segment",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 10,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    },
+    "accounts": {
+      "name": "accounts",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "customer_id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 10,
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 10,
+          "nullable": false
+        },
+        {
+          "name": "debt_balance",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "credit_balance",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "last_payment_date",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": true
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    },
+    "movements": {
+      "name": "movements",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 12,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "account_id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 12,
+          "nullable": false
+        },
+        {
+          "name": "amount",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "event_date",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    },
+    "reports": {
+      "name": "reports",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 12,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "customer_id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "generated",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "category",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 20,
+          "nullable": false
+        },
+        {
+          "name": "body",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    }
+  },
+  "sequences": [
+    "seq_reports"
+  ],
+  "wrapped": true
+}

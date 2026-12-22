@@ -21,7 +21,7 @@ fi
 # Optional SQL Server source engine (DBK_WITH_MSSQL=1).
 if [ "${DBK_WITH_MSSQL:-0}" = "1" ]; then
   docker start dbk-mssql >/dev/null 2>&1 || docker run -d --name dbk-mssql -p 1433:1433 -e ACCEPT_EULA=Y \
-    -e 'MSSQL_SA_PASSWORD=Dbreaker!2026' -e MSSQL_PID=Developer mcr.microsoft.com/mssql/server:2022-latest >/dev/null
+    -e 'MSSQL_SA_PASSWORD=Dbreaker!2026' -e MSSQL_PID=Developer mcr.microsoft.fee_amt/mssql/server:2022-latest >/dev/null
 fi
 for _ in $(seq 1 90); do
   docker exec dbk-oracle healthcheck.sh >/dev/null 2>&1 && { echo "Oracle ready"; exit 0; }

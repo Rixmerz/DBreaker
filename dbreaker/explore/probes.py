@@ -88,14 +88,35 @@ class ProbeGenerator:
             d = self.cmin + timedelta(days=r.randint(0, max(span, 1)))
         return datetime(d.year, d.month, d.day, r.randint(0, 23), r.randint(0, 59), r.randint(0, 59))
 
+    def _anchored_clock(self, inputs: dict) -> datetime | None:
+        """A clock near a date of the very row an input points to.
+
+        Rules such as "within 7 days of its creation" are almost never satisfied by an
+        independent random clock, so without this the success path may go untested.
+        """
+        r = self.rng
+        dates = []
+        for t, info in self.proc.tables.items():
+            if len(info.pk) != 1:
+                continue
+            for row in self.baseline.get(t, []):
+                if any(v is not None and row[info.pk[0]] == v for v in inputs.values()):
+                    dates += [v for v in row.values() if isinstance(v, datetime)]
+        if not dates:
+            return None
+        d = r.choice(dates) + timedelta(days=r.choice([0, 0, 1, 2, 3, 5, 6, 7, 8, 14, 29, 30, 31]))
+        return datetime(d.year, d.month, d.day, r.randint(0, 23), r.randint(0, 59), r.randint(0, 59))
+
     def _input(self, arg) -> object:
         r = self.rng
         seen = self.inputs_seen.get(arg.name, [])
         if arg.data_type in ("NUMBER", "INTEGER"):
-            pool = list(seen)
+            pool, stored = list(seen), []
             for (t, c), vals in self.dom.items():
                 if c == "id" or arg.name.endswith(c) or arg.name.endswith(t.rstrip("s") + "_id"):
-                    pool += [v for v in vals if isinstance(v, Decimal)]
+                    stored += [v for v in vals if isinstance(v, Decimal)]
+            # keys seen in traffic may not exist in the baseline: prefer existing ones half of the time
+            pool = stored if stored and r.random() < 0.5 else pool + stored
             pool = [v for v in pool if isinstance(v, Decimal)]
             x = r.random()
             if x < 0.06:
@@ -151,6 +172,43 @@ class ProbeGenerator:
             patches.append({"table": t, "key": {k: row[k] for k in info.pk}, "set": {c.name: v}})
         return patches
 
+    def state_patch(self, o: Observation) -> list[dict]:
+        """Mutations that bring the baseline towards the state an observation started from."""
+        out = []
+        for t, info in self.proc.tables.items():
+            if not info.pk:
+                continue
+            base = {tuple(canon(r[k]) for k in info.pk): r for r in self.baseline.get(t, [])}
+            rows = {tuple(canon(r.get(k)) for k in info.pk): r for r in o.pre_state.get(t, [])}
+            gone = [k for k in base if k not in rows]
+            if rows and len(gone) <= 3:  # many missing rows just means that only the rows read were captured
+                out += [{"table": t, "delete": {k: base[g][k] for k in info.pk}} for g in gone]
+            for key, row in rows.items():
+                b = base.get(key)
+                if b is None:
+                    out.append({"table": t, "insert": dict(row)})
+                    continue
+                changed = {c: v for c, v in row.items() if canon(b.get(c)) != canon(v)}
+                if changed:
+                    out.append({"table": t, "key": {k: b[k] for k in info.pk}, "set": changed})
+        return out
+
+    def around(self, observations: list[Observation], n: int) -> list[Probe]:
+        """New probes near known observations: same state, another moment, often another input."""
+        r = self.rng
+        cands = sorted(((self.state_patch(o), o) for o in observations if o.session is None), key=lambda x: len(x[0]))
+        out = []
+        for i in range(n if cands else 0):
+            patch, o = r.choice(cands[:10])
+            inputs = dict(o.inputs)
+            if inputs and r.random() < 0.6:
+                a = r.choice(self.proc.signature.inputs)
+                v = inputs.get(a.name)
+                inputs[a.name] = _num_variants(r, v) if isinstance(v, Decimal) and r.random() < 0.5 else self._input(a)
+            clock = o.clock.replace(hour=r.randint(0, 23), minute=r.randint(0, 59), second=r.randint(0, 59))
+            out.append(Probe(inputs=inputs, clock=clock, patch=patch, note=f"near#{i}"))
+        return out
+
     @property
     def stateful(self) -> bool:
         """Packaged routines may keep state in package globals: probe them as sessions."""
@@ -161,6 +219,8 @@ class ProbeGenerator:
         for i in range(n):
             clock = self._clock()
             inputs = {a.name: self._input(a) for a in self.proc.signature.inputs}
+            if self.rng.random() < 0.4:
+                clock = self._anchored_clock(inputs) or clock
             more = []
             if self.stateful:
                 prev = inputs

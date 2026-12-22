@@ -59,10 +59,10 @@ def main(reset: bool) -> None:
             cur.execute(g.format(u=u))
     with connect() as c:
         cur = c.cursor()
-        for marker, files in (("CLIENTES", ("01_schema.sql", "02_seed.sql")),
-                              ("TRANSFERENCIAS", ("03_schema_v2.sql", "04_seed_v2.sql")),
-                              ("RETIROS", ("05_schema_v3.sql",)),
-                              ("REPORTES", ("06_schema_v4.sql",))):
+        for marker, files in (("CUSTOMERS", ("01_schema.sql", "02_seed.sql")),
+                              ("TRANSFERS", ("03_schema_v2.sql", "04_seed_v2.sql")),
+                              ("WITHDRAWALS", ("05_schema_v3.sql",)),
+                              ("REPORTS", ("06_schema_v4.sql",))):
             cur.execute("select count(*) from user_tables where table_name = :t", t=marker)
             if cur.fetchone()[0] == 0:
                 for f in files:

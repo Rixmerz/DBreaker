@@ -29,7 +29,7 @@ def norm_arg_type(dt: str) -> str:
     """Oracle argument type -> DBreaker type; INTEGER-like PL/SQL types round at the boundary."""
     dt = (dt or "").upper()
     if dt in ("PL/SQL PLS_INTEGER", "PLS_INTEGER", "BINARY_INTEGER", "PL/SQL BINARY_INTEGER", "INTEGER",
-              "SMALLINT", "NATURAL", "POSITIVE", "SIMPLE_INTEGER"):
+              "SMALLINT", "PERSONAL", "POSITIVE", "SIMPLE_INTEGER"):
         return "INTEGER"
     return norm_column_type(dt)
 

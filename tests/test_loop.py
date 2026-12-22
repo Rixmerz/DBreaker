@@ -7,14 +7,14 @@ from dbreaker.ir import parse
 from test_ir import TOY
 
 WRONG = TOY.replace("rnd(total, 2)", "rnd(total, 1)")
-LONGER = TOY.replace('"ok" if total > 5 else "bajo"', '"ok" if total > 5 and total > 4 else "bajo"')
+LONGER = TOY.replace('"ok" if total > 5 else "low"', '"ok" if total > 5 and total > 4 else "low"')
 
 
 def corpus(proc, state):
     h = parse(TOY)
     out = []
     for g, f in [("A", D("1.005")), ("B", D(3)), ("Z", D(1)), ("A", None)]:
-        o = make_obs(proc, state, {"p_grupo": g, "p_factor": f})
+        o = make_obs(proc, state, {"p_grp": g, "p_factor": f})
         r = run(h, proc, o)
         o.outputs, o.error, o.diff = r.outputs, r.error, r.diff
         out.append(o)

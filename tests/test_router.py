@@ -10,7 +10,7 @@ from dbreaker.workspace import Workspace
 
 ROOT = Path(__file__).resolve().parents[1]
 WS = Workspace(ROOT / "runs")
-PROC = "pr_aplicar_pago"
+PROC = "pr_apply_payment"
 
 
 def _data():
@@ -29,10 +29,10 @@ def test_certified_implementation_routes_everything_to_new():
 @pytest.mark.skipif(not pg_available(), reason="PostgreSQL not available")
 def test_partial_migration_is_routed_conservatively():
     proc, train, test = _data()
-    sql = (ROOT / "examples" / "pr_aplicar_pago.ora2pg_style.sql").read_text()
+    sql = (ROOT / "examples" / "pr_apply_payment.ora2pg_style.sql").read_text()
     regions, _ = rt.region_readiness(proc, train + test, sql=sql)
     router, ev = rt.build(proc, train, test, regions)
     assert 0 < sum(regions.values()) < len(regions)
     assert ev["routed to new but in a region that is NOT ready"] == 0
-    assert "p_monto <= 0" in router.rules()
-    assert "CREATE OR REPLACE FUNCTION mig.route__pr_aplicar_pago" in router.to_plpgsql()
+    assert "p_amount <= 0" in router.rules()
+    assert "CREATE OR REPLACE FUNCTION mig.route__pr_apply_payment" in router.to_plpgsql()

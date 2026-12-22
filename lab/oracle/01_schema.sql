@@ -1,44 +1,44 @@
 -- Business schema of the lab (loan portfolio).
 -- Installed in the controlled clone; the framework discovers it via the data dictionary.
 
-CREATE TABLE clientes (
+CREATE TABLE customers (
   id        NUMBER(10)    PRIMARY KEY,
-  nombre    VARCHAR2(100) NOT NULL,
-  segmento  VARCHAR2(10)  NOT NULL
+  name    VARCHAR2(100) NOT NULL,
+  segment  VARCHAR2(10)  NOT NULL
 );
 
-CREATE TABLE cuentas (
+CREATE TABLE accounts (
   id                 NUMBER(10)   PRIMARY KEY,
-  cliente_id         NUMBER(10)   NOT NULL REFERENCES clientes (id),
-  tipo               VARCHAR2(10) NOT NULL,
-  estado             VARCHAR2(10) NOT NULL,
-  saldo_deuda        NUMBER(14,2) NOT NULL,
-  saldo_favor        NUMBER(14,2) NOT NULL,
-  fecha_ultimo_pago  DATE
+  customer_id         NUMBER(10)   NOT NULL REFERENCES customers (id),
+  kind               VARCHAR2(10) NOT NULL,
+  status             VARCHAR2(10) NOT NULL,
+  debt_balance        NUMBER(14,2) NOT NULL,
+  credit_balance        NUMBER(14,2) NOT NULL,
+  last_payment_date  DATE
 );
 
-CREATE TABLE tbl_tasas (
-  tipo        VARCHAR2(10) NOT NULL,
-  monto_min   NUMBER(14,2) NOT NULL,
-  monto_max   NUMBER(14,2) NOT NULL,
-  tasa_anual  NUMBER(6,4)  NOT NULL,
-  CONSTRAINT pk_tbl_tasas PRIMARY KEY (tipo, monto_min)
+CREATE TABLE tbl_rates (
+  kind        VARCHAR2(10) NOT NULL,
+  amount_min   NUMBER(14,2) NOT NULL,
+  amount_max   NUMBER(14,2) NOT NULL,
+  annual_rate  NUMBER(6,4)  NOT NULL,
+  CONSTRAINT pk_tbl_rates PRIMARY KEY (kind, amount_min)
 );
 
-CREATE TABLE movimientos (
+CREATE TABLE movements (
   id         NUMBER(12)   PRIMARY KEY,
-  cuenta_id  NUMBER(10)   NOT NULL,
-  tipo       VARCHAR2(12) NOT NULL,
-  monto      NUMBER(14,2) NOT NULL,
-  fecha      DATE         NOT NULL
+  account_id  NUMBER(10)   NOT NULL,
+  kind       VARCHAR2(12) NOT NULL,
+  amount      NUMBER(14,2) NOT NULL,
+  event_date      DATE         NOT NULL
 );
 
-CREATE TABLE alertas (
+CREATE TABLE alerts (
   id         NUMBER(12)    PRIMARY KEY,
-  cuenta_id  NUMBER(10)    NOT NULL,
-  motivo     VARCHAR2(200) NOT NULL,
-  fecha      DATE          NOT NULL
+  account_id  NUMBER(10)    NOT NULL,
+  reason     VARCHAR2(200) NOT NULL,
+  event_date      DATE          NOT NULL
 );
 
-CREATE SEQUENCE seq_movimientos START WITH 1000 NOCACHE;
-CREATE SEQUENCE seq_alertas     START WITH 1    NOCACHE;
+CREATE SEQUENCE seq_movements START WITH 1000 NOCACHE;
+CREATE SEQUENCE seq_alerts     START WITH 1    NOCACHE;

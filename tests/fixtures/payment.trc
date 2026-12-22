@@ -1,0 +1,202 @@
+Trace file /opt/oracle/diag/rdbms/free/FREE/trace/FREE_ora_417_payment.trc
+Oracle AI Database 26ai Free Release 23.26.4.0.0 - Develop, Learn, and Run for Free
+Version 23.26.4.0.0
+Build label:    RDBMS_23.26.4.0.0DBRU_LINUX.X64_261007.1
+ORACLE_HOME:    /opt/oracle/product/26ai/dbhomeFree
+System name:	Linux
+Node name:	vm
+Release:	6.18.44-fc-v3140
+Version:	#1 SMP PREEMPT_DYNAMIC @0
+Machine:	x86_64
+VM name:	KVM CPUID feature flags: 0x01007efb
+CLID:	P
+Instance name: FREE
+Instance number: 1
+Database name: FREE 
+Database unique name: FREE 
+Database id: 1521642644
+Database role: PRIMARY
+Redo thread mounted by this instance: 1
+Oracle binary inode: 	690042
+Oracle process number: 83
+Unix process pid:       417
+             NID:       4026532304
+             created:   2026-12-22T02:18:49.8448-4237+00:00
+             image:     oracle@vm
+
+
+*** 2026-12-22T02:18:51.597652+00:00 (FREEPDB1(3))
+*** SESSION ID:(214.33946) 2026-12-22T02:18:51.597659+00:00
+*** CLIENT ID:() 2026-12-22T02:18:51.597665+00:00
+*** SERVICE NAME:(freepdb1) 2026-12-22T02:18:51.597669+00:00
+*** MODULE NAME:(/home/user/DBreaker/.venv/bin/python) 2026-12-22T02:18:51.597673+00:00
+*** ACTION NAME:() 2026-12-22T02:18:51.597677+00:00
+*** CLIENT DRIVER:(python-oracledb thn : 26.2.0) 2026-12-22T02:18:51.597681+00:00
+*** CONTAINER ID:(3) 2026-12-22T02:18:51.597685+00:00
+*** CLIENT IP:(127.0.0.1) 2026-12-22T02:18:51.597733+00:00
+*** CONNECTION ID:(GQ3bHcdnTgVe7Rympy0bnA==) 2026-12-22T02:18:51.597740+00:00
+ 
+WAIT #140697987200088: nam='SQL*Net message to client' ela=12 driver id=1952673792 #bytes=55 p3=0 obj#=4294967295 tim=1734064760
+WAIT #140697987200088: nam='SQL*Net message from client' ela=281 driver id=1952673792 #bytes=1 p3=0 obj#=4294967295 tim=1734065741
+CLOSE #140697987200088:c=4,e=4,dep=0,type=0,tim=1734065789
+=====================
+PARSING IN CURSOR #140697987200088 len=38 dep=0 uid=139 oct=47 lid=139 tim=1734065936 hv=377121790 ad='204f6e620' sqlid='909y6tnb7nuzy'
+begin pr_apply_payment(:1,:2,:3); end;
+END OF STMT
+PARSE #140697987200088:c=94,e=94,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=1,plh=0,tim=1734065935
+BINDS #140697987200088:
+
+ Bind#0
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000000 frm=00 csi=00 siz=72 off=0
+  kxsbbbfp=7ff6cd9d5bd0  bln=22  avl=03  flg=05
+  value=101
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000000 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7ff6cd9d5be8  bln=22  avl=04  flg=01
+  value=1500.5
+ Bind#2
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1400000 frm=00 csi=00 siz=0 off=48
+  kxsbbbfp=7ff6cd9d5c00  bln=22  avl=00  flg=01
+=====================
+PARSING IN CURSOR #140697988257560 len=83 dep=1 uid=139 oct=3 lid=139 tim=1734066465 hv=486773951 ad='20ae4b9a8' sqlid='9fcq6nhfh755z'
+SELECT DEBT_BALANCE, CREDIT_BALANCE, STATUS FROM ACCOUNTS WHERE ID = :B1 FOR UPDATE
+END OF STMT
+PARSE #140697988257560:c=45,e=44,p=0,cr=0,cu=0,mis=0,r=0,dep=1,og=1,plh=3454611597,tim=1734066464
+BINDS #140697988257560:
+
+ Bind#0
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=03 fl2=1206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7ff6cd9c52c0  bln=22  avl=03  flg=05
+  value=101
+EXEC #140697988257560:c=184,e=184,p=0,cr=2,cu=3,mis=0,r=0,dep=1,og=1,plh=3454611597,tim=1734066690
+FETCH #140697988257560:c=6,e=6,p=0,cr=0,cu=0,mis=0,r=1,dep=1,og=1,plh=3454611597,tim=1734066712
+STAT #140697988257560 id=1 cnt=1 pid=0 pos=1 obj=0 op='FOR UPDATE  (cr=2 pr=0 pw=0 str=1 time=101 dr=0 dw=0 us)'
+STAT #140697988257560 id=2 cnt=1 pid=1 pos=1 obj=73879 op='TABLE ACCESS BY INDEX ROWID ACCOUNTS (cr=2 pr=0 pw=0 str=1 time=36 dr=0 dw=0 us cost=1 size=46 card=1)'
+STAT #140697988257560 id=3 cnt=1 pid=2 pos=1 obj=73880 op='INDEX UNIQUE SCAN SYS_C009226 (cr=1 pr=0 pw=0 str=1 time=18 dr=0 dw=0 us cost=1 size=0 card=1)'
+CLOSE #140697988257560:c=0,e=3,dep=1,type=0,tim=1734066833
+=====================
+PARSING IN CURSOR #140697988253384 len=129 dep=1 uid=139 oct=6 lid=139 tim=1734066908 hv=2683372917 ad='202d0e278' sqlid='fb8uw6ugz21bp'
+UPDATE ACCOUNTS SET DEBT_BALANCE = :B4 , CREDIT_BALANCE = :B3 , STATUS = :B2 , LAST_PAYMENT_DATE = TRUNC(SYSDATE) WHERE ID = :B1 
+END OF STMT
+PARSE #140697988253384:c=0,e=44,p=0,cr=0,cu=0,mis=0,r=0,dep=1,og=1,plh=25302007,tim=1734066908
+BINDS #140697988253384:
+
+ Bind#0
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=13 fl2=206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7ff6cd93e978  bln=22  avl=06  flg=09
+  value=3430499.5
+ Bind#1
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=13 fl2=206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7ff6cd93e9a8  bln=22  avl=01  flg=09
+  value=0
+ Bind#2
+  oacdty=01 mxl=32(10) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=13 fl2=206001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=7ff6cd93e9e8  bln=32  avl=07  flg=09
+  value="CURRENT"
+ Bind#3
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=13 fl2=206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7ff6cd93e770  bln=22  avl=03  flg=09
+  value=101
+EXEC #140697988253384:c=0,e=132,p=0,cr=1,cu=1,mis=0,r=1,dep=1,og=1,plh=25302007,tim=1734067080
+STAT #140697988253384 id=1 cnt=0 pid=0 pos=1 obj=73879 op='UPDATE  ACCOUNTS (cr=1 pr=0 pw=0 str=1 time=51 dr=0 dw=0 us)'
+STAT #140697988253384 id=2 cnt=1 pid=1 pos=1 obj=73880 op='INDEX UNIQUE SCAN SYS_C009226 (cr=1 pr=0 pw=0 str=1 time=5 dr=0 dw=0 us cost=1 size=55 card=1)'
+CLOSE #140697988253384:c=0,e=2,dep=1,type=0,tim=1734067131
+=====================
+PARSING IN CURSOR #140697988253384 len=127 dep=1 uid=139 oct=2 lid=139 tim=1734067190 hv=590580343 ad='208f27d80' sqlid='82fxzmhjm72mr'
+INSERT INTO MOVEMENTS (ID, ACCOUNT_ID, KIND, AMOUNT, EVENT_DATE) VALUES (SEQ_MOVEMENTS.NEXTVAL, :B2 , 'PAYMENT', :B1 , SYSDATE)
+END OF STMT
+PARSE #140697988253384:c=0,e=40,p=0,cr=0,cu=0,mis=0,r=0,dep=1,og=1,plh=507716160,tim=1734067189
+BINDS #140697988253384:
+
+ Bind#0
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=13 fl2=206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7ff6cd93e770  bln=22  avl=03  flg=09
+  value=101
+ Bind#1
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=13 fl2=206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7ff6cd93e7a0  bln=22  avl=04  flg=09
+  value=1500.5
+=====================
+PARSING IN CURSOR #140697987814256 len=129 dep=2 uid=0 oct=6 lid=0 tim=1734067508 hv=2635489469 ad='20a8b0fa0' sqlid='4m7m0t6fjcs5x'
+update seq$ set increment$=:2,minvalue=:3,maxvalue=:4,cycle#=:5,order$=:6,cache=:7,highwater=:8,audit$=:9,flags=:10 where obj#=:1
+END OF STMT
+PARSE #140697987814256:c=0,e=83,p=0,cr=0,cu=0,mis=0,r=0,dep=2,og=4,plh=1935744642,tim=1734067508
+BINDS #140697987814256:
+
+ Bind#0
+  oacdty=02 mxl=22(02) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=204372abf  bln=22  avl=02  flg=09
+  value=1
+ Bind#1
+  oacdty=02 mxl=22(02) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=204372ad1  bln=22  avl=02  flg=09
+  value=1
+ Bind#2
+  oacdty=02 mxl=22(15) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=204372ae3  bln=22  avl=15  flg=09
+  value=9999999999999999999999999999
+ Bind#3
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7ff6cfe9aa38  bln=22  avl=01  flg=05
+  value=0
+ Bind#4
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7ff6cfe9aa50  bln=22  avl=01  flg=01
+  value=0
+ Bind#5
+  oacdty=02 mxl=22(01) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=204372af5  bln=22  avl=01  flg=09
+  value=0
+ Bind#6
+  oacdty=02 mxl=22(04) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=204372b07  bln=22  avl=04  flg=09
+  value=788087
+ Bind#7
+  oacdty=01 mxl=32(32) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=10 fl2=0001 frm=01 csi=873 siz=32 off=0
+  kxsbbbfp=204372b19  bln=32  avl=32  flg=09
+  value="--------------------------------"
+ Bind#8
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=48 off=0
+  kxsbbbfp=7ff6cfe9a9e8  bln=22  avl=03  flg=05
+  value=264
+ Bind#9
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=00 fl2=1000001 frm=00 csi=00 siz=0 off=24
+  kxsbbbfp=7ff6cfe9aa00  bln=22  avl=04  flg=01
+  value=73887
+EXEC #140697987814256:c=0,e=275,p=0,cr=1,cu=2,mis=0,r=1,dep=2,og=4,plh=1935744642,tim=1734067831
+STAT #140697987814256 id=1 cnt=0 pid=0 pos=1 obj=105 op='UPDATE  SEQ$ (cr=1 pr=0 pw=0 str=1 time=115 dr=0 dw=0 us)'
+STAT #140697987814256 id=2 cnt=1 pid=1 pos=1 obj=110 op='INDEX UNIQUE SCAN I_SEQ1 (cr=1 pr=0 pw=0 str=1 time=18 dr=0 dw=0 us cost=0 size=70 card=1)'
+CLOSE #140697987814256:c=0,e=2,dep=2,type=0,tim=1734067888
+EXEC #140697988253384:c=1364,e=1065,p=0,cr=2,cu=10,mis=0,r=1,dep=1,og=1,plh=507716160,tim=1734068279
+STAT #140697988253384 id=1 cnt=0 pid=0 pos=1 obj=73883 op='LOAD TABLE CONVENTIONAL  MOVEMENTS (cr=2 pr=0 pw=0 str=1 time=951 dr=0 dw=0 us)'
+STAT #140697988253384 id=2 cnt=1 pid=1 pos=1 obj=73887 op='SEQUENCE  SEQ_MOVEMENTS (cr=1 pr=0 pw=0 str=1 time=628 dr=0 dw=0 us)'
+CLOSE #140697988253384:c=3,e=3,dep=1,type=0,tim=1734068384
+EXEC #140697987200088:c=2237,e=2442,p=0,cr=5,cu=14,mis=0,r=1,dep=0,og=1,plh=0,tim=1734068419
+WAIT #140697987200088: nam='SQL*Net message to client' ela=13 driver id=1952673792 #bytes=81 p3=0 obj#=4294967295 tim=1734068470
+WAIT #140697987200088: nam='SQL*Net message from client' ela=352 driver id=1952673792 #bytes=1 p3=0 obj#=4294967295 tim=1734068830
+=====================
+PARSING IN CURSOR #140697988321480 len=55 dep=0 uid=139 oct=42 lid=139 tim=1734068885 hv=2217940283 ad='0' sqlid='06nvwn223659v'
+alter session set events '10046 trace name context off'
+END OF STMT
+PARSE #140697988321480:c=20,e=20,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=0,plh=0,tim=1734068885
+EXEC #140697988321480:c=237,e=237,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=0,plh=0,tim=1734069148

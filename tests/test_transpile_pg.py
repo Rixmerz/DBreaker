@@ -13,16 +13,16 @@ from test_ir import TOY
 pytestmark = pytest.mark.skipif(not pg_available(), reason="PostgreSQL not available")
 
 BRANCHY = '''
-def handler(db, p_grupo, p_factor):
-    caro = db.select_one("items", where={"grupo": p_grupo, "precio__gt": 50})
-    msg = "sin caro"
-    if caro is not None:
-        msg = f"caro {caro.id} vence {to_char(days_between(caro.vence, db.sysdate()))}"
-    elif p_grupo in ("A", "C"):
-        msg = "grupo " + p_grupo
-    s = nvl(db.sum("items", "precio", where={"grupo": p_grupo}), 0)
+def handler(db, p_grp, p_factor):
+    pricey = db.select_one("items", where={"grp": p_grp, "price__gt": 50})
+    msg = "none expensive"
+    if pricey is not None:
+        msg = f"pricey {pricey.id} due {to_char(days_between(pricey.due, db.sysdate()))}"
+    elif p_grp in ("A", "C"):
+        msg = "grp " + p_grp
+    s = nvl(db.sum("items", "price", where={"grp": p_grp}), 0)
     if last_day(db.sysdate()) == trunc_date(db.sysdate()) and s > 1:
-        db.delete("items", where={"grupo": p_grupo, "precio__lt": 1})
+        db.delete("items", where={"grp": p_grp, "price__lt": 1})
     return {"p_total": rnd(s / 3, 4), "p_msg": msg}
 '''
 
@@ -40,10 +40,10 @@ def test_pg_matches_ir(pg, toy_proc, toy_state, src):
     h = parse(src)
     pg.install(toy_proc, transpile(h, toy_proc, schema="test_mig"))
     cases = []
-    for grupo in ("A", "B", "C", "Z", None):
+    for grp in ("A", "B", "C", "Z", None):
         for factor in (D("1.005"), D(2), None):
             for clock in (datetime(2026, 1, 31, 10), datetime(2026, 2, 10, 23, 59, 59)):
-                cases.append(make_obs(toy_proc, toy_state, {"p_grupo": grupo, "p_factor": factor}, clock))
+                cases.append(make_obs(toy_proc, toy_state, {"p_grp": grp, "p_factor": factor}, clock))
     for o in cases:
         exp = run(h, toy_proc, o)
         if exp.crash:
@@ -54,9 +54,9 @@ def test_pg_matches_ir(pg, toy_proc, toy_state, src):
 
 def test_rejects_untranslatable(toy_proc):
     with pytest.raises(TranspileError):
-        transpile(parse("def handler(db, p_grupo, p_factor):\n    x = None\n"), toy_proc)
+        transpile(parse("def handler(db, p_grp, p_factor):\n    x = None\n"), toy_proc)
     with pytest.raises(TranspileError):
-        transpile(parse("def handler(db, p_grupo, p_factor):\n    return {'nope': 1}\n"), toy_proc)
+        transpile(parse("def handler(db, p_grp, p_factor):\n    return {'nope': 1}\n"), toy_proc)
 
 
 def test_pg_session_state_matches_ir(pg, toy_proc, toy_state):
@@ -66,11 +66,11 @@ def test_pg_session_state_matches_ir(pg, toy_proc, toy_state):
     from dbreaker.model import ProcInfo, Signature
     pkg = ProcInfo(dataclasses.replace(toy_proc.signature, name="pkg_toy.p"), toy_proc.tables,
                    toy_proc.sequences, True)
-    src = ("def handler(db, p_grupo, p_factor):\n"
+    src = ("def handler(db, p_grp, p_factor):\n"
            "    n = db.session_get('n', 0) + 1\n"
            "    db.session_set('n', n)\n"
            "    if p_factor is None:\n"
-           "        fail(-20001, 'factor nulo')\n"
+           "        fail(-20001, 'null factor')\n"
            "    return {'p_total': n * 10, 'p_msg': 'ok'}\n")
     h = parse(src)
     pg.install(pkg, transpile(h, pkg, schema="test_mig"))

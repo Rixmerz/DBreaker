@@ -1,0 +1,24 @@
+{
+  "proc": "usp_transfer_stock",
+  "handler_size": 211,
+  "training_total": 233,
+  "training_passed": 233,
+  "holdout_total": 200,
+  "holdout_ir_passed": 200,
+  "holdout_pg_passed": 200,
+  "holdout_paths": 7,
+  "new_paths": 0,
+  "seed": 20261222,
+  "failures": [],
+  "seconds": 28.5,
+  "outcomes": {
+    "OK": 13,
+    "-20003": 116,
+    "-20001": 23,
+    "-20004": 16,
+    "-20002": 25,
+    "-20005": 7
+  },
+  "untested_outcomes": [],
+  "verdict": "EQUIVALENT"
+}

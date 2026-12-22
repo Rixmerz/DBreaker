@@ -10,12 +10,14 @@ The verifier does not care who wrote the new code (an LLM, humans, a converter s
 ora2pg, or DBreaker's own inference engine), so it complements any migration instead of
 competing with it.
 
-> **Language note.** The simulated legacy system in `lab/` is a Spanish-language bank:
-> its table and column names (`cuentas`, `movimientos`, ...), seed data and business error
-> messages (`'Monto invalido'`) are *data under test* and are intentionally left untouched.
-> Everything else in the repository is in English.
-
 ## Status
+
+The deliverables, from the simplest to the most ambitious:
+
+1. **A business logic document** ([example](docs/BUSINESS_LOGIC.md)): what every routine does,
+   in plain English, with its evidence and its open questions. No target database needed.
+2. **A verdict on somebody else's migration** (`dbreaker shadow`).
+3. **Migrated, certified code** (`dbreaker certify`) and a safe cutover (`live`, `router`).
 
 | Phase (from the plan) | Status |
 | --- | --- |
@@ -23,6 +25,28 @@ competing with it.
 | 1 — Equivalence oracle as a product (certify third-party migrations, coverage) | **done** (`dbreaker shadow`) |
 | 2 — Forensic mode (dump only, no traffic) | **done** (`dbreaker assess`) |
 | 3 — Pure inference and other engines | **done**: PostgreSQL and SQL Server as source engines (blind agents certified), plus row-level capture for large tables, live shadow mode and a cutover router |
+
+## Business logic document
+
+```bash
+python -m dbreaker document runs/pr_apply_payment runs/pr_calculate_interest --glossary lab/glossary.json
+lab/document.sh      # the ten lab routines -> docs/BUSINESS_LOGIC.md and a printable .html
+```
+
+For each operation: purpose, information needed and returned, rules step by step, when it
+refuses to proceed, fixed business values, information read and changed, real examples, and how
+solid the evidence is. An appendix shows which operations touch which information.
+
+- **The rules are not written by an LLM.** They are rendered deterministically from the handler
+  that reproduces the observations. Titles, purposes and friendly names come from an optional
+  glossary (`lab/glossary.json`) and never change a rule.
+- **It says what it does not know.** `dbreaker/strength.py` injects small errors into the handler
+  (`>` instead of `>=`, a slightly different threshold) and replays the evidence. An error that
+  nothing notices becomes a question for someone who knows the business. On the ten lab routines
+  5 of 95 injected errors go unnoticed, e.g. no daily total fell between 2,000,000 and 2,000,001.
+- If any execution contradicts the rules, the section is marked as not final.
+- It needs observations and a handler, so the legacy system still has to be observed on a clone;
+  what it does not need is a target database or generated code.
 
 ## Phase 0 result: **yes**
 
@@ -34,10 +58,10 @@ IR and against the automatically generated PL/pgSQL:
 
 | Procedure | Traffic | Agent probes | Training | Holdout IR | Holdout PL/pgSQL | Size (AST nodes) | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `pr_aplicar_pago` | 222 | 13 | 235/235 | 142/142 | 142/142 | 147 | EQUIVALENT |
-| `pr_calcular_interes` | 148 | 9 | 157/157 | 139/139 | 139/139 | 173 | EQUIVALENT |
-| `pr_evaluar_mora` | 74 | 8 | 82/82 | 145/145 | 145/145 | 144 | EQUIVALENT |
-| `fn_categoria_riesgo` | 222 | 46 | 268/268 | 143/143 | 143/143 | 115 | EQUIVALENT |
+| `pr_apply_payment` | 222 | 13 | 235/235 | 142/142 | 142/142 | 147 | EQUIVALENT |
+| `pr_calculate_interest` | 148 | 9 | 157/157 | 139/139 | 139/139 | 173 | EQUIVALENT |
+| `pr_evaluate_delinquency` | 74 | 8 | 82/82 | 145/145 | 145/145 | 144 | EQUIVALENT |
+| `fn_risk_category` | 222 | 46 | 268/268 | 143/143 | 143/143 | 115 | EQUIVALENT |
 
 The holdout has fewer than 150 cases because probes whose state mutation violates an
 Oracle constraint are discarded. Full evidence lives in `runs/<proc>/`: corpus, probes,
@@ -47,15 +71,32 @@ holdout, `handler.py` (the agent's IR), `<proc>.sql` (generated PL/pgSQL) and
 What the agent discovered through active probing that was not in the traffic:
 
 - Risk category `B`, which never appeared in production, and the exact, strict thresholds
-  (2M, 3M and 10M for PYME), found by boundary search.
+  (2M, 3M and 10M for SMB), found by boundary search.
 - The implicit rounding of the rate to 4 decimals for delinquent accounts: a hidden
   `NUMBER(6,4)` variable turns `0.1875 × 1.5` into `0.2813`.
-- That the rate is read from `tbl_tasas` on every call, with bounds `>= min` and `< max`,
+- That the rate is read from `tbl_rates` on every call, with bounds `>= min` and `< max`,
   and that overlapping tiers raise ORA-01422.
-- The month-end logic of `pr_evaluar_mora` (a 5000 fee at any hour of the last day of the
+- The month-end logic of `pr_evaluate_delinquency` (a 5000 fee at any hour of the last day of the
   month) and the use of `TRUNC(SYSDATE)` in the 30-day rule.
 
 Run: 41 tool calls, about 5.5 minutes and about 170k tokens at the agent's default effort.
+
+### About names and certificates
+
+The blind experiments ran while the simulated legacy systems were in Spanish. All identifiers,
+data and messages were later renamed mechanically, one to one, in the sources, the stored
+observations and the handlers; the agents were not run again. The original evidence is in git
+history (commit `8b448e8`). After the rename the English labs were reinstalled and every handler
+was certified again on the live engines with fresh probes: 29 certificates, all EQUIVALENT.
+
+That re-certification exposed a flaw in the original one: random probes never produced a
+successful `pr_reverse_transfer`, so its 198/198 said nothing about the main case on the target.
+`certify` now requires fresh probes to reach every outcome known from the training observations
+(success and each error code); otherwise the verdict is `INCOMPLETE`. All handlers pass the
+stricter rule.
+
+The tables in this README give the original experiment's figures; the holdouts and `certificate.json`
+files in `runs*/` are those of the new certification, so their counts differ.
 
 ### Blind experiment protocol
 
@@ -77,10 +118,10 @@ with a subtle bug (missing the rate rounding) is rejected by the traffic (120/14
 
 Lab v2 adds two procedures with the plan's "hard problems":
 
-- `pr_transferir`: commissions by tier and segment with minimum and maximum, a daily limit,
+- `pr_transfer`: commissions by tier and segment with minimum and maximum, a daily limit,
   value date with a 14:00 cut-off skipping weekends and holidays, and a trigger (delegating
   to obfuscated code) that writes the audit trail.
-- `pr_reversar_transferencia`: logs every attempt with `PRAGMA AUTONOMOUS_TRANSACTION`; that
+- `pr_reverse_transfer`: logs every attempt with `PRAGMA AUTONOMOUS_TRANSACTION`; that
   write survives even when the call ends in error.
 
 To measure which effort level is worth it, three blind Opus agents ran in parallel, each
@@ -104,7 +145,7 @@ levels — lab v3 below tried exactly that.
 
 ## Lab v3: package state
 
-`pkg_caja.retirar` lives in a package whose body keeps **session globals**: a running total
+`pkg_teller.withdraw` lives in a package whose body keeps **session globals**: a running total
 per database session (cap 500,000) and a call counter that adds a 300 fee on every third
 counted withdrawal. Its behavior depends on earlier calls in the same session, so it cannot
 be explained call by call. DBreaker now:
@@ -160,7 +201,7 @@ not tested.
 SCT, an LLM or a person) and compares it with everything observed on the original Oracle.
 The report is grouped by **behavior region** (trace path plus outcome) and states, per
 region, whether it is ready for cutover, with counterexamples. With
-`examples/pr_aplicar_pago.ora2pg_style.sql`, a literal translation with typical pitfalls, the
+`examples/pr_apply_payment.ora2pg_style.sql`, a literal translation with typical pitfalls, the
 verifier marks two regions as not ready:
 
 - the success region, because the implicit `%TYPE` rounding is missing;
@@ -179,14 +220,14 @@ explainable effort estimate. On the lab (9 routines, 40 probes each, 47 s):
 
 | routine | tier | paths found | flags | est. hours |
 | --- | --- | --- | --- | --- |
-| `pr_transferir` | amber | 6 | triggers | 19.0 |
-| `pkg_caja.retirar` | amber | 5 | package state? | 16.5 |
-| `pr_calcular_interes` | amber | 4 | discovery not saturated | 15.5 |
-| `pr_reversar_transferencia` | amber | 3 | commit inside, triggers | 14.5 |
-| `pr_aplicar_pago` | green | 4 | — | 11.0 |
-| `pr_evaluar_mora` | green | 3 | — | 11.0 |
+| `pr_transfer` | amber | 6 | triggers | 19.0 |
+| `pkg_teller.withdraw` | amber | 5 | package state? | 16.5 |
+| `pr_calculate_interest` | amber | 4 | discovery not saturated | 15.5 |
+| `pr_reverse_transfer` | amber | 3 | commit inside, triggers | 14.5 |
+| `pr_apply_payment` | green | 4 | — | 11.0 |
+| `pr_evaluate_delinquency` | green | 3 | — | 11.0 |
 
-(Full report: `assessment_lab/ASSESSMENT.md`.) It is a sizing aid, not a certificate.
+(Figures from the original run; the current full report is `assessment_lab/ASSESSMENT.md`.) It is a sizing aid, not a certificate.
 
 ## Phase 3: other engines, large tables, live shadow, cutover router
 
@@ -207,8 +248,8 @@ blind Opus agent at `low` effort:
 
 | Engine | Routine | Traffic | Agent probes | Holdout IR / PL/pgSQL | Agent time / tokens | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
-| PostgreSQL 16 | `ventas.fn_registrar_venta` | 386 | 15 | 183/183 | ~1.3 min / ~89k | EQUIVALENT |
-| SQL Server 2022 | `dbo.usp_trasladar_stock` | 218 | 15 | 200/200 | ~1.1 min / ~89k | EQUIVALENT |
+| PostgreSQL 16 | `sales.fn_register_sale` | 386 | 15 | 183/183 | ~1.3 min / ~89k | EQUIVALENT |
+| SQL Server 2022 | `dbo.usp_transfer_stock` | 218 | 15 | 200/200 | ~1.1 min / ~89k | EQUIVALENT |
 
 Two boundary findings surfaced on the way: PostgreSQL rounds a decimal passed to an
 `integer` parameter (4.91 → 5) while SQL Server truncates it. DBreaker models the first with
@@ -226,7 +267,7 @@ Oracle has `FIXED_DATE`; the other engines need help.
   `FAKETIME_DONT_FAKE_MONOTONIC=1`). It is a separate cluster because libfaketime affects the
   whole server, and the migration target must keep real time. Before each call the clone
   writes the instant to the timestamp file (freezing `now()`), and after the call it writes
-  `+0`. The lab adds a clock-dependent routine, `ventas.fn_precio_vigente`: sales hours
+  `+0`. The lab adds a clock-dependent routine, `sales.fn_current_price`: sales hours
   08:00-21:00, +10% on weekends, -15% on the 1st of the month.
   - Its reference handler is certified EQUIVALENT on 186/186 holdout calls with varied
     clocks, and the holdout found one branch the traffic had not.
@@ -274,7 +315,7 @@ validation split, using observed-value thresholds. It exports `ROUTER.md`, `rout
 PL/pgSQL gateway function:
 
 - with the fully certified handler, 100% of held-out calls go to the new system, with 0 unsafe;
-- with the ora2pg-style translation (2/4 regions ready), it learns `p_monto <= 0 → new` and
+- with the ora2pg-style translation (2/4 regions ready), it learns `p_amount <= 0 → new` and
   keeps everything else on legacy, again with 0 unsafe calls.
 
 ## Real-system readiness
@@ -301,7 +342,7 @@ What was added for running DBreaker on a real legacy database (runbook:
   seen in the trace that may need work (`CONNECT BY`, analytic functions, `MERGE`, `PIVOT`,
   regular expressions, `SYSTIMESTAMP`, ...) as amber.
 
-Lab v4 (`pr_resumen_cliente`: joins, GROUP BY, text formatting, `DECODE`, `PLS_INTEGER`,
+Lab v4 (`pr_customer_statement`: joins, GROUP BY, text formatting, `DECODE`, `PLS_INTEGER`,
 `TIMESTAMP` and `CLOB` columns) was reconstructed blind by an Opus agent at `low` effort in
 ~1.1 min and ~93k tokens. It was certified EQUIVALENT on 194/194 fresh probes (IR and
 PL/pgSQL). Its feedback led to two IR fixes:
@@ -309,7 +350,7 @@ PL/pgSQL). Its feedback led to two IR fixes:
 - qualified names in `aggregate` `order_by`, which were silently ignored;
 - `aggregate_one`.
 
-`pr_cuentas_cursor` (`REF CURSOR` output) is correctly reported red by `assess`.
+`pr_accounts_cursor` (`REF CURSOR` output) is correctly reported red by `assess`.
 
 ## Architecture
 
@@ -335,6 +376,7 @@ Legacy Oracle ──► Capture ──────────► Inference engi
 | PL/pgSQL generation | `dbreaker/generate/` | **Deterministic** (no LLM) IR → PL/pgSQL translator plus a `compat` layer with Oracle semantics (controllable `SYSDATE`, `LAST_DAY`, `ADD_MONTHS`, 38-digit division, number→text conversion, `LEAST`/`GREATEST` NULL rules, `SUBSTR`, `RAISE_APPLICATION_ERROR`, autonomous transactions via `dblink`) |
 | Active exploration | `dbreaker/explore/probes.py` | Source-free probes: calendar pivots (month/year end, leap day), mutations of dependent rows (parameter tables included), NULLs, missing keys, boundaries, short strings. Coverage measured by *trace paths* (set of SQL statements executed) |
 | Differential verification | `dbreaker/certify.py`, `dbreaker/postgres/target.py` | Fresh probes generated at certification, run on the original Oracle and replayed in the IR and in PostgreSQL; compares error, outputs and final state diff |
+| Business logic document | `dbreaker/document.py`, `dbreaker/strength.py` | Plain-English specification rendered from the handlers; mutation testing of the evidence |
 | Shadow verifier (Phase 1) | `dbreaker/shadow.py` | Certifies third-party PL/pgSQL per behavior region |
 | Forensic assessment (Phase 2) | `dbreaker/assess.py` | Dump-only inventory, risk flags, path saturation, effort estimate |
 | Source engines (Phase 3) | `dbreaker/sources/` | PostgreSQL (`auto_explain`) and SQL Server (Extended Events) clones with the Oracle clone's interface |
@@ -349,15 +391,15 @@ logic, implicit type rounding, triggers, autonomous transactions):
 
 | Object | Signature |
 | --- | --- |
-| `pr_aplicar_pago` | `(p_cuenta_id IN NUMBER, p_monto IN NUMBER, p_saldo_final OUT NUMBER)` |
-| `pr_calcular_interes` | `(p_cuenta_id IN NUMBER, p_interes OUT NUMBER)` |
-| `pr_evaluar_mora` | `(p_marcadas OUT NUMBER)` — cursor batch |
-| `fn_categoria_riesgo` | `(p_cliente_id IN NUMBER) RETURN VARCHAR2` |
-| `pr_transferir` (v2) | `(p_origen IN NUMBER, p_destino IN NUMBER, p_monto IN NUMBER, p_id OUT NUMBER, p_fecha_valor OUT DATE)` |
-| `pr_reversar_transferencia` (v2) | `(p_id IN NUMBER, p_motivo IN VARCHAR2)` |
-| `pkg_caja.retirar` (v3) | `(p_cuenta_id IN NUMBER, p_monto IN NUMBER, p_saldo OUT NUMBER)` — package state |
-| `pr_resumen_cliente` (v4) | `(p_cliente_id IN PLS_INTEGER, p_desde IN DATE, p_resumen OUT VARCHAR2, p_categoria OUT VARCHAR2)` |
-| `pr_cuentas_cursor` (v4) | `(p_cliente_id IN NUMBER, p_rc OUT SYS_REFCURSOR)` — not supported, flagged red |
+| `pr_apply_payment` | `(p_account_id IN NUMBER, p_amount IN NUMBER, p_final_balance OUT NUMBER)` |
+| `pr_calculate_interest` | `(p_account_id IN NUMBER, p_interest OUT NUMBER)` |
+| `pr_evaluate_delinquency` | `(p_flagged OUT NUMBER)` — cursor batch |
+| `fn_risk_category` | `(p_customer_id IN NUMBER) RETURN VARCHAR2` |
+| `pr_transfer` (v2) | `(p_origin IN NUMBER, p_destination IN NUMBER, p_amount IN NUMBER, p_id OUT NUMBER, p_value_date OUT DATE)` |
+| `pr_reverse_transfer` (v2) | `(p_id IN NUMBER, p_reason IN VARCHAR2)` |
+| `pkg_teller.withdraw` (v3) | `(p_account_id IN NUMBER, p_amount IN NUMBER, p_balance OUT NUMBER)` — package state |
+| `pr_customer_statement` (v4) | `(p_customer_id IN PLS_INTEGER, p_from IN DATE, p_summary OUT VARCHAR2, p_category OUT VARCHAR2)` |
+| `pr_accounts_cursor` (v4) | `(p_customer_id IN NUMBER, p_rc OUT SYS_REFCURSOR)` — not supported, flagged red |
 
 `lab/install.py` is the **only** code that reads `lab/oracle/blackbox*/*.sql`, and it
 compiles them with `DBMS_DDL.CREATE_WRAPPED`: only obfuscated code remains in the database.
@@ -375,15 +417,16 @@ python -m dbreaker capture                               # "production" traffic 
 python -m dbreaker capture --calls calls.jsonl            # replay real calls instead of a lab workload
 python -m dbreaker harvest-calls app.trc --procs P -o calls.jsonl   # real calls from application traces
 python -m dbreaker capture --suite v2 --workdir runs_v2  # lab v2
-python -m dbreaker dossier pr_aplicar_pago --print       # what the inference engine sees
-python -m dbreaker probe pr_evaluar_mora --clock 2026-02-28T23:30:00   # active probing
-python -m dbreaker check pr_aplicar_pago runs/pr_aplicar_pago/handler.py --save
-python -m dbreaker infer pr_aplicar_pago                 # CEGIS loop with an LLM (ANTHROPIC_API_KEY)
-python -m dbreaker certify pr_aplicar_pago -n 150        # holdout: Oracle vs IR vs PL/pgSQL
-python -m dbreaker shadow pr_aplicar_pago code.sql       # Phase 1: certify third-party PL/pgSQL
+python -m dbreaker dossier pr_apply_payment --print       # what the inference engine sees
+python -m dbreaker probe pr_evaluate_delinquency --clock 2026-02-28T23:30:00   # active probing
+python -m dbreaker check pr_apply_payment runs/pr_apply_payment/handler.py --save
+python -m dbreaker infer pr_apply_payment                 # CEGIS loop with an LLM (ANTHROPIC_API_KEY)
+python -m dbreaker certify pr_apply_payment -n 150        # holdout: Oracle vs IR vs PL/pgSQL
+python -m dbreaker document runs/pr_apply_payment          # business logic document (no target database)
+python -m dbreaker shadow pr_apply_payment code.sql       # Phase 1: certify third-party PL/pgSQL
 python -m dbreaker assess --workdir assessment            # Phase 2: forensic assessment (no traffic)
 python -m dbreaker live --suite v1                        # live shadow of migrated code
-python -m dbreaker router pr_aplicar_pago --sql code.sql  # cutover router
+python -m dbreaker router pr_apply_payment --sql code.sql  # cutover router
 sudo lab/postgres/legacy-cluster.sh && python lab/postgres/install.py --reset       # PG legacy + libfaketime
 DBK_SOURCE=postgres  python -m dbreaker --workdir runs_pg    capture --suite pg     # PostgreSQL source
 DBK_SOURCE=sqlserver python -m dbreaker --workdir runs_mssql capture --suite mssql  # SQL Server source
@@ -416,12 +459,22 @@ and the Oracle lab container.
   `compat.pkg_reset()` when it hands a connection to a new logical session.
 - Blind-experiment isolation is by protocol, not by sandbox.
 
-## Further work
+## Roadmap
 
-- SQL Server clock control on a VM clone (the hook exists; untested here).
-- Row-level capture for the PostgreSQL and SQL Server sources (Oracle has it).
-- Live shadow fed by real CDC instead of the captured prior state.
-- A router that also uses package/session state for stateful routines.
+In order of expected value:
+
+1. **Pilot on a real schema** (3-5 routines), delivering the business logic document first.
+2. **Probe what the evidence leaves open.** Turn the unnoticed errors of `strength.py` into
+   targeted probes, so that `certify` closes exact boundaries instead of only reporting them.
+3. **Coverage of real PL/SQL**: `REF CURSOR` and collection parameters, `MERGE`, analytic
+   functions, `CONNECT BY`, regular expressions, `SYSTIMESTAMP`.
+4. **Whole processes, not only routines**: sequences of calls across routines of one package or
+   business process, in certification and in the document.
+5. **Continuous integration** for the offline and PostgreSQL tests, and smaller evidence in git.
+6. **Stronger experiments**: sandboxed blind isolation, several runs per effort level, and the
+   `infer` API loop exercised with a real model.
+7. Engine gaps: SQL Server clock on a VM clone (hook untested), row-level capture for PostgreSQL
+   and SQL Server, live shadow fed by real CDC, a router aware of session state.
 
 ## License
 

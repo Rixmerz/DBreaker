@@ -1,0 +1,153 @@
+{
+  "signature": {
+    "name": "usp_transfer_stock",
+    "kind": "PROCEDURE",
+    "args": [
+      {
+        "name": "origin",
+        "mode": "IN",
+        "data_type": "INTEGER"
+      },
+      {
+        "name": "destination",
+        "mode": "IN",
+        "data_type": "INTEGER"
+      },
+      {
+        "name": "product",
+        "mode": "IN",
+        "data_type": "INTEGER"
+      },
+      {
+        "name": "quantity",
+        "mode": "IN",
+        "data_type": "INTEGER"
+      },
+      {
+        "name": "origin_balance",
+        "mode": "OUT",
+        "data_type": "INTEGER"
+      }
+    ],
+    "return_type": null
+  },
+  "tables": {
+    "capacities": {
+      "name": "capacities",
+      "columns": [
+        {
+          "name": "warehouse",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "max_units",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "warehouse"
+      ]
+    },
+    "stock": {
+      "name": "stock",
+      "columns": [
+        {
+          "name": "warehouse",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "product",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "quantity",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "warehouse",
+        "product"
+      ]
+    },
+    "stock_transfers": {
+      "name": "stock_transfers",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "origin",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "destination",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "product",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "quantity",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "urgent",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 1,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    }
+  },
+  "sequences": [
+    "seq_stock_transfers"
+  ],
+  "wrapped": false
+}

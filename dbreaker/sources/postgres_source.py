@@ -36,7 +36,7 @@ from ..values import norm
 
 SRC_DSN = os.environ.get("DBK_PGSRC_DSN", "host=localhost port=5433 dbname=legacy user=dbreaker password=dbreaker")
 FAKETIME_FILE = os.environ.get("DBK_PGSRC_FAKETIME_FILE", "/var/lib/dbreaker/faketime/pg.rc")
-SRC_SCHEMA = os.environ.get("DBK_PGSRC_SCHEMA", "ventas")
+SRC_SCHEMA = os.environ.get("DBK_PGSRC_SCHEMA", "sales")
 
 TYPE_MAP = {
     "numeric": "NUMBER", "integer": "NUMBER", "bigint": "NUMBER", "smallint": "NUMBER",

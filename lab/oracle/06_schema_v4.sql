@@ -1,9 +1,9 @@
 -- Lab v4: customer statements (joins, GROUP BY, text formatting, TIMESTAMP and CLOB columns).
-CREATE TABLE reportes (
+CREATE TABLE reports (
   id          NUMBER(12)   PRIMARY KEY,
-  cliente_id  NUMBER(10)   NOT NULL,
-  generado    TIMESTAMP    NOT NULL,
-  categoria   VARCHAR2(20) NOT NULL,
-  texto       CLOB         NOT NULL
+  customer_id  NUMBER(10)   NOT NULL,
+  generated    TIMESTAMP    NOT NULL,
+  category   VARCHAR2(20) NOT NULL,
+  body       CLOB         NOT NULL
 );
-CREATE SEQUENCE seq_reportes START WITH 1 NOCACHE;
+CREATE SEQUENCE seq_reports START WITH 1 NOCACHE;

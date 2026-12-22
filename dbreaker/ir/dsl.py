@@ -2,13 +2,13 @@
 
 A handler looks like this::
 
-    def handler(db, p_cuenta_id, p_monto):
-        cta = db.select_one("cuentas", where={"id": p_cuenta_id})
-        if cta is None:
-            fail(-20001, "Cuenta " + to_char(p_cuenta_id) + " no existe")
-        db.update("cuentas", where={"id": p_cuenta_id},
-                  values={"saldo_deuda": cta.saldo_deuda - p_monto})
-        return {"p_saldo_final": cta.saldo_deuda - p_monto}
+    def handler(db, p_account_id, p_amount):
+        acct = db.select_one("accounts", where={"id": p_account_id})
+        if acct is None:
+            fail(-20001, "Account " + to_char(p_account_id) + " does not exist")
+        db.update("accounts", where={"id": p_account_id},
+                  values={"debt_balance": acct.debt_balance - p_amount})
+        return {"p_final_balance": acct.debt_balance - p_amount}
 
 The subset is deliberately small: everything accepted here can be
 (1) executed in the in-memory verifier and (2) translated deterministically

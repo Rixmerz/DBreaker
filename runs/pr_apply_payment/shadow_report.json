@@ -1,0 +1,76 @@
+{
+  "proc": "pr_apply_payment",
+  "source": "examples/pr_apply_payment.ora2pg_style.sql",
+  "total": 376,
+  "passed": 362,
+  "regions": [
+    {
+      "path": "ad9ed9e9c693",
+      "outcome": "OK",
+      "statements": [
+        "INSERT INTO MOVEMENTS (ID, ACCOUNT_ID, KIND, AMOUNT, EVENT_DATE) VALUES (SEQ_MOVEMENTS.NEXTVAL, :B2 , 'PAYMENT', :B1 , SYSDATE)",
+        "SELECT DEBT_BALANCE, CREDIT_BALANCE, STATUS FROM ACCOUNTS WHERE ID = :B1 FOR UPDATE",
+        "UPDATE ACCOUNTS SET DEBT_BALANCE = :B4 , CREDIT_BALANCE = :B3 , STATUS = :B2 , LAST_PAYMENT_DATE = TRUNC(SYSDATE) WHERE ID = :B1"
+      ],
+      "total": 237,
+      "passed": 234,
+      "origins": {
+        "traffic": 169,
+        "probe": 10,
+        "holdout": 58
+      },
+      "examples": [
+        "[5fa467c5] pr_apply_payment(p_account_id=110, p_amount=1000.555) -> p_final_balance=7442349.45\n  output p_final_balance: expected 7442349.45, got 7442349.445",
+        "[ac829cb9] pr_apply_payment(p_account_id=110, p_amount=7443349.995) -> p_final_balance=0.01\n  output p_final_balance: expected 0.01, got 0.005",
+        "[1390b1eb] pr_apply_payment(p_account_id=110, p_amount=0.001) -> p_final_balance=7443350\n  output p_final_balance: expected 7443350, got 7443349.999"
+      ]
+    },
+    {
+      "path": "5dc3f54e8c9f",
+      "outcome": "ERROR -20003",
+      "statements": [],
+      "total": 41,
+      "passed": 41,
+      "origins": {
+        "traffic": 29,
+        "probe": 2,
+        "holdout": 10
+      },
+      "examples": []
+    },
+    {
+      "path": "295d455b65fb",
+      "outcome": "ERROR -20002",
+      "statements": [
+        "SELECT DEBT_BALANCE, CREDIT_BALANCE, STATUS FROM ACCOUNTS WHERE ID = :B1 FOR UPDATE"
+      ],
+      "total": 19,
+      "passed": 19,
+      "origins": {
+        "traffic": 13,
+        "holdout": 6
+      },
+      "examples": []
+    },
+    {
+      "path": "4fa1e89dcedc",
+      "outcome": "ERROR -20001",
+      "statements": [
+        "SELECT DEBT_BALANCE, CREDIT_BALANCE, STATUS FROM ACCOUNTS WHERE ID = :B1 FOR UPDATE"
+      ],
+      "total": 79,
+      "passed": 68,
+      "origins": {
+        "traffic": 11,
+        "probe": 1,
+        "holdout": 67
+      },
+      "examples": [
+        "[c93be599] pr_apply_payment(p_account_id=NULL, p_amount=100) -> ERROR -20001: Account  does not exist\n  expected error code -20001, got -99999",
+        "[0f399735] pr_apply_payment(p_account_id=NULL, p_amount=138) -> ERROR -20001: Account  does not exist\n  expected error code -20001, got -99999",
+        "[cccda4bc] pr_apply_payment(p_account_id=NULL, p_amount=110) -> ERROR -20001: Account  does not exist\n  expected error code -20001, got -99999"
+      ]
+    }
+  ],
+  "verdict": "NOT EQUIVALENT (2/4 regions ready)"
+}

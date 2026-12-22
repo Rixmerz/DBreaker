@@ -1,0 +1,23 @@
+{
+  "proc": "pr_reverse_transfer",
+  "handler_size": 240,
+  "training_total": 95,
+  "training_passed": 95,
+  "holdout_total": 176,
+  "holdout_ir_passed": 176,
+  "holdout_pg_passed": 176,
+  "holdout_paths": 5,
+  "new_paths": 0,
+  "seed": 20261222,
+  "failures": [],
+  "seconds": 49.8,
+  "outcomes": {
+    "-20040": 128,
+    "-20042": 19,
+    "-20041": 13,
+    "-20043": 9,
+    "OK": 7
+  },
+  "untested_outcomes": [],
+  "verdict": "EQUIVALENT"
+}

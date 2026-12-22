@@ -1,0 +1,19 @@
+{
+  "proc": "pr_evaluate_delinquency",
+  "handler_size": 144,
+  "training_total": 82,
+  "training_passed": 82,
+  "holdout_total": 137,
+  "holdout_ir_passed": 137,
+  "holdout_pg_passed": 137,
+  "holdout_paths": 4,
+  "new_paths": 2,
+  "seed": 20261222,
+  "failures": [],
+  "seconds": 33.8,
+  "outcomes": {
+    "OK": 137
+  },
+  "untested_outcomes": [],
+  "verdict": "EQUIVALENT"
+}

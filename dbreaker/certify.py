@@ -5,11 +5,17 @@ engine cannot have seen them. Each probe is executed on the original Oracle
 (restored clone + mutation), and its observation is replayed on the IR and on
 the generated PL/pgSQL code. The verdict requires a full match of error,
 outputs and final state diff.
+
+A match on probes that never reach a behavior proves nothing about it. Every outcome known
+from the training observations (success and each error code) must therefore appear in the
+holdout: probing continues in extra rounds until it does, and if some outcome is still
+missing the verdict is INCOMPLETE, never EQUIVALENT.
 """
 from __future__ import annotations
 
 import json
 import time
+from collections import Counter
 from dataclasses import asdict, dataclass, field
 
 import oracledb
@@ -38,24 +44,52 @@ class Certificate:
     seed: int
     failures: list[str] = field(default_factory=list)
     seconds: float = 0.0
+    outcomes: dict[str, int] = field(default_factory=dict)       # holdout cases per outcome
+    untested_outcomes: list[str] = field(default_factory=list)   # known from training, absent from the holdout
 
     @property
     def verdict(self) -> str:
         ok = (self.training_passed == self.training_total
               and self.holdout_ir_passed == self.holdout_total
               and self.holdout_pg_passed == self.holdout_total)
-        return "EQUIVALENT" if ok else "NOT EQUIVALENT"
+        if not ok:
+            return "NOT EQUIVALENT"
+        return "INCOMPLETE" if self.untested_outcomes or not self.holdout_total else "EQUIVALENT"
+
+
+EXTRA_ROUNDS = 6
+MIN_CASES = 3  # per known outcome; extra rounds aim for it, zero cases make the verdict INCOMPLETE
+
+
+def outcome(o: Observation) -> str:
+    return str(o.error["code"]) if o.error else "OK"
 
 
 def run_holdout(clone, ws: Workspace, proc_name: str, n: int, seed: int,
-                log=print) -> list[Observation]:
+                log=print, training: list[Observation] = ()) -> list[Observation]:
     proc = ws.proc(proc_name)
     clone.restore_baseline()
     baseline = clone.snapshot(list(proc.tables))
     gen = ProbeGenerator(proc, ws.store(proc_name, "traffic").load(), baseline, seed)
     out = []
     seq_base = 900_000
-    for p in gen.generate(n):
+
+    known: dict[str, list[Observation]] = {}
+    for o in training:
+        known.setdefault(outcome(o), []).append(o)
+
+    def probes():
+        yield from gen.generate(n)
+        for _ in range(EXTRA_ROUNDS):
+            got = Counter(outcome(o) for o in out)
+            scarce = sorted(k for k in known if got[k] < MIN_CASES)
+            if not scarce:
+                return
+            log(f"  too few cases of: {', '.join(scarce)}; probing further")
+            for k in scarce:
+                yield from gen.around(known[k], 12)
+            yield from gen.generate(max(n // 5, 20))
+    for p in probes():
         # Distinct starting values per sequence: this distinguishes which sequence feeds each column.
         seqs = {s: seq_base + 50_000 * i for i, s in enumerate(proc.sequences)}
         seq_base += 1000
@@ -82,7 +116,7 @@ def certify(ws: Workspace, proc_name: str, handler: Handler, n: int = 150, seed:
     rep = verify(handler, proc, training)
     clone = open_clone()
     try:
-        holdout = run_holdout(clone, ws, proc_name, n, seed, log)
+        holdout = run_holdout(clone, ws, proc_name, n, seed, log, training)
     finally:
         clone.close()
     ws.store(proc_name, "holdout").write(holdout)
@@ -109,7 +143,8 @@ def certify(ws: Workspace, proc_name: str, handler: Handler, n: int = 150, seed:
         holdout_total=len(holdout), holdout_ir_passed=ir_ok, holdout_pg_passed=pg_ok,
         holdout_paths=len({o.path for o in holdout}),
         new_paths=len({o.path for o in holdout} - train_paths), seed=seed, failures=failures[:20],
-        seconds=round(time.time() - t0, 1))
+        seconds=round(time.time() - t0, 1), outcomes=dict(Counter(outcome(o) for o in holdout)),
+        untested_outcomes=sorted({outcome(o) for o in training} - {outcome(o) for o in holdout}))
     (ws.dir(proc_name) / "certificate.json").write_text(
         json.dumps({**asdict(cert), "verdict": cert.verdict}, indent=2, ensure_ascii=False))
     return cert

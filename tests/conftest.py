@@ -21,18 +21,18 @@ def toy_proc() -> ProcInfo:
     """Synthetic procedure (not from the lab) used to exercise the machinery."""
     items = Table("items", [
         Column("id", "NUMBER", 10, 0, nullable=False),
-        Column("grupo", "VARCHAR2", length=5, nullable=False),
-        Column("precio", "NUMBER", 10, 2, nullable=False),
-        Column("vence", "DATE"),
+        Column("grp", "VARCHAR2", length=5, nullable=False),
+        Column("price", "NUMBER", 10, 2, nullable=False),
+        Column("due", "DATE"),
     ], ["id"])
     log = Table("log", [
         Column("id", "NUMBER", 10, 0, nullable=False),
         Column("item_id", "NUMBER", 10, 0, nullable=False),
-        Column("texto", "VARCHAR2", length=40, nullable=False),
-        Column("fecha", "DATE", nullable=False),
+        Column("body", "VARCHAR2", length=40, nullable=False),
+        Column("event_date", "DATE", nullable=False),
     ], ["id"])
     sig = Signature("pr_toy", "PROCEDURE", [
-        Argument("p_grupo", "IN", "VARCHAR2"), Argument("p_factor", "IN", "NUMBER"),
+        Argument("p_grp", "IN", "VARCHAR2"), Argument("p_factor", "IN", "NUMBER"),
         Argument("p_total", "OUT", "NUMBER"), Argument("p_msg", "OUT", "VARCHAR2"),
     ])
     return ProcInfo(sig, {"items": items, "log": log}, ["seq_log"], wrapped=True)
@@ -42,9 +42,9 @@ def toy_proc() -> ProcInfo:
 def toy_state():
     from decimal import Decimal as D
     return {"items": [
-        {"id": D(1), "grupo": "A", "precio": D("10.50"), "vence": datetime(2026, 1, 31)},
-        {"id": D(2), "grupo": "A", "precio": D("0.25"), "vence": None},
-        {"id": D(3), "grupo": "B", "precio": D("99.99"), "vence": datetime(2026, 3, 1)},
+        {"id": D(1), "grp": "A", "price": D("10.50"), "due": datetime(2026, 1, 31)},
+        {"id": D(2), "grp": "A", "price": D("0.25"), "due": None},
+        {"id": D(3), "grp": "B", "price": D("99.99"), "due": datetime(2026, 3, 1)},
     ]}
 
 
