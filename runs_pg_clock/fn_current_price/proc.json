@@ -1,0 +1,185 @@
+{
+  "signature": {
+    "name": "fn_current_price",
+    "kind": "PROCEDURE",
+    "args": [
+      {
+        "name": "p_product",
+        "mode": "IN",
+        "data_type": "INTEGER"
+      },
+      {
+        "name": "p_price",
+        "mode": "OUT",
+        "data_type": "NUMBER"
+      }
+    ],
+    "return_type": null
+  },
+  "tables": {
+    "customers": {
+      "name": "customers",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 80,
+          "nullable": false
+        },
+        {
+          "name": "credit_limit",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "debt",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    },
+    "discounts": {
+      "name": "discounts",
+      "columns": [
+        {
+          "name": "qty_from",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "pct",
+          "data_type": "NUMBER",
+          "precision": 5,
+          "scale": 4,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "qty_from"
+      ]
+    },
+    "products": {
+      "name": "products",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 80,
+          "nullable": false
+        },
+        {
+          "name": "price",
+          "data_type": "NUMBER",
+          "precision": 12,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "stock",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "active",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 1,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    },
+    "sales": {
+      "name": "sales",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "customer_id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "product_id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "quantity",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "total",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    }
+  },
+  "sequences": [
+    "seq_sales"
+  ],
+  "wrapped": false
+}

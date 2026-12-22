@@ -1,0 +1,22 @@
+{
+  "proc": "pr_apply_payment",
+  "handler_size": 147,
+  "training_total": 235,
+  "training_passed": 235,
+  "holdout_total": 141,
+  "holdout_ir_passed": 141,
+  "holdout_pg_passed": 141,
+  "holdout_paths": 4,
+  "new_paths": 0,
+  "seed": 20261222,
+  "failures": [],
+  "seconds": 39.2,
+  "outcomes": {
+    "-20001": 67,
+    "OK": 58,
+    "-20002": 6,
+    "-20003": 10
+  },
+  "untested_outcomes": [],
+  "verdict": "EQUIVALENT"
+}

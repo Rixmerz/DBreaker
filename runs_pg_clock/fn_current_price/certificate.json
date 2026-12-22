@@ -1,0 +1,21 @@
+{
+  "proc": "fn_current_price",
+  "handler_size": 94,
+  "training_total": 256,
+  "training_passed": 256,
+  "holdout_total": 188,
+  "holdout_ir_passed": 188,
+  "holdout_pg_passed": 188,
+  "holdout_paths": 4,
+  "new_paths": 1,
+  "seed": 20261222,
+  "failures": [],
+  "seconds": 6.2,
+  "outcomes": {
+    "-20010": 90,
+    "OK": 80,
+    "-20002": 18
+  },
+  "untested_outcomes": [],
+  "verdict": "EQUIVALENT"
+}

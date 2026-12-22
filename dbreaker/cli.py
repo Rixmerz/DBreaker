@@ -12,6 +12,7 @@
   python -m dbreaker shadow    PROC code.sql        Phase 1: verify third-party PL/pgSQL
   python -m dbreaker live      --suite v1           live shadow of migrated code on new traffic
   python -m dbreaker router    PROC --sql f.sql     cutover router by behavior region
+  python -m dbreaker document  RUNS/PROC ...        formal business logic document (no target database)
   python -m dbreaker assess    [--procs ...]        Phase 2: forensic assessment (dump only)
   python -m dbreaker report                         certificate summary
 """
@@ -28,15 +29,15 @@ from .config import settings
 from .workspace import Workspace
 
 LAB = Path(__file__).resolve().parents[1] / "lab"
-DEFAULT_PROCS = ["pr_aplicar_pago", "pr_calcular_interes", "pr_evaluar_mora", "fn_categoria_riesgo"]
+DEFAULT_PROCS = ["pr_apply_payment", "pr_calculate_interest", "pr_evaluate_delinquency", "fn_risk_category"]
 SUITES = {
     "v1": ("run_traffic", DEFAULT_PROCS),
-    "v2": ("run_traffic_v2", ["pr_transferir", "pr_reversar_transferencia"]),
-    "v3": ("run_traffic_v3", ["pkg_caja.retirar"]),
-    "v4": ("run_traffic_v4", ["pr_resumen_cliente"]),
-    "pg": ("run_traffic_pg", ["fn_registrar_venta"]),  # with DBK_SOURCE=postgres
-    "pgclock": ("run_traffic_pg", ["fn_precio_vigente"]),  # DBK_SOURCE=postgres, libfaketime cluster
-    "mssql": ("run_traffic_mssql", ["usp_trasladar_stock"]),  # with DBK_SOURCE=sqlserver
+    "v2": ("run_traffic_v2", ["pr_transfer", "pr_reverse_transfer"]),
+    "v3": ("run_traffic_v3", ["pkg_teller.withdraw"]),
+    "v4": ("run_traffic_v4", ["pr_customer_statement"]),
+    "pg": ("run_traffic_pg", ["fn_register_sale"]),  # with DBK_SOURCE=postgres
+    "pgclock": ("run_traffic_pg", ["fn_current_price"]),  # DBK_SOURCE=postgres, libfaketime cluster
+    "mssql": ("run_traffic_mssql", ["usp_transfer_stock"]),  # with DBK_SOURCE=sqlserver
 }
 
 
@@ -104,11 +105,15 @@ def cmd_harvest_calls(a, ws):
     finally:
         clone.close()
     texts = [Path(f).read_text(errors="replace") for f in a.traces]
-    calls = harvest_calls(texts, procs)
+    lost: list[str] = []
+    calls = harvest_calls(texts, procs, lost)
     with open(a.output, "w") as f:
         for c in calls:
             f.write(json.dumps(c, ensure_ascii=False) + "\n")
     print(f"{len(calls)} calls from {len(texts)} trace file(s) -> {a.output}")
+    if lost:
+        print(f"WARNING: {len(lost)} top-level executions could not be identified: their cursors were already open "
+              "when tracing started. Enable tracing before the application connects to capture them.")
 
 
 def cmd_dossier(a, ws):
@@ -219,6 +224,9 @@ def cmd_certify(a, ws):
     print(f"  holdout IR:    {c.holdout_ir_passed}/{c.holdout_total}")
     print(f"  holdout PG:    {c.holdout_pg_passed}/{c.holdout_total}  "
           f"(paths: {c.holdout_paths}, new vs training: {c.new_paths})")
+    print("  outcomes:      " + ", ".join(f"{k}×{v}" for k, v in sorted(c.outcomes.items())))
+    if c.untested_outcomes:
+        print(f"  NEVER REACHED by fresh probes: {', '.join(c.untested_outcomes)} (raise -n or probe them by hand)")
     print(f"  program size: {c.handler_size} nodes; {c.seconds}s")
     for f in c.failures[:5]:
         print("  FAIL " + f)
@@ -260,6 +268,18 @@ def cmd_live(a, ws):
         clone.restore_baseline()
     finally:
         clone.close()
+
+
+def cmd_document(a, ws):
+    """Formal business logic specification (Markdown and printable HTML)."""
+    from .document import write_document
+    glossary = json.loads(Path(a.glossary).read_text()) if a.glossary else {}
+    dirs = a.routines or [str(d) for d in sorted(ws.root.iterdir()) if (d / "handler.py").exists()]
+    rs = write_document(dirs, Path(a.output), a.title, glossary)
+    for r in rs:
+        print(f"  {r['title']}: {r['report'].passed}/{r['report'].total} reproduced, "
+              f"{len(r['weak'])}/{r['tried']} injected errors unnoticed")
+    print(f"written: {Path(a.output).with_suffix('.md')} and .html")
 
 
 def cmd_router(a, ws):
@@ -376,6 +396,11 @@ def main(argv=None) -> int:
     s.add_argument("--procs", nargs="+")
     s.add_argument("-n", type=int, default=60, help="synthetic probes per routine")
     s.add_argument("--seed", type=int, default=1)
+    s = sub.add_parser("document", help="formal business logic specification in plain English")
+    s.add_argument("routines", nargs="*", help="<workdir>/<routine>[=handler.py] (default: every handler in --workdir)")
+    s.add_argument("-o", "--output", default="docs/BUSINESS_LOGIC")
+    s.add_argument("--title", default="Business Logic Specification")
+    s.add_argument("--glossary", help="JSON with titles, purposes and friendly names (see lab/glossary.json)")
     sub.add_parser("report")
     a = ap.parse_args(argv)
     ws = Workspace(a.workdir)

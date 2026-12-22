@@ -23,10 +23,10 @@ def _mssql_legacy():
 
 def test_parse_auto_explain_notices():
     from dbreaker.sources.postgres_source import parse_notices
-    notes = ["duration: 0.01 ms  plan:\nQuery Text: SELECT * FROM ventas.productos WHERE id = p_producto\n"
-             "Index Scan using productos_pkey on productos (actual rows=1 loops=1)\n  Index Cond: (id = 5)",
-             "duration: 1 ms  plan:\nQuery Text: SELECT * FROM ventas.f(1)\nResult (actual rows=1 loops=1)"]
-    ev = parse_notices(notes, "SELECT * FROM ventas.f(1)")
+    notes = ["duration: 0.01 ms  plan:\nQuery Text: SELECT * FROM sales.products WHERE id = p_product\n"
+             "Index Scan using products_pkey on products (actual rows=1 loops=1)\n  Index Cond: (id = 5)",
+             "duration: 1 ms  plan:\nQuery Text: SELECT * FROM sales.f(1)\nResult (actual rows=1 loops=1)"]
+    ev = parse_notices(notes, "SELECT * FROM sales.f(1)")
     assert len(ev) == 1 and ev[0].op == "SELECT" and ev[0].binds == [D(5)] and ev[0].rows == 1
 
 
@@ -44,14 +44,14 @@ def test_postgres_source_capture():
     try:
         if not c.has_baseline():
             c.save_baseline()
-        p = c.proc("fn_registrar_venta")
+        p = c.proc("fn_register_sale")
         assert [a.data_type for a in p.signature.inputs] == ["INTEGER"] * 3
-        o = c.call(p, {"p_cliente": D(3), "p_producto": D(5), "p_cantidad": D(2)}, datetime(2026, 5, 1),
-                   {"seq_ventas": 77}, "test", restore=True)
-        assert o.error is None and o.diff["ventas"]["ins"][0]["id"] == 77
+        o = c.call(p, {"p_customer": D(3), "p_product": D(5), "p_quantity": D(2)}, datetime(2026, 5, 1),
+                   {"seq_sales": 77}, "test", restore=True)
+        assert o.error is None and o.diff["sales"]["ins"][0]["id"] == 77
         assert any(e.op == "UPDATE" for e in o.trace)
-        bad = c.call(p, {"p_cliente": D(3), "p_producto": D(5), "p_cantidad": D(0)}, datetime(2026, 5, 1),
-                     {"seq_ventas": 77}, "test", restore=True)
+        bad = c.call(p, {"p_customer": D(3), "p_product": D(5), "p_quantity": D(0)}, datetime(2026, 5, 1),
+                     {"seq_sales": 77}, "test", restore=True)
         assert bad.error["code"] == -20001 and bad.diff == {}
     finally:
         c.restore_baseline()
@@ -65,11 +65,11 @@ def test_sqlserver_source_capture():
     try:
         if not c.has_baseline():
             c.save_baseline()
-        p = c.proc("usp_trasladar_stock")
-        o = c.call(p, {"origen": D(1), "destino": D(3), "producto": D(2), "cantidad": D("5.9")},
-                   datetime(2026, 5, 1), {"seq_traslados": 9}, "test", restore=True)
-        assert o.inputs["cantidad"] == 5  # SQL Server truncates at the integer boundary
-        assert o.error is None and o.diff["traslados"]["ins"][0]["id"] == 9
+        p = c.proc("usp_transfer_stock")
+        o = c.call(p, {"origin": D(1), "destination": D(3), "product": D(2), "quantity": D("5.9")},
+                   datetime(2026, 5, 1), {"seq_stock_transfers": 9}, "test", restore=True)
+        assert o.inputs["quantity"] == 5  # SQL Server truncates at the integer boundary
+        assert o.error is None and o.diff["stock_transfers"]["ins"][0]["id"] == 9
         assert [e.op for e in o.trace][:1] == ["SELECT"]
     finally:
         c.restore_baseline()
@@ -82,11 +82,11 @@ def test_postgres_source_clock_is_controlled_with_libfaketime():
     if c is None or not c.clock_controlled:
         pytest.skip("legacy PostgreSQL cluster with libfaketime not available")
     try:
-        p = c.proc("fn_precio_vigente")
-        weekday = c.call(p, {"p_producto": D(5)}, datetime(2027, 3, 15, 9, 30), {}, "test", restore=True)
-        saturday = c.call(p, {"p_producto": D(5)}, datetime(2027, 3, 13, 12, 0), {}, "test", restore=True)
-        night = c.call(p, {"p_producto": D(5)}, datetime(2027, 3, 15, 22, 5), {}, "test", restore=True)
-        assert saturday.outputs["p_precio"] > weekday.outputs["p_precio"]
+        p = c.proc("fn_current_price")
+        weekday = c.call(p, {"p_product": D(5)}, datetime(2027, 3, 15, 9, 30), {}, "test", restore=True)
+        saturday = c.call(p, {"p_product": D(5)}, datetime(2027, 3, 13, 12, 0), {}, "test", restore=True)
+        night = c.call(p, {"p_product": D(5)}, datetime(2027, 3, 15, 22, 5), {}, "test", restore=True)
+        assert saturday.outputs["p_price"] > weekday.outputs["p_price"]
         assert night.error["code"] == -20010
         c.cur.execute("SELECT now() > '2026-01-01'")  # released to real time after the call
         assert c.cur.fetchone()[0]

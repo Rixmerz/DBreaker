@@ -1,0 +1,142 @@
+{
+  "signature": {
+    "name": "pr_apply_payment",
+    "kind": "PROCEDURE",
+    "args": [
+      {
+        "name": "p_account_id",
+        "mode": "IN",
+        "data_type": "NUMBER"
+      },
+      {
+        "name": "p_amount",
+        "mode": "IN",
+        "data_type": "NUMBER"
+      },
+      {
+        "name": "p_final_balance",
+        "mode": "OUT",
+        "data_type": "NUMBER"
+      }
+    ],
+    "return_type": null
+  },
+  "tables": {
+    "accounts": {
+      "name": "accounts",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "customer_id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 10,
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 10,
+          "nullable": false
+        },
+        {
+          "name": "debt_balance",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "credit_balance",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "last_payment_date",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": true
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    },
+    "movements": {
+      "name": "movements",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 12,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "account_id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 12,
+          "nullable": false
+        },
+        {
+          "name": "amount",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "event_date",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    }
+  },
+  "sequences": [
+    "seq_movements"
+  ],
+  "wrapped": true
+}

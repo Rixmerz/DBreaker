@@ -1,0 +1,178 @@
+{
+  "signature": {
+    "name": "pr_calculate_interest",
+    "kind": "PROCEDURE",
+    "args": [
+      {
+        "name": "p_account_id",
+        "mode": "IN",
+        "data_type": "NUMBER"
+      },
+      {
+        "name": "p_interest",
+        "mode": "OUT",
+        "data_type": "NUMBER"
+      }
+    ],
+    "return_type": null
+  },
+  "tables": {
+    "accounts": {
+      "name": "accounts",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "customer_id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 10,
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 10,
+          "nullable": false
+        },
+        {
+          "name": "debt_balance",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "credit_balance",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "last_payment_date",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": true
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    },
+    "movements": {
+      "name": "movements",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 12,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "account_id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 12,
+          "nullable": false
+        },
+        {
+          "name": "amount",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "event_date",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    },
+    "tbl_rates": {
+      "name": "tbl_rates",
+      "columns": [
+        {
+          "name": "kind",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 10,
+          "nullable": false
+        },
+        {
+          "name": "amount_min",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "amount_max",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "annual_rate",
+          "data_type": "NUMBER",
+          "precision": 6,
+          "scale": 4,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "kind",
+        "amount_min"
+      ]
+    }
+  },
+  "sequences": [
+    "seq_movements"
+  ],
+  "wrapped": true
+}

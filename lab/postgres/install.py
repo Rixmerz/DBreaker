@@ -30,7 +30,7 @@ def main(reset: bool) -> None:
         if not exists:
             admin.execute("create database legacy encoding 'UTF8' template template0 locale 'C.UTF-8'")
     with psycopg.connect(SRC_DSN, autocommit=True) as c:
-        if not c.execute("select 1 from pg_namespace where nspname = 'ventas'").fetchone():
+        if not c.execute("select 1 from pg_namespace where nspname = 'sales'").fetchone():
             c.execute((HERE / "01_schema.sql").read_text())
         for src in sorted((HERE / "blackbox").glob("*.sql")):
             c.execute(src.read_text())

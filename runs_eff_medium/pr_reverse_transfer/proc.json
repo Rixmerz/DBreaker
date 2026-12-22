@@ -1,0 +1,258 @@
+{
+  "signature": {
+    "name": "pr_reverse_transfer",
+    "kind": "PROCEDURE",
+    "args": [
+      {
+        "name": "p_id",
+        "mode": "IN",
+        "data_type": "NUMBER"
+      },
+      {
+        "name": "p_reason",
+        "mode": "IN",
+        "data_type": "VARCHAR2"
+      }
+    ],
+    "return_type": null
+  },
+  "tables": {
+    "audit_log": {
+      "name": "audit_log",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 12,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "entity",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 20,
+          "nullable": false
+        },
+        {
+          "name": "entity_id",
+          "data_type": "NUMBER",
+          "precision": 12,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "detail",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 200,
+          "nullable": false
+        },
+        {
+          "name": "event_date",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    },
+    "attempt_log": {
+      "name": "attempt_log",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 12,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "ref_id",
+          "data_type": "NUMBER",
+          "precision": 12,
+          "scale": 0,
+          "length": null,
+          "nullable": true
+        },
+        {
+          "name": "outcome",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 20,
+          "nullable": false
+        },
+        {
+          "name": "detail",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 200,
+          "nullable": true
+        },
+        {
+          "name": "event_date",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    },
+    "accounts": {
+      "name": "accounts",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "customer_id",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 10,
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 10,
+          "nullable": false
+        },
+        {
+          "name": "debt_balance",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "credit_balance",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "last_payment_date",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": true
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    },
+    "transfers": {
+      "name": "transfers",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "NUMBER",
+          "precision": 12,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "origin",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "destination",
+          "data_type": "NUMBER",
+          "precision": 10,
+          "scale": 0,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "amount",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "fee",
+          "data_type": "NUMBER",
+          "precision": 14,
+          "scale": 2,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "value_date",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "created",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": null,
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 10,
+          "nullable": false
+        }
+      ],
+      "pk": [
+        "id"
+      ]
+    }
+  },
+  "sequences": [
+    "seq_audit",
+    "seq_attempts"
+  ],
+  "wrapped": true
+}

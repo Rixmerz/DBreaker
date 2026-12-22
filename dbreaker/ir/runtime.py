@@ -22,7 +22,7 @@ class IRError(Exception):
 
 
 class Row:
-    """Immutable row with attribute access: ``cta.saldo_deuda``."""
+    """Immutable row with attribute access: ``acct.debt_balance``."""
 
     __slots__ = ("_t", "_d")
 
@@ -68,7 +68,7 @@ class JoinedRow:
 class Col:
     """Reference to a column inside ``db.update(values=...)``.
 
-    Allows ``{"saldo": db.col("saldo") + x}`` -> ``SET saldo = saldo + x``.
+    Allows ``{"balance": db.col("balance") + x}`` -> ``SET balance = balance + x``.
     """
 
     def __init__(self, fn, text: str):
@@ -266,7 +266,7 @@ class InMemoryDB:
                   left_join=None, order_by=None, having: dict | None = None):
         """GROUP BY: rows with the group columns (by their column name) and the named aggregates.
 
-        aggs = {"total": ("sum", "m.monto"), "n": ("count", "*"), "top": ("max", "m.monto")}
+        aggs = {"total": ("sum", "m.amount"), "n": ("count", "*"), "top": ("max", "m.amount")}
         """
         envs, base = self._envs(table, join, left_join, where)
         group_by = [g.lower() for g in (group_by or [])]
@@ -276,7 +276,7 @@ class InMemoryDB:
         outputs = set(names) | {k.lower() for k in (aggs or {})}
 
         def resolve(ref: str) -> str:
-            """order_by/having may name an output ('tipo', 'total') or a grouped column ('c.tipo')."""
+            """order_by/having may name an output ('kind', 'total') or a grouped column ('c.kind')."""
             r = ref.lower()
             if r in outputs:
                 return r

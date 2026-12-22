@@ -1,0 +1,102 @@
+Trace file /opt/oracle/diag/rdbms/free/FREE/trace/FREE_ora_417_risk_function.trc
+Oracle AI Database 26ai Free Release 23.26.4.0.0 - Develop, Learn, and Run for Free
+Version 23.26.4.0.0
+Build label:    RDBMS_23.26.4.0.0DBRU_LINUX.X64_261007.1
+ORACLE_HOME:    /opt/oracle/product/26ai/dbhomeFree
+System name:	Linux
+Node name:	vm
+Release:	6.18.44-fc-v3140
+Version:	#1 SMP PREEMPT_DYNAMIC @0
+Machine:	x86_64
+VM name:	KVM CPUID feature flags: 0x01007efb
+CLID:	P
+Instance name: FREE
+Instance number: 1
+Database name: FREE 
+Database unique name: FREE 
+Database id: 1521642644
+Database role: PRIMARY
+Redo thread mounted by this instance: 1
+Oracle binary inode: 	690042
+Oracle process number: 83
+Unix process pid:       417
+             NID:       4026532304
+             created:   2026-12-22T02:18:49.8448-4237+00:00
+             image:     oracle@vm
+
+
+*** 2026-12-22T02:18:51.976330+00:00 (FREEPDB1(3))
+*** SESSION ID:(214.33946) 2026-12-22T02:18:51.976340+00:00
+*** CLIENT ID:() 2026-12-22T02:18:51.976346+00:00
+*** SERVICE NAME:(freepdb1) 2026-12-22T02:18:51.976352+00:00
+*** MODULE NAME:(/home/user/DBreaker/.venv/bin/python) 2026-12-22T02:18:51.976357+00:00
+*** ACTION NAME:() 2026-12-22T02:18:51.976362+00:00
+*** CLIENT DRIVER:(python-oracledb thn : 26.2.0) 2026-12-22T02:18:51.976366+00:00
+*** CONTAINER ID:(3) 2026-12-22T02:18:51.976371+00:00
+*** CLIENT IP:(127.0.0.1) 2026-12-22T02:18:51.976377+00:00
+*** CONNECTION ID:(GQ3bHcdnTgVe7Rympy0bnA==) 2026-12-22T02:18:51.976383+00:00
+ 
+
+*** TRACE CONTINUED FROM FILE /opt/oracle/diag/rdbms/free/FREE/trace/FREE_ora_417_delinquency.trc ***
+
+WAIT #140697988364688: nam='SQL*Net message to client' ela=3 driver id=1952673792 #bytes=56 p3=0 obj#=4294967295 tim=1734443379
+WAIT #140697988364688: nam='SQL*Net message from client' ela=443 driver id=1952673792 #bytes=1 p3=0 obj#=4294967295 tim=1734444406
+CLOSE #140697988364688:c=7,e=7,dep=0,type=0,tim=1734444463
+=====================
+PARSING IN CURSOR #140697988364688 len=43 dep=0 uid=139 oct=47 lid=139 tim=1734444633 hv=893874704 ad='2049c3ab8' sqlid='bcjwmxcunfwhh'
+begin :retval := fn_risk_category(:1); end;
+END OF STMT
+PARSE #140697988364688:c=127,e=127,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=1,plh=0,tim=1734444632
+BINDS #140697988364688:
+
+ Bind#0
+  oacdty=01 mxl=16386(16000) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1400000 frm=01 csi=873 siz=16392 off=0
+  kxsbbbfp=7ff6cd9ca1c0  bln=16386  avl=00  flg=05
+ Bind#1
+  oacdty=02 mxl=22(22) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=01 fl2=1000000 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7ff6cd959768  bln=22  avl=02  flg=05
+  value=3
+=====================
+PARSING IN CURSOR #140697988424656 len=45 dep=1 uid=139 oct=3 lid=139 tim=1734445017 hv=4151538687 ad='208199a58' sqlid='3b2sgxzvr6wzz'
+SELECT SEGMENT FROM CUSTOMERS WHERE ID = :B1 
+END OF STMT
+PARSE #140697988424656:c=48,e=48,p=0,cr=0,cu=0,mis=0,r=0,dep=1,og=1,plh=4100521752,tim=1734445017
+BINDS #140697988424656:
+
+ Bind#0
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=03 fl2=1206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7ff6cd9ee398  bln=22  avl=02  flg=05
+  value=3
+EXEC #140697988424656:c=117,e=117,p=0,cr=0,cu=0,mis=0,r=0,dep=1,og=1,plh=4100521752,tim=1734445174
+FETCH #140697988424656:c=44,e=44,p=0,cr=2,cu=0,mis=0,r=1,dep=1,og=1,plh=4100521752,tim=1734445237
+STAT #140697988424656 id=1 cnt=1 pid=0 pos=1 obj=73877 op='TABLE ACCESS BY INDEX ROWID CUSTOMERS (cr=2 pr=0 pw=0 str=1 time=48 dr=0 dw=0 us cost=1 size=20 card=1)'
+STAT #140697988424656 id=2 cnt=1 pid=1 pos=1 obj=73878 op='INDEX UNIQUE SCAN SYS_C009220 (cr=1 pr=0 pw=0 str=1 time=31 dr=0 dw=0 us cost=1 size=0 card=1)'
+CLOSE #140697988424656:c=3,e=3,dep=1,type=0,tim=1734445381
+=====================
+PARSING IN CURSOR #140697988424656 len=66 dep=1 uid=139 oct=3 lid=139 tim=1734445460 hv=4179658193 ad='2081ac8a8' sqlid='44t2abrwk11fj'
+SELECT STATUS, DEBT_BALANCE FROM ACCOUNTS WHERE CUSTOMER_ID = :B1 
+END OF STMT
+PARSE #140697988424656:c=1,e=39,p=0,cr=0,cu=0,mis=0,r=0,dep=1,og=1,plh=3950934772,tim=1734445459
+BINDS #140697988424656:
+
+ Bind#0
+  oacdty=02 mxl=22(21) mxlc=00 mal=00 scl=00 pre=00
+  oacflg=03 fl2=1206001 frm=00 csi=00 siz=24 off=0
+  kxsbbbfp=7ff6cd9ee398  bln=22  avl=02  flg=05
+  value=3
+EXEC #140697988424656:c=0,e=65,p=0,cr=0,cu=0,mis=0,r=0,dep=1,og=1,plh=3950934772,tim=1734445550
+FETCH #140697988424656:c=0,e=124,p=0,cr=7,cu=0,mis=0,r=2,dep=1,og=1,plh=3950934772,tim=1734445683
+STAT #140697988424656 id=1 cnt=2 pid=0 pos=1 obj=73879 op='TABLE ACCESS FULL ACCOUNTS (cr=7 pr=0 pw=0 str=1 time=90 dr=0 dw=0 us cost=3 size=165 card=5)'
+CLOSE #140697988424656:c=0,e=2,dep=1,type=0,tim=1734445747
+EXEC #140697988364688:c=738,e=1102,p=0,cr=9,cu=0,mis=0,r=1,dep=0,og=1,plh=0,tim=1734445785
+WAIT #140697988364688: nam='SQL*Net message to client' ela=10 driver id=1952673792 #bytes=75 p3=0 obj#=4294967295 tim=1734445824
+WAIT #140697988364688: nam='SQL*Net message from client' ela=267 driver id=1952673792 #bytes=1 p3=0 obj#=4294967295 tim=1734446099
+=====================
+PARSING IN CURSOR #140697987812400 len=55 dep=0 uid=139 oct=42 lid=139 tim=1734446145 hv=2217940283 ad='0' sqlid='06nvwn223659v'
+alter session set events '10046 trace name context off'
+END OF STMT
+PARSE #140697987812400:c=13,e=13,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=0,plh=0,tim=1734446145
+EXEC #140697987812400:c=277,e=278,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=0,plh=0,tim=1734446452

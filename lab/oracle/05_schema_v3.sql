@@ -1,11 +1,11 @@
 -- Lab v3: teller withdrawals with per-session package state.
 
-CREATE TABLE retiros (
+CREATE TABLE withdrawals (
   id         NUMBER(12)   PRIMARY KEY,
-  cuenta_id  NUMBER(10)   NOT NULL,
-  monto      NUMBER(14,2) NOT NULL,
-  cargo      NUMBER(14,2) NOT NULL,
-  fecha      DATE         NOT NULL
+  account_id  NUMBER(10)   NOT NULL,
+  amount      NUMBER(14,2) NOT NULL,
+  charge      NUMBER(14,2) NOT NULL,
+  event_date      DATE         NOT NULL
 );
 
-CREATE SEQUENCE seq_retiros START WITH 1 NOCACHE;
+CREATE SEQUENCE seq_withdrawals START WITH 1 NOCACHE;

@@ -21,7 +21,7 @@ services:
     ports:
       - "5432:5432"
   sqlserver:  # optional legacy source engine (lab/sqlserver)
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.fee_amt/mssql/server:2022-latest
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "Dbreaker!2026"

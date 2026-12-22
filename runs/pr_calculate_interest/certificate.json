@@ -1,0 +1,22 @@
+{
+  "proc": "pr_calculate_interest",
+  "handler_size": 173,
+  "training_total": 157,
+  "training_passed": 157,
+  "holdout_total": 383,
+  "holdout_ir_passed": 383,
+  "holdout_pg_passed": 383,
+  "holdout_paths": 5,
+  "new_paths": 0,
+  "seed": 20261222,
+  "failures": [],
+  "seconds": 87.6,
+  "outcomes": {
+    "-1403": 208,
+    "OK": 162,
+    "-1422": 2,
+    "-20010": 11
+  },
+  "untested_outcomes": [],
+  "verdict": "EQUIVALENT"
+}

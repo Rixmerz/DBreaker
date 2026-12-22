@@ -1,0 +1,50 @@
+{
+  "proc": "pr_apply_payment",
+  "tree": {
+    "leaf": false,
+    "n": 156,
+    "safe": 26,
+    "feature": "p_amount",
+    "kind": "le",
+    "value": "0",
+    "yes": {
+      "leaf": true,
+      "n": 20,
+      "safe": 20,
+      "decision": "new"
+    },
+    "no": {
+      "leaf": false,
+      "n": 136,
+      "safe": 6,
+      "feature": "accounts.status",
+      "kind": "eq",
+      "value": "BLOCKED",
+      "yes": {
+        "leaf": true,
+        "n": 6,
+        "safe": 6,
+        "decision": "legacy"
+      },
+      "no": {
+        "leaf": true,
+        "n": 130,
+        "safe": 0,
+        "decision": "legacy"
+      }
+    }
+  },
+  "regions": {
+    "ad9ed9e9c693": false,
+    "5dc3f54e8c9f": true,
+    "295d455b65fb": true,
+    "4fa1e89dcedc": false
+  },
+  "evaluation": {
+    "held-out calls": 141,
+    "routed to new": "4 (3%)",
+    "routed to new but in a region that is NOT ready": 0,
+    "calls in ready regions": 16,
+    "state lookups used": "p_account_id -> accounts.id"
+  }
+}

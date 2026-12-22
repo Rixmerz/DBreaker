@@ -32,12 +32,12 @@ Data API (`db`):
 - Joins: any read call accepts a "table alias" spec plus `join=[("other alias", {"a.col": "o.col"})]`
   (inner) and/or `left_join=[...]`; columns in where/order_by are then "alias.col", and each row is
   read as `r.alias.column` (a left-join miss gives NULL columns). Example:
-  `for r in db.select_all("cuentas c", join=[("clientes k", {"k.id": "c.cliente_id"})], where={"k.segmento": s}, order_by=["c.id"])`
-- GROUP BY: `for g in db.aggregate("movimientos m", group_by=["m.tipo"], aggs={"total": ("sum", "m.monto"),
-  "n": ("count", "*")}, where={...}, having={"n__ge": 2}, order_by=["-total"])` -> rows `g.tipo`, `g.total`,
+  `for r in db.select_all("accounts c", join=[("customers k", {"k.id": "c.customer_id"})], where={"k.segment": s}, order_by=["c.id"])`
+- GROUP BY: `for g in db.aggregate("movements m", group_by=["m.kind"], aggs={"total": ("sum", "m.amount"),
+  "n": ("count", "*")}, where={...}, having={"n__ge": 2}, order_by=["-total"])` -> rows `g.kind`, `g.total`,
   `g.n` (aggregates: sum, count, min, max, avg; joins allowed; order_by/having may use output names or
   grouped columns). Several aggregates in one query, stored in a variable:
-  `t = db.aggregate_one("movimientos m", aggs={"n": ("count", "*"), "s": ("sum", "m.monto")}, where={...})`
+  `t = db.aggregate_one("movements m", aggs={"n": ("count", "*"), "s": ("sum", "m.amount")}, where={...})`
 - `db.insert("table", {"col": value, ...})`
 - `db.update("table", where={...}, values={"col": value, "col2": db.col("col2") + x})` -> rows
 - `db.delete("table", where={...})` -> rows
@@ -78,12 +78,12 @@ Return: `return {"p_out": value, ...}` with the OUT parameters; for functions th
 is `"return"`. Example:
 
 ```python
-def handler(db, p_id, p_monto):
-    c = db.select_one("cuentas", where={"id": p_id})
+def handler(db, p_id, p_amount):
+    c = db.select_one("accounts", where={"id": p_id})
     if c is None:
-        fail(-20001, "No existe " + to_char(p_id))
-    db.update("cuentas", where={"id": p_id}, values={"saldo": db.col("saldo") - p_monto})
-    return {"p_saldo": rnd(c.saldo - p_monto, 2)}
+        fail(-20001, "Not found: " + to_char(p_id))
+    db.update("accounts", where={"id": p_id}, values={"balance": db.col("balance") - p_amount})
+    return {"p_balance": rnd(c.balance - p_amount, 2)}
 ```
 """
 

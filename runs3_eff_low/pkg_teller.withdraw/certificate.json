@@ -1,0 +1,23 @@
+{
+  "proc": "pkg_teller.withdraw",
+  "handler_size": 164,
+  "training_total": 490,
+  "training_passed": 490,
+  "holdout_total": 225,
+  "holdout_ir_passed": 225,
+  "holdout_pg_passed": 225,
+  "holdout_paths": 5,
+  "new_paths": 0,
+  "seed": 20261222,
+  "failures": [],
+  "seconds": 49.9,
+  "outcomes": {
+    "-1403": 81,
+    "OK": 70,
+    "-20050": 26,
+    "-20052": 45,
+    "-20051": 3
+  },
+  "untested_outcomes": [],
+  "verdict": "EQUIVALENT"
+}

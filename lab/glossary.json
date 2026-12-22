@@ -1,0 +1,147 @@
+{
+  "routines": {
+    "pr_apply_payment": {
+      "title": "Apply a payment",
+      "purpose": "Records a customer's payment against the debt of an account. Anything paid above the debt is kept in the customer's favor.",
+      "locals": {
+        "debt": "remaining debt",
+        "credit": "credit in favor",
+        "status": "new status"
+      }
+    },
+    "pr_calculate_interest": {
+      "title": "Charge monthly interest",
+      "purpose": "Calculates one month of interest plus tax on an account's debt and adds both to the debt.",
+      "locals": {
+        "vat": "tax on interest",
+        "rate": "annual rate"
+      }
+    },
+    "pr_evaluate_delinquency": {
+      "title": "Flag overdue accounts",
+      "purpose": "Daily review of all accounts: flags those that have gone too long without a payment and, on the last day of the month, charges them a late fee.",
+      "locals": {
+        "n": "accounts flagged",
+        "days": "days without payment"
+      },
+      "params": {
+        "p_flagged": "accounts flagged"
+      }
+    },
+    "fn_risk_category": {
+      "title": "Rate a customer's risk",
+      "purpose": "Gives a customer a risk letter: A (lowest) to D (highest), N when the customer has no accounts and X when the customer does not exist.",
+      "locals": {
+        "n": "number of accounts",
+        "prob": "problem accounts",
+        "tot": "total debt"
+      },
+      "params": {
+        "return": "risk letter"
+      }
+    },
+    "pr_transfer": {
+      "title": "Transfer money between accounts",
+      "purpose": "Moves money from one account to another, charging a fee, enforcing a daily limit and setting the business day on which the transfer takes effect.",
+      "locals": {
+        "cap": "the fee tier",
+        "fee_amt": "fee",
+        "accumulated": "amount already sent today",
+        "vd": "value date",
+        "tid": "the new transfer number"
+      }
+    },
+    "pr_reverse_transfer": {
+      "title": "Reverse a transfer",
+      "purpose": "Undoes a recent transfer, returning the amount and the fee. Every attempt is logged, including rejected ones."
+    },
+    "pkg_teller.withdraw": {
+      "title": "Withdraw cash at a teller",
+      "purpose": "Pays out cash from an account's balance, with a cap per teller session and a charge on every third withdrawal of the session.",
+      "locals": {
+        "total": "total withdrawn",
+        "n": "withdrawal count"
+      }
+    },
+    "pr_customer_statement": {
+      "title": "Produce a customer statement",
+      "purpose": "Builds a one-line summary of a customer's accounts and payments, classifies the customer and files the report.",
+      "locals": {
+        "txt": "statement text",
+        "total": "total debt",
+        "n_payments": "number of payments",
+        "spag": "amount paid",
+        "cat": "category"
+      },
+      "params": {
+        "p_from": "payments since"
+      }
+    },
+    "fn_register_sale": {
+      "title": "Register a sale",
+      "purpose": "Sells a quantity of a product to a customer on credit, applying the volume discount.",
+      "locals": {
+        "pct": "discount rate",
+        "total": "sale total"
+      }
+    },
+    "usp_transfer_stock": {
+      "title": "Move stock between warehouses",
+      "purpose": "Moves units of a product from one warehouse to another, respecting the capacity of the destination.",
+      "locals": {
+        "s": "the origin stock",
+        "s2": "the updated origin stock",
+        "c": "the destination warehouse",
+        "occupied": "units already stored there",
+        "urg": "urgent flag"
+      }
+    }
+  },
+  "tables": {
+    "tbl_rates": "rate tier",
+    "tbl_fees": "fee tier",
+    "audit_log": "audit entry",
+    "attempt_log": "attempt entry",
+    "capacities": "warehouse capacity",
+    "stock": "stock record",
+    "stock_transfers": "stock movement"
+  },
+  "plurals": {
+    "tbl_rates": "rate tiers",
+    "tbl_fees": "fee tiers",
+    "audit_log": "audit entries",
+    "attempt_log": "attempt entries",
+    "capacities": "warehouse capacities",
+    "stock": "stock records",
+    "stock_transfers": "stock movements"
+  },
+  "columns": {
+    "credit_balance": "balance in favor",
+    "debt_balance": "debt",
+    "event_date": "date",
+    "pct": "percentage",
+    "id": "number",
+    "customer_id": "customer",
+    "account_id": "account",
+    "product_id": "product",
+    "min_fee": "minimum fee",
+    "max_fee": "maximum fee",
+    "created": "creation date",
+    "entity_id": "reference",
+    "ref_id": "reference",
+    "amount_from": "starting amount",
+    "amount_min": "lower amount",
+    "amount_max": "upper amount",
+    "qty_from": "starting quantity",
+    "body": "text",
+    "generated": "date",
+    "max_units": "maximum units"
+  },
+  "params": {
+    "p_id": "transfer number",
+    "p_account_id": "account",
+    "p_customer_id": "customer",
+    "p_customer": "customer",
+    "p_product": "product"
+  }
+}

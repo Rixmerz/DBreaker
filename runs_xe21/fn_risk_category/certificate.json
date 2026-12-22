@@ -1,0 +1,19 @@
+{
+  "proc": "fn_risk_category",
+  "handler_size": 112,
+  "training_total": 222,
+  "training_passed": 222,
+  "holdout_total": 77,
+  "holdout_ir_passed": 77,
+  "holdout_pg_passed": 77,
+  "holdout_paths": 2,
+  "new_paths": 0,
+  "seed": 20261222,
+  "failures": [],
+  "seconds": 6.8,
+  "outcomes": {
+    "OK": 77
+  },
+  "untested_outcomes": [],
+  "verdict": "EQUIVALENT"
+}

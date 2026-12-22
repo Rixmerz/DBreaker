@@ -1,19 +1,19 @@
 [
   {
-    "name": "fn_categoria_riesgo",
+    "name": "fn_risk_category",
     "kind": "FUNCTION",
-    "signature": "FUNCTION fn_categoria_riesgo(p_cliente_id IN NUMBER) RETURN VARCHAR2",
+    "signature": "FUNCTION fn_risk_category(p_customer_id IN NUMBER) RETURN VARCHAR2",
     "wrapped": true,
     "packaged": false,
     "tables": [
-      "clientes",
-      "cuentas"
+      "accounts",
+      "customers"
     ],
     "sequences": [],
     "triggers": [],
     "external": {},
     "db_links": [],
-    "code_bytes": 711,
+    "code_bytes": 708,
     "probes": 39,
     "discarded": 1,
     "paths": 2,
@@ -65,27 +65,100 @@
     "commits_inside": false,
     "trigger_sql": false,
     "tables_written": [],
+    "unsupported": [],
+    "ir_gaps": [],
     "tier": "green",
     "effort_hours": 6.0,
     "notes": []
   },
   {
-    "name": "pr_aplicar_pago",
+    "name": "pr_accounts_cursor",
     "kind": "PROCEDURE",
-    "signature": "PROCEDURE pr_aplicar_pago(p_cuenta_id IN NUMBER, p_monto IN NUMBER, p_saldo_final OUT NUMBER)",
+    "signature": "PROCEDURE pr_accounts_cursor(p_customer_id IN NUMBER, p_rc OUT REF CURSOR)",
     "wrapped": true,
     "packaged": false,
     "tables": [
-      "cuentas",
-      "movimientos"
+      "accounts"
+    ],
+    "sequences": [],
+    "triggers": [],
+    "external": {},
+    "db_links": [],
+    "code_bytes": 369,
+    "probes": 35,
+    "discarded": 5,
+    "paths": 1,
+    "saturation": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "saturated": true,
+    "error_codes": {
+      "-6550": 35
+    },
+    "commits_inside": false,
+    "trigger_sql": false,
+    "tables_written": [],
+    "unsupported": [
+      "parameter p_rc of type REF CURSOR"
+    ],
+    "ir_gaps": [],
+    "tier": "red",
+    "effort_hours": 4.0,
+    "notes": [
+      "not expressible in the IR yet: parameter p_rc of type REF CURSOR"
+    ]
+  },
+  {
+    "name": "pr_apply_payment",
+    "kind": "PROCEDURE",
+    "signature": "PROCEDURE pr_apply_payment(p_account_id IN NUMBER, p_amount IN NUMBER, p_final_balance OUT NUMBER)",
+    "wrapped": true,
+    "packaged": false,
+    "tables": [
+      "accounts",
+      "movements"
     ],
     "sequences": [
-      "seq_movimientos"
+      "seq_movements"
     ],
     "triggers": [],
     "external": {},
     "db_links": [],
-    "code_bytes": 936,
+    "code_bytes": 941,
     "probes": 36,
     "discarded": 4,
     "paths": 4,
@@ -137,36 +210,38 @@
     "commits_inside": false,
     "trigger_sql": false,
     "tables_written": [
-      "cuentas",
-      "movimientos"
+      "accounts",
+      "movements"
     ],
+    "unsupported": [],
+    "ir_gaps": [],
     "tier": "green",
     "effort_hours": 11.0,
     "notes": []
   },
   {
-    "name": "pr_auditar_transferencia",
+    "name": "pr_audit_transfer",
     "kind": "PROCEDURE",
-    "signature": "PROCEDURE pr_auditar_transferencia(p_id IN NUMBER, p_origen IN NUMBER, p_monto IN NUMBER, p_comision IN NUMBER)",
+    "signature": "PROCEDURE pr_audit_transfer(p_id IN NUMBER, p_origin IN NUMBER, p_amount IN NUMBER, p_fee IN NUMBER)",
     "wrapped": true,
     "packaged": false,
     "tables": [
-      "auditoria"
+      "audit_log"
     ],
     "sequences": [
-      "seq_auditoria"
+      "seq_audit"
     ],
     "triggers": [],
     "external": {},
     "db_links": [],
-    "code_bytes": 523,
+    "code_bytes": 504,
     "probes": 40,
     "discarded": 0,
     "paths": 3,
     "saturation": [
       1,
       1,
-      1,
+      2,
       2,
       2,
       2,
@@ -213,30 +288,32 @@
     "commits_inside": false,
     "trigger_sql": false,
     "tables_written": [
-      "auditoria"
+      "audit_log"
     ],
+    "unsupported": [],
+    "ir_gaps": [],
     "tier": "green",
     "effort_hours": 8.0,
     "notes": []
   },
   {
-    "name": "pr_calcular_interes",
+    "name": "pr_calculate_interest",
     "kind": "PROCEDURE",
-    "signature": "PROCEDURE pr_calcular_interes(p_cuenta_id IN NUMBER, p_interes OUT NUMBER)",
+    "signature": "PROCEDURE pr_calculate_interest(p_account_id IN NUMBER, p_interest OUT NUMBER)",
     "wrapped": true,
     "packaged": false,
     "tables": [
-      "cuentas",
-      "movimientos",
-      "tbl_tasas"
+      "accounts",
+      "movements",
+      "tbl_rates"
     ],
     "sequences": [
-      "seq_movimientos"
+      "seq_movements"
     ],
     "triggers": [],
     "external": {},
     "db_links": [],
-    "code_bytes": 907,
+    "code_bytes": 913,
     "probes": 39,
     "discarded": 1,
     "paths": 4,
@@ -290,9 +367,11 @@
     "commits_inside": false,
     "trigger_sql": false,
     "tables_written": [
-      "cuentas",
-      "movimientos"
+      "accounts",
+      "movements"
     ],
+    "unsupported": [],
+    "ir_gaps": [],
     "tier": "amber",
     "effort_hours": 15.5,
     "notes": [
@@ -300,24 +379,102 @@
     ]
   },
   {
-    "name": "pr_evaluar_mora",
+    "name": "pr_customer_statement",
     "kind": "PROCEDURE",
-    "signature": "PROCEDURE pr_evaluar_mora(p_marcadas OUT NUMBER)",
+    "signature": "PROCEDURE pr_customer_statement(p_customer_id IN INTEGER, p_from IN DATE, p_summary OUT VARCHAR2, p_category OUT VARCHAR2)",
     "wrapped": true,
     "packaged": false,
     "tables": [
-      "alertas",
-      "cuentas",
-      "movimientos"
+      "accounts",
+      "customers",
+      "movements",
+      "reports"
     ],
     "sequences": [
-      "seq_alertas",
-      "seq_movimientos"
+      "seq_reports"
     ],
     "triggers": [],
     "external": {},
     "db_links": [],
-    "code_bytes": 854,
+    "code_bytes": 1294,
+    "probes": 38,
+    "discarded": 2,
+    "paths": 2,
+    "saturation": [
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "saturated": true,
+    "error_codes": {
+      "OK": 13,
+      "-20060": 25
+    },
+    "commits_inside": false,
+    "trigger_sql": false,
+    "tables_written": [
+      "reports"
+    ],
+    "unsupported": [],
+    "ir_gaps": [],
+    "tier": "green",
+    "effort_hours": 8.0,
+    "notes": []
+  },
+  {
+    "name": "pr_evaluate_delinquency",
+    "kind": "PROCEDURE",
+    "signature": "PROCEDURE pr_evaluate_delinquency(p_flagged OUT NUMBER)",
+    "wrapped": true,
+    "packaged": false,
+    "tables": [
+      "accounts",
+      "alerts",
+      "movements"
+    ],
+    "sequences": [
+      "seq_alerts",
+      "seq_movements"
+    ],
+    "triggers": [],
+    "external": {},
+    "db_links": [],
+    "code_bytes": 879,
     "probes": 36,
     "discarded": 4,
     "paths": 3,
@@ -366,46 +523,47 @@
     "commits_inside": false,
     "trigger_sql": false,
     "tables_written": [
-      "alertas",
-      "cuentas",
-      "movimientos"
+      "accounts",
+      "alerts",
+      "movements"
     ],
+    "unsupported": [],
+    "ir_gaps": [],
     "tier": "green",
     "effort_hours": 11.0,
     "notes": []
   },
   {
-    "name": "pr_reversar_transferencia",
+    "name": "pr_reverse_transfer",
     "kind": "PROCEDURE",
-    "signature": "PROCEDURE pr_reversar_transferencia(p_id IN NUMBER, p_motivo IN VARCHAR2)",
+    "signature": "PROCEDURE pr_reverse_transfer(p_id IN NUMBER, p_reason IN VARCHAR2)",
     "wrapped": true,
     "packaged": false,
     "tables": [
-      "auditoria",
-      "bitacora_intentos",
-      "cuentas",
-      "transferencias"
+      "accounts",
+      "attempt_log",
+      "audit_log",
+      "transfers"
     ],
     "sequences": [
-      "seq_auditoria",
-      "seq_bitacora"
+      "seq_attempts",
+      "seq_audit"
     ],
     "triggers": [
-      "trg_transferencias_aud"
+      "trg_transfers_audit"
     ],
     "external": {},
     "db_links": [],
-    "code_bytes": 1063,
-    "probes": 40,
-    "discarded": 0,
+    "code_bytes": 1057,
+    "probes": 39,
+    "discarded": 1,
     "paths": 3,
     "saturation": [
       1,
-      1,
       2,
       2,
-      2,
-      2,
+      3,
+      3,
       3,
       3,
       3,
@@ -443,15 +601,17 @@
     ],
     "saturated": true,
     "error_codes": {
-      "-20040": 36,
-      "-20041": 1,
-      "-20042": 3
+      "-20042": 12,
+      "-20041": 2,
+      "-20040": 25
     },
     "commits_inside": true,
     "trigger_sql": false,
     "tables_written": [
-      "bitacora_intentos"
+      "attempt_log"
     ],
+    "unsupported": [],
+    "ir_gaps": [],
     "tier": "amber",
     "effort_hours": 14.5,
     "notes": [
@@ -460,37 +620,57 @@
     ]
   },
   {
-    "name": "pr_transferir",
+    "name": "pr_transfer",
     "kind": "PROCEDURE",
-    "signature": "PROCEDURE pr_transferir(p_origen IN NUMBER, p_destino IN NUMBER, p_monto IN NUMBER, p_id OUT NUMBER, p_fecha_valor OUT DATE)",
+    "signature": "PROCEDURE pr_transfer(p_origin IN NUMBER, p_destination IN NUMBER, p_amount IN NUMBER, p_id OUT NUMBER, p_value_date OUT DATE)",
     "wrapped": true,
     "packaged": false,
     "tables": [
-      "auditoria",
-      "clientes",
-      "cuentas",
-      "feriados",
-      "tbl_comisiones",
-      "transferencias"
+      "accounts",
+      "audit_log",
+      "customers",
+      "holidays",
+      "tbl_fees",
+      "transfers"
     ],
     "sequences": [
-      "seq_auditoria",
+      "seq_audit",
       "seq_transfer"
     ],
     "triggers": [
-      "trg_transferencias_aud"
+      "trg_transfers_audit"
     ],
     "external": {},
     "db_links": [],
-    "code_bytes": 1477,
+    "code_bytes": 1479,
     "probes": 39,
     "discarded": 1,
-    "paths": 6,
+    "paths": 4,
     "saturation": [
       1,
       1,
       1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
       2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
       3,
       4,
       4,
@@ -505,66 +685,121 @@
       4,
       4,
       4,
-      4,
-      4,
-      4,
-      4,
-      4,
-      5,
-      5,
-      5,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6
+      4
     ],
     "saturated": true,
     "error_codes": {
-      "-1403": 28,
-      "OK": 3,
-      "-20033": 4,
-      "-20031": 2,
-      "-20034": 2
+      "-1403": 29,
+      "-20033": 3,
+      "-20034": 4,
+      "OK": 3
     },
     "commits_inside": false,
     "trigger_sql": true,
     "tables_written": [
-      "auditoria",
-      "cuentas",
-      "transferencias"
+      "accounts",
+      "audit_log",
+      "transfers"
     ],
+    "unsupported": [],
+    "ir_gaps": [],
     "tier": "amber",
-    "effort_hours": 19.0,
+    "effort_hours": 16.0,
     "notes": [
       "trigger cascade on dependent tables"
     ]
   },
   {
-    "name": "pkg_caja.retirar",
-    "kind": "PROCEDURE",
-    "signature": "PROCEDURE pkg_caja.retirar(p_cuenta_id IN NUMBER, p_monto IN NUMBER, p_saldo OUT NUMBER)",
+    "name": "pkg_teller.session_withdrawals",
+    "kind": "FUNCTION",
+    "signature": "FUNCTION pkg_teller.session_withdrawals() RETURN NUMBER",
     "wrapped": true,
     "packaged": true,
     "tables": [
-      "cuentas",
-      "retiros"
+      "accounts",
+      "withdrawals"
     ],
     "sequences": [
-      "seq_retiros"
+      "seq_withdrawals"
     ],
     "triggers": [],
     "external": {},
     "db_links": [],
-    "code_bytes": 1183,
+    "code_bytes": 1227,
+    "probes": 37,
+    "discarded": 3,
+    "paths": 1,
+    "saturation": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "saturated": true,
+    "error_codes": {
+      "OK": 130
+    },
+    "commits_inside": false,
+    "trigger_sql": false,
+    "tables_written": [],
+    "unsupported": [],
+    "ir_gaps": [],
+    "tier": "amber",
+    "effort_hours": 8.5,
+    "notes": [
+      "packaged: may keep session (package) state; probe as sessions"
+    ]
+  },
+  {
+    "name": "pkg_teller.withdraw",
+    "kind": "PROCEDURE",
+    "signature": "PROCEDURE pkg_teller.withdraw(p_account_id IN NUMBER, p_amount IN NUMBER, p_balance OUT NUMBER)",
+    "wrapped": true,
+    "packaged": true,
+    "tables": [
+      "accounts",
+      "withdrawals"
+    ],
+    "sequences": [
+      "seq_withdrawals"
+    ],
+    "triggers": [],
+    "external": {},
+    "db_links": [],
+    "code_bytes": 1227,
     "probes": 37,
     "discarded": 3,
     "paths": 5,
@@ -618,83 +853,13 @@
     "commits_inside": false,
     "trigger_sql": false,
     "tables_written": [
-      "cuentas",
-      "retiros"
+      "accounts",
+      "withdrawals"
     ],
+    "unsupported": [],
+    "ir_gaps": [],
     "tier": "amber",
     "effort_hours": 16.5,
-    "notes": [
-      "packaged: may keep session (package) state; probe as sessions"
-    ]
-  },
-  {
-    "name": "pkg_caja.retiros_sesion",
-    "kind": "FUNCTION",
-    "signature": "FUNCTION pkg_caja.retiros_sesion() RETURN NUMBER",
-    "wrapped": true,
-    "packaged": true,
-    "tables": [
-      "cuentas",
-      "retiros"
-    ],
-    "sequences": [
-      "seq_retiros"
-    ],
-    "triggers": [],
-    "external": {},
-    "db_links": [],
-    "code_bytes": 1183,
-    "probes": 37,
-    "discarded": 3,
-    "paths": 1,
-    "saturation": [
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1
-    ],
-    "saturated": true,
-    "error_codes": {
-      "OK": 130
-    },
-    "commits_inside": false,
-    "trigger_sql": false,
-    "tables_written": [],
-    "tier": "amber",
-    "effort_hours": 8.5,
     "notes": [
       "packaged: may keep session (package) state; probe as sessions"
     ]

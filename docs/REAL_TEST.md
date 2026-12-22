@@ -10,7 +10,7 @@ clone; production is at most traced read-only to harvest calls.
 | --- | --- |
 | A **clone** of the legacy schema (Data Pump / RMAN / `pg_dump` / backup restore) | Never production. Oracle 18c or later (thin driver needs 12.1+; older paths are documented), PostgreSQL, or SQL Server. |
 | Privileges **on the clone** | Oracle: `ALTER SESSION`, `ALTER SYSTEM` (for `FIXED_DATE`), `EXECUTE ON DBMS_FLASHBACK`, `SELECT ON V_$DIAG_INFO` and `V_$DIAG_TRACE_FILE_CONTENTS` (or `CREATE ANY DIRECTORY` for older versions), create table/sequence. See the `GRANTS` list in `lab/install.py`. |
-| A **PostgreSQL** target | Only used to install and run the generated PL/pgSQL (`DBK_PG_DSN`). Needs the `dblink` extension if routines use autonomous transactions or package state. |
+| A **PostgreSQL** target | Not needed for the business logic document. Only used to install and run the generated PL/pgSQL (`DBK_PG_DSN`). Needs the `dblink` extension if routines use autonomous transactions or package state. |
 | A sample of **real calls** | Hundreds per routine, ideally covering month-ends and unusual days. |
 | Claude Code (or an `ANTHROPIC_API_KEY` for `dbreaker infer`) | The agent mode (agent driving the CLI) is the one validated in this repository. |
 
@@ -32,7 +32,7 @@ Option A — you already have them (application logs, queue messages): write a J
 one call per line:
 
 ```json
-{"proc": "pr_aplicar_pago", "inputs": {"p_cuenta_id": 101, "p_monto": 1500.5}, "clock": "2026-03-01T10:15:00"}
+{"proc": "pr_apply_payment", "inputs": {"p_account_id": 101, "p_amount": 1500.5}, "clock": "2026-03-01T10:15:00"}
 ```
 
 Add `"session": "<id>"` to consecutive calls made in the same database session (needed for
@@ -47,8 +47,12 @@ ALTER SESSION SET EVENTS '10046 trace name context forever, level 4';
 ```
 
 ```bash
-python -m dbreaker harvest-calls traces/*.trc --procs pr_aplicar_pago pr_calcular_interes -o calls.jsonl
+python -m dbreaker harvest-calls traces/*.trc --procs pr_apply_payment pr_calculate_interest -o calls.jsonl
 ```
+
+Enable tracing **before** the application connects. Cursors that were already open when tracing
+starts have no SQL text in the trace; `harvest-calls` cannot identify those executions and prints
+how many it lost.
 
 ## 3. Capture on the clone
 
@@ -70,12 +74,23 @@ used in this repository's experiments (see the README): it may only use
 `dossier / show / probe / check` with your `--workdir`. Start at `low` effort; raise it only if
 `check` stops converging.
 
-## 5. Certify, then shadow
+## 5. Deliver the business logic document
 
 ```bash
-python -m dbreaker --workdir runs certify pr_aplicar_pago -n 200
+python -m dbreaker --workdir runs document -o docs/BUSINESS_LOGIC --glossary glossary.json
+```
+
+This is the first deliverable, useful even if nothing is ever migrated. Write a glossary with
+titles, purposes and the names the business uses (see `lab/glossary.json`), and review the listed
+open points with someone who knows the business. For stronger evidence, run step 6 first: its
+fresh probes are included in the document.
+
+## 6. Certify, then shadow
+
+```bash
+python -m dbreaker --workdir runs certify pr_apply_payment -n 200
 python -m dbreaker --workdir runs live --suite ...      # or wire LiveShadow into your own call path
-python -m dbreaker --workdir runs router pr_aplicar_pago --handler runs/pr_aplicar_pago/handler.py
+python -m dbreaker --workdir runs router pr_apply_payment --handler runs/pr_apply_payment/handler.py
 ```
 
 `certify` generates fresh probes at that moment, runs them on the original and compares with

@@ -3,7 +3,7 @@ the application's own 10046 traces.
 
 Call log format (JSON Lines), one call per line::
 
-    {"proc": "pr_aplicar_pago", "inputs": {"p_cuenta_id": 101, "p_monto": 1500.5},
+    {"proc": "pr_apply_payment", "inputs": {"p_account_id": 101, "p_amount": 1500.5},
      "clock": "2026-03-01T10:15:00", "session": "app-42"}
 
 - ``proc`` routine name (``pkg.proc`` for packaged routines);
@@ -112,12 +112,17 @@ def _split_args(s: str) -> list[str]:
     return out
 
 
-def harvest_calls(trace_texts: Iterable[str], procs: dict[str, ProcInfo]) -> list[dict]:
+def harvest_calls(trace_texts: Iterable[str], procs: dict[str, ProcInfo],
+                  lost: list[str] | None = None) -> list[dict]:
     """Top-level PL/SQL calls (dep=0 ``begin proc(...); end;``) with their bind values.
 
     Positional (``proc(:1, :2)``) and named (``proc(p_x => :1)``) notations are supported;
     literal arguments are kept as literals. OUT arguments are ignored. Only routines in
     ``procs`` are harvested; the clock comes from the trace's ``***`` timestamps.
+
+    When tracing starts in a session that already had the cursor open, Oracle never writes
+    its SQL text, so those executions cannot be identified. They are not guessed: each one
+    is appended to ``lost`` (if given) so that the caller can report them.
     """
     from .capture.tracefile import RE_BINDS, RE_BIND, RE_CALL as RE_DBCALL, RE_PARSING, _bind_value
 
@@ -127,6 +132,7 @@ def harvest_calls(trace_texts: Iterable[str], procs: dict[str, ProcInfo]) -> lis
         lines = text.splitlines()
         clock = None
         cursors: dict[str, str] = {}
+        seen: set[str] = set()  # every cursor whose text is in the trace
         binds: dict[str, list] = {}
         i = 0
         while i < len(lines):
@@ -137,6 +143,7 @@ def harvest_calls(trace_texts: Iterable[str], procs: dict[str, ProcInfo]) -> lis
             m = RE_PARSING.match(line)
             if m:
                 cid, _, dep = m.group(1), m.group(2), int(m.group(3))
+                seen.add(cid)
                 sql = []
                 i += 1
                 while i < len(lines) and lines[i] != "END OF STMT":
@@ -167,6 +174,8 @@ def harvest_calls(trace_texts: Iterable[str], procs: dict[str, ProcInfo]) -> lis
                 binds[cid] = vals
                 continue
             m = RE_DBCALL.match(line)
+            if m and m.group(1) == "EXEC" and m.group(2) not in seen and "dep=0," in m.group(3) and lost is not None:
+                lost.append(line)
             if m and m.group(1) == "EXEC" and m.group(2) in cursors:
                 cid = m.group(2)
                 call = _CALL.match(cursors[cid])

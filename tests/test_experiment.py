@@ -9,7 +9,7 @@ from dbreaker.ir import parse
 from dbreaker.workspace import Workspace
 
 RUNS = Path(__file__).resolve().parents[1] / "runs"
-PROCS = ["pr_aplicar_pago", "pr_calcular_interes", "pr_evaluar_mora", "fn_categoria_riesgo"]
+PROCS = ["pr_apply_payment", "pr_calculate_interest", "pr_evaluate_delinquency", "fn_risk_category"]
 
 
 @pytest.mark.parametrize("proc", PROCS)
@@ -22,7 +22,7 @@ def test_agent_handler_explains_training_and_holdout(proc):
         assert rep.ok, (kind, [m.explain() for m in rep.mismatches[:2]])
 
 
-EFFORT = [(lv, p) for lv in ("low", "medium", "high") for p in ("pr_transferir", "pr_reversar_transferencia")]
+EFFORT = [(lv, p) for lv in ("low", "medium", "high") for p in ("pr_transfer", "pr_reverse_transfer")]
 
 
 @pytest.mark.parametrize("level,proc", EFFORT)
@@ -38,15 +38,15 @@ def test_effort_handlers_explain_their_corpus_and_holdout(level, proc):
 @pytest.mark.parametrize("level", ["low", "medium", "high"])
 def test_v3_package_state_handlers(level):
     ws = Workspace(RUNS.parent / f"runs3_eff_{level}")
-    proc = "pkg_caja.retirar"
+    proc = "pkg_teller.withdraw"
     h = parse(ws.handler_path(proc).read_text())
     for kind in ("traffic", "probes", "holdout"):
         rep = verify(h, ws.proc(proc), ws.store(proc, kind).load())
         assert rep.ok, (level, kind, [m.explain() for m in rep.mismatches[:2]])
 
 
-OTHER_ENGINES = [("runs_pg_agent", "fn_registrar_venta"), ("runs_mssql_agent", "usp_trasladar_stock"),
-                 ("runs_v4_agent", "pr_resumen_cliente")]
+OTHER_ENGINES = [("runs_pg_agent", "fn_register_sale"), ("runs_mssql_agent", "usp_transfer_stock"),
+                 ("runs_v4_agent", "pr_customer_statement")]
 
 
 @pytest.mark.parametrize("workdir,proc", OTHER_ENGINES)
@@ -60,7 +60,7 @@ def test_other_engine_agent_handlers(workdir, proc):
 
 ALL_AGENT_RUNS = ([("runs", p) for p in PROCS] + OTHER_ENGINES
                   + [(f"runs_eff_{lv}", p) for lv, p in EFFORT]
-                  + [(f"runs3_eff_{lv}", "pkg_caja.retirar") for lv in ("low", "medium", "high")])
+                  + [(f"runs3_eff_{lv}", "pkg_teller.withdraw") for lv in ("low", "medium", "high")])
 
 
 @pytest.mark.parametrize("workdir,proc", ALL_AGENT_RUNS)
